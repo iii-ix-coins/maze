@@ -244,11 +244,6 @@
     gap: clamp(20px, 4vh, 34px);
   }
 
-  .profile-page .feature-page-title {
-    justify-items: center;
-    text-align: center;
-  }
-
   .profile-connect-stage {
     display: grid;
     place-items: center;

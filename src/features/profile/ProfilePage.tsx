@@ -1,5 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { UserAvatar } from '../../components/account/UserAvatar';
+import { PageMenuFrame } from '../../components/layout/PageMenuFrame';
 import { WalletConnectButton } from '../../platform/wallet/WalletConnectButton';
 import { useIdentity } from '../../platform/identity/IdentityProvider';
 import './profile-page.css';
@@ -45,11 +46,14 @@ export function ProfilePage() {
 
   return (
     <section className="route-view profile-page" aria-label="Profile">
-      <header className="feature-page-title">
-        <span className="eyebrow">Account</span>
-        <h1>Profile</h1>
-        <p>Your Maze identity and public profile information.</p>
-      </header>
+      <PageMenuFrame
+        eyebrow="Account"
+        title="Profile"
+        description="Your Maze identity and public profile information."
+        actions={isAuthenticated && user ? (
+          <a className="site-page-menu-action" href="#profile-edit-title">Edit profile</a>
+        ) : undefined}
+      />
 
       {status === 'checking' ? (
         <section className="profile-state-card" role="status">

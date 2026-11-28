@@ -6,43 +6,14 @@
     padding-bottom: 0;
   }
 
-  .game-feed-heading {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 16px;
-  }
-
-  .game-feed-heading h1 {
-    margin: 6px 0 8px;
-    color: var(--text, #e6e6e6);
-    font: 800 clamp(2rem, 4vw, 3rem)/1 var(--font-display, Nunito, sans-serif);
-  }
-
-  .game-feed-heading p {
-    max-width: 620px;
-    margin: 0;
-    color: var(--text-mute, #999);
-    font-size: .9rem;
-    line-height: 1.6;
-  }
-
   .game-feed-refresh {
     display: grid;
     place-items: center;
     flex: 0 0 44px;
     width: 44px;
     height: 44px;
-    border: 1px solid var(--stroke, #666);
-    background: var(--home-feed-panel-surface);
-    color: var(--text, #eee);
+    padding: 0;
     font-size: 1.5rem;
-    cursor: pointer;
-  }
-
-  .game-feed-refresh:disabled {
-    opacity: .55;
-    cursor: wait;
   }
 
   .game-feed-overview {
@@ -323,7 +294,6 @@
   }
 
   .game-feed-action:focus-visible,
-  .game-feed-refresh:focus-visible,
   .game-feed-filters button:focus-visible {
     outline: 2px solid var(--nav-accent, var(--mint));
     outline-offset: 3px;

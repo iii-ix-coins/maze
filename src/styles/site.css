@@ -4,6 +4,7 @@
 @import "./page-loader.css";
 @import "./page-transition.css";
 @import "./home-shared.css";
+@import "../components/layout/page-menu-frame.css";
 
 /* The fixed header and dock are shared by every route and every Maze state. */
 /* One shared horizontal frame for the topbar, route content and bottom dock. */

@@ -1,11 +1,8 @@
-import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { useMemo, useState, type ReactNode } from 'react';
 import { MAZE_DOCUMENT_URL, MAZE_VIEW_URLS } from '../maze/maze-routes';
-import {
-  fetchGameFeedSnapshot,
-  type FinishedGameSummary,
-  type GameFeedSnapshot,
-  type GameRoomSummary,
-} from './game-feed-api';
+import { PageMenuFrame } from '../../components/layout/PageMenuFrame';
+import { type FinishedGameSummary, type GameRoomSummary } from './game-feed-api';
+import { useGameFeedSnapshot } from './use-game-feed-snapshot';
 import './game-feed.css';
 
 type FeedFilter = 'all' | 'live' | 'rooms' | 'finished';
@@ -118,57 +115,8 @@ function FeedSection({ title, count, children }: { title: string; count: number;
 }
 
 export function HomePage() {
-  const [snapshot, setSnapshot] = useState<GameFeedSnapshot | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+  const { snapshot, loading, error, refresh } = useGameFeedSnapshot();
   const [filter, setFilter] = useState<FeedFilter>('all');
-  const [refreshVersion, setRefreshVersion] = useState(0);
-
-  const refresh = useCallback(() => setRefreshVersion((value) => value + 1), []);
-
-  useEffect(() => {
-    let disposed = false;
-    let inFlight = false;
-    let controller: AbortController | null = null;
-
-    const load = async () => {
-      if (disposed || inFlight || document.hidden) return;
-      inFlight = true;
-      controller = new AbortController();
-      let timedOut = false;
-      const timeout = window.setTimeout(() => {
-        timedOut = true;
-        controller?.abort();
-      }, 9000);
-      try {
-        const next = await fetchGameFeedSnapshot(controller.signal);
-        if (disposed) return;
-        setSnapshot(next);
-        setError(null);
-        setLoading(false);
-      } catch (cause) {
-        if (disposed) return;
-        if (cause instanceof DOMException && cause.name === 'AbortError' && !timedOut) return;
-        setError(timedOut ? 'The Maze server did not respond in time.' : cause instanceof Error ? cause.message : 'Game feed is temporarily unavailable.');
-        setLoading(false);
-      } finally {
-        window.clearTimeout(timeout);
-        inFlight = false;
-      }
-    };
-
-    void load();
-    const interval = window.setInterval(() => void load(), 10_000);
-    const onVisibility = () => { if (!document.hidden) void load(); };
-    document.addEventListener('visibilitychange', onVisibility);
-
-    return () => {
-      disposed = true;
-      controller?.abort();
-      window.clearInterval(interval);
-      document.removeEventListener('visibilitychange', onVisibility);
-    };
-  }, [refreshVersion]);
 
   const rooms = snapshot?.rooms ?? [];
   const liveRooms = useMemo(() => rooms.filter((room) => room.phase === 'playing'), [rooms]);
@@ -178,14 +126,23 @@ export function HomePage() {
 
   return (
     <section className="route-view game-feed-page" aria-label="Maze game feed">
-      <header className="game-feed-heading">
-        <div>
-          <span className="eyebrow">THE MAZE NETWORK</span>
-          <h1>Home</h1>
-          <p>Live races, open rooms and recent game results from across Maze.</p>
-        </div>
-        <button className="game-feed-refresh" type="button" onClick={refresh} disabled={loading} aria-label="Refresh game feed">↻</button>
-      </header>
+      <PageMenuFrame
+        eyebrow="THE MAZE NETWORK"
+        title="Home"
+        description="Live races, open rooms and recent game results from across Maze."
+        actions={(
+          <button
+            className="site-page-menu-action game-feed-refresh"
+            type="button"
+            onClick={refresh}
+            disabled={loading}
+            aria-label="Refresh game feed"
+            title="Refresh game feed"
+          >
+            ↻
+          </button>
+        )}
+      />
 
       <div className="game-feed-overview" aria-label="Maze network status">
         <div><strong>{snapshot?.counts.onlinePlayers ?? '—'}</strong><span>Online players</span></div>

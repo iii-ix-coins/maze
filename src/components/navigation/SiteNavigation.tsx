@@ -1,12 +1,13 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import type { ReactNode } from 'react';
 import { usePathname } from '../../app/navigation';
 import { getSiteRoutePath, normalizePath, resolveSiteRoute } from '../../app/routes';
 import { MAZE_VIEW_URLS } from '../../features/maze/maze-routes';
 import { useIdentity } from '../../platform/identity/IdentityProvider';
 import { UserAvatar } from '../account/UserAvatar';
 import { ThemedSvgIcon } from '../media/ThemedSvgIcon';
+import { NotificationCenter } from '../notifications/NotificationCenter';
 
-type NavIconName = 'maze' | 'home' | 'explore' | 'create' | 'profile' | 'notifications';
+type NavIconName = 'maze' | 'home' | 'explore' | 'create' | 'profile';
 type NavItem = {
   label: string;
   href: string;
@@ -30,7 +31,6 @@ const NAV_ICON_SOURCES: Record<NavIconName, string> = {
   home: '/css/images/nav/nav-home.svg',
   explore: '/css/images/nav/nav-explore.svg',
   create: '/css/images/nav/nav-create.svg',
-  notifications: '/css/images/nav/nav-notifications.svg',
   profile: '/css/images/nav/nav-profile.svg',
 };
 
@@ -55,75 +55,16 @@ function DockLink({ item, avatar }: { item: NavItem; avatar?: ReactNode }) {
   );
 }
 
-function NotificationsMenu({ open, setOpen }: { open: boolean; setOpen: (open: boolean) => void }) {
-  const rootRef = useRef<HTMLDivElement>(null);
-  const triggerRef = useRef<HTMLButtonElement>(null);
-
-  useEffect(() => {
-    if (!open) return undefined;
-    const handlePointerDown = (event: PointerEvent) => {
-      if (!rootRef.current?.contains(event.target as Node)) setOpen(false);
-    };
-    const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') {
-        setOpen(false);
-        triggerRef.current?.focus();
-      }
-    };
-    document.addEventListener('pointerdown', handlePointerDown);
-    document.addEventListener('keydown', handleKeyDown);
-    return () => {
-      document.removeEventListener('pointerdown', handlePointerDown);
-      document.removeEventListener('keydown', handleKeyDown);
-    };
-  }, [open, setOpen]);
-
-  return (
-    <div ref={rootRef} className="nav-notifications-menu">
-      <button
-        ref={triggerRef}
-        type="button"
-        className={`nav-link nav-dock-link nav-notifications-trigger${open ? ' active' : ''}`}
-        aria-label="Notifications"
-        aria-haspopup="dialog"
-        aria-expanded={open}
-        aria-controls="maze-notifications-panel"
-        onClick={() => setOpen(!open)}
-      >
-        <span className="nav-dock-icon"><NavIcon name="notifications" /></span>
-      </button>
-      <section
-        className="nav-notifications-panel"
-        id="maze-notifications-panel"
-        role="dialog"
-        aria-label="Notifications"
-        hidden={!open}
-      >
-        <div className="nav-notifications-heading">Notifications</div>
-        <div className="nav-notifications-empty" role="status">
-          <span className="nav-notifications-empty-icon" aria-hidden="true"><NavIcon name="notifications" /></span>
-          <strong>No notifications yet</strong>
-          <p>Updates about your account and races will appear here.</p>
-        </div>
-      </section>
-    </div>
-  );
-}
-
 export function SiteNavigation() {
   const pathname = usePathname();
   const { isAuthenticated, user } = useIdentity();
-  const [notificationsOpen, setNotificationsOpen] = useState(false);
-
-  useEffect(() => setNotificationsOpen(false), [pathname]);
-
   const profileAvatar = isAuthenticated && user
     ? <UserAvatar seed={user.id} imageUrl={user.avatarUrl} label="Profile" />
     : undefined;
 
   return (
     <header className="header">
-      <nav className="nav site-bottom-nav" aria-label="Main navigation">
+      <nav className="nav site-bottom-nav" aria-label="Main navigation" data-current-route={pathname}>
         <div className="nav-inner">
           <div className="nav-links">
             <DockLink item={{ label: 'Home', href: getSiteRoutePath('home'), key: 'index', icon: 'home' }} />
@@ -138,7 +79,7 @@ export function SiteNavigation() {
             >
               <span className="nav-dock-icon" aria-hidden="true"><NavIcon name="create" /></span>
             </a>
-            <NotificationsMenu open={notificationsOpen} setOpen={setNotificationsOpen} />
+            <NotificationCenter />
             <DockLink item={{ label: 'Profile', href: getSiteRoutePath('profile'), key: 'profile', icon: 'profile' }} avatar={profileAvatar} />
           </div>
         </div>

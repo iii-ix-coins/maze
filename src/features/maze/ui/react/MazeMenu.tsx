@@ -10,6 +10,7 @@ import type { CSSProperties, FormEvent, KeyboardEvent, PointerEvent as ReactPoin
 import { DIFFICULTIES } from '@maze/shared';
 import { createGame } from '../create-game/create-game';
 import { startContentViewTransition } from '../../../../platform/transition-coordinator';
+import { PageMenuFrame } from '../../../../components/layout/PageMenuFrame';
 import { MazeStage } from '../create-game/maze-stage';
 import { iconUrl, STEP_ICONS } from '../create-game/icons';
 import { LiveThumb } from '../lobby/live-thumb';
@@ -193,13 +194,13 @@ export function MazeMenu({ hidden = false }: { hidden?: boolean }) {
       data-level={state.levelIndex}
       style={{ '--tab': activeIndex, '--charge': state.holdProgress, '--cg-progress': state.step / 3 } as CSSProperties}
     >
-      <header className="cg-top">
+      <PageMenuFrame className="site-page-menu-frame--compact site-page-menu-frame--maze">
         <nav className="cg-tabs" id="cgTabs" role="tablist" aria-label="Menu sections">
           <span className="cg-tabs-glider" aria-hidden="true" />
           {(['create', 'rooms', 'live'] as const).map((view, index) => (
             <button
               key={view}
-              className={`cg-tab ${activeTab === view ? 'is-active' : ''}`}
+              className={`cg-tab site-page-menu-action ${activeTab === view ? 'is-active' : ''}`}
               type="button"
               role="tab"
               id={view === 'create' ? 'tabCreate' : view === 'rooms' ? 'tabRooms' : 'tabLive'}
@@ -219,7 +220,7 @@ export function MazeMenu({ hidden = false }: { hidden?: boolean }) {
             </button>
           ))}
         </nav>
-      </header>
+      </PageMenuFrame>
 
       <div className="cg-views" id="cgViews">
         <div className="cg-view" id="cgViewCreate" role="tabpanel" aria-labelledby="tabCreate" hidden={state.view !== 'create'}>

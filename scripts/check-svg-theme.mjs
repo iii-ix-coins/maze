@@ -28,6 +28,7 @@ const themeTokens = read('src/styles/theme-tokens.css');
 const themedIconCss = read('src/styles/style.css');
 const themedIconComponent = read('src/components/media/ThemedSvgIcon.tsx');
 const navigation = read('src/components/navigation/SiteNavigation.tsx');
+const notifications = read('src/components/notifications/NotificationCenter.tsx');
 const themeSwitcher = read('src/components/navigation/ThemeSwitcher.tsx');
 const brand = read('src/components/layout/SiteChromeHosts.tsx');
 const loader = read('src/components/layout/PageLoader.tsx');
@@ -99,18 +100,22 @@ if (!market.includes('<ThemedSvgIcon') || /<img[^>]+src="\/css\/images\/maze-coi
 
 const sourceMaps = [
   ['SiteNavigation', navigation.match(/const NAV_ICON_SOURCES[\s\S]*?=\s*\{([\s\S]*?)\};/)?.[1] ?? ''],
+  ['NotificationCenter', notifications.match(/src="([^"]+\.svg)"/)?.[1] ?? ''],
 ];
 if (themeSwitcher.includes('THEME_MARKS') || !themeSwitcher.includes('theme-toggle--header') || themeSwitcher.includes('THEME_ICONS') || !themeSwitcher.includes('data-select-theme={item}') || !themeSwitcher.includes('aria-label={`${THEME_LABELS[item]} theme`}') || !themeSwitcher.includes('<span aria-hidden="true"></span>')) {
   errors.push('ThemeSwitcher must use accessible, text-free color swatches in the shared header.');
 }
 for (const [owner, block] of sourceMaps) {
-  const urls = [...block.matchAll(/:\s*'([^']+\.svg)'/g)].map((match) => match[1]);
+  const urls = owner === 'NotificationCenter'
+    ? (block.startsWith('/') ? [block] : [])
+    : [...block.matchAll(/:\s*'([^']+\.svg)'/g)].map((match) => match[1]);
   if (!urls.length) errors.push(`${owner} has no registered SVG icon sources.`);
   for (const url of urls) checkPublicSvg(url, owner);
 }
 
 for (const [owner, source] of [
   ['SiteChromeHosts', brand],
+  ['NotificationCenter', notifications],
   ['PageLoader', loader],
   ['HomeHeroSlider', hero],
   ['MarketSummary', market],

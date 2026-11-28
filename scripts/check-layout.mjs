@@ -14,6 +14,10 @@ const required = [
   'src/main.tsx', 'src/app/App.tsx', 'src/features/home/HomePage.tsx', 'src/styles/theme-tokens.css',
   'src/components/layout/SiteChromeHosts.tsx',
   'src/components/layout/RouteScrollbar.tsx',
+  'src/components/layout/PageMenuFrame.tsx',
+  'src/components/layout/page-menu-frame.css',
+  'src/components/notifications/NotificationCenter.tsx',
+  'src/features/home/use-game-feed-snapshot.ts',
   'src/components/navigation/SiteNavigation.tsx',
   'src/components/access/PageAccessGate.tsx', 'src/components/access/page-access-gate.css',
   'src/components/navigation/ThemeSwitcher.tsx',
@@ -900,6 +904,9 @@ const exploreComponent = fs.readFileSync(path.join(root, 'src/features/explore/E
 const chromeComponent = fs.readFileSync(path.join(root, 'src/components/layout/SiteChromeHosts.tsx'), 'utf8');
 const profileComponent = fs.readFileSync(path.join(root, 'src/features/profile/ProfilePage.tsx'), 'utf8');
 const walletComponent = fs.readFileSync(path.join(root, 'src/platform/wallet/WalletConnectButton.tsx'), 'utf8');
+const pageMenuFrame = fs.readFileSync(path.join(root, 'src/components/layout/PageMenuFrame.tsx'), 'utf8');
+const notificationsComponent = fs.readFileSync(path.join(root, 'src/components/notifications/NotificationCenter.tsx'), 'utf8');
+const mazeMenuComponent = fs.readFileSync(path.join(root, 'src/features/maze/ui/react/MazeMenu.tsx'), 'utf8');
 if (
   !navigationComponent.includes("label: 'Explore'") ||
   !navigationComponent.includes("label: 'Maze'") ||
@@ -922,7 +929,8 @@ if (
   console.error('[layout] Bottom navigation must expose a Profile destination and must not own the wallet connection button.');
   process.exit(1);
 }
-const notificationsIndex = navigationComponent.indexOf('<NotificationsMenu');
+const notificationComponent = fs.readFileSync(path.join(root, 'src/components/notifications/NotificationCenter.tsx'), 'utf8');
+const notificationsIndex = navigationComponent.indexOf('<NotificationCenter');
 const headerThemeIndex = chromeComponent.indexOf('<ThemeSwitcher />');
 const headerBalanceIndex = chromeComponent.indexOf('<HeaderCoinBalance />');
 const createIndex = navigationComponent.indexOf('href={MAZE_VIEW_URLS.create}');
@@ -940,7 +948,9 @@ if (
   themeSwitcherComponent.includes('THEME_ICONS') ||
   createIndex < 0 ||
   notificationsIndex <= createIndex ||
-  !navigationComponent.includes('No notifications yet') ||
+  !notificationComponent.includes('No notifications yet') ||
+  !notificationComponent.includes('aria-expanded={open}') ||
+  !notificationComponent.includes('aria-haspopup="dialog"') ||
   navigationComponent.includes('nav-dock-label') ||
   navigationComponent.includes('nav-dock-create-icon') ||
   navigationComponent.includes("tone=\"create\"") ||
@@ -951,7 +961,7 @@ if (
   !navigationComponent.includes("'/css/images/nav/nav-home.svg'") ||
   !navigationComponent.includes("'/css/images/nav/nav-explore.svg'") ||
   !navigationComponent.includes("'/css/images/nav/nav-create.svg'") ||
-  !navigationComponent.includes("'/css/images/nav/nav-notifications.svg'") ||
+  !notificationComponent.includes("/css/images/nav/nav-notifications.svg") ||
   !navigationComponent.includes("'/css/images/nav/nav-profile.svg'")
 ) {
   console.error('[layout] Brand, centered header theme, right token balance and six Dock actions must use their assigned chrome regions.');
@@ -1279,16 +1289,39 @@ const homePage = fs.readFileSync(path.join(root, 'src/features/home/HomePage.tsx
 const mazeHubPage = fs.readFileSync(path.join(root, 'src/features/maze/MazeHubPage.tsx'), 'utf8');
 const gameFeedPage = fs.readFileSync(path.join(root, 'src/features/home/HomePage.tsx'), 'utf8');
 const gameFeedApi = fs.readFileSync(path.join(root, 'src/features/home/game-feed-api.ts'), 'utf8');
+const gameFeedHook = fs.readFileSync(path.join(root, 'src/features/home/use-game-feed-snapshot.ts'), 'utf8');
 const marketSummary = fs.readFileSync(path.join(root, 'src/features/market/MarketSummary.tsx'), 'utf8');
+if (
+  !pageMenuFrame.includes('site-page-menu-frame') ||
+  !homePage.includes('<PageMenuFrame') ||
+  !exploreComponent.includes('<PageMenuFrame') ||
+  !mazeHubPage.includes('<PageMenuFrame') ||
+  !profileComponent.includes('<PageMenuFrame') ||
+  !mazeMenuComponent.includes('<PageMenuFrame') ||
+  !mazeMenuComponent.includes('site-page-menu-action') ||
+  !exploreComponent.includes('type="search"') ||
+  !exploreComponent.includes('useGameFeedSnapshot') ||
+  !exploreComponent.includes('room.code') ||
+  !exploreComponent.includes('filteredRooms') ||
+  !notificationsComponent.includes('data-notification-center') ||
+  !notificationsComponent.includes('aria-expanded={open}') ||
+  !fs.readFileSync(path.join(root, 'src/components/layout/page-menu-frame.css'), 'utf8').includes('#mazeApp #createGame .site-page-menu-frame--maze .cg-tab') ||
+  !fs.readFileSync(path.join(root, 'src/components/layout/page-menu-frame.css'), 'utf8').includes('cg-tabs-glider {\n  display: none;')
+) {
+  console.error('[layout] authenticated page menus must use the shared PageMenuFrame; Explore must expose its own filtered search and the dock must host one accessible NotificationCenter.');
+  process.exit(1);
+}
+
 if (
   !/<MarketSummary\b[^>]*\bshowTitle=\{false\}/.test(mazeHubPage) ||
   !mazeHubPage.includes('<HomeHeroSlider />') ||
   !gameFeedPage.includes('Live games') ||
   !gameFeedPage.includes('Open rooms') ||
   !gameFeedPage.includes('Just finished') ||
-  !gameFeedPage.includes('fetchGameFeedSnapshot') ||
+  !gameFeedHook.includes('fetchGameFeedSnapshot') ||
   !gameFeedApi.includes("new URL('/rooms', server.origin).href") ||
   !gameFeedApi.includes("cache: 'no-store'") ||
+  !homePage.includes('useGameFeedSnapshot') ||
   gameFeedPage.includes('new WebSocket') ||
   homePage.includes('<MarketSummary') ||
   homePage.includes('HoldersPanel') ||
@@ -1307,7 +1340,7 @@ for (const [file, source] of [['server.js', serverSource], ['HomePage.tsx', home
 }
 const activeCssSources = [
   'src/styles/theme-tokens.css', 'src/styles/home-style.css', 'src/styles/home-shared.css',
-  'src/styles/site.css', 'src/styles/style.css', 'src/components/home/home-hero-slider.css',
+  'src/styles/site.css', 'src/styles/style.css', 'src/components/layout/page-menu-frame.css', 'src/components/home/home-hero-slider.css',
   'src/features/explore/explore-page.css', 'src/features/home/game-feed.css', 'src/features/maze/maze-hub.css', 'src/features/profile/profile-page.css',
   'src/features/maze/styles/maze-site.css', 'src/features/maze/styles/maze-unify.css',
   'src/features/maze/styles/maze-theme.css', 'src/features/maze/styles/create-game.css',
