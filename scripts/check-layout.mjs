@@ -1134,6 +1134,9 @@ const headerThemeOptionRule = sharedSiteStyles.match(/\.site-topbar-theme-slot \
 const headerThemeActiveRule = sharedSiteStyles.match(/\.site-topbar-theme-slot \.theme-toggle--header \.theme-toggle__option\.is-active\s*\{([^}]*)\}/s)?.[1] ?? '';
 const headerBalanceRule = sharedSiteStyles.match(/\.site-header-coin-balance\s*\{([^}]*)\}/s)?.[1] ?? '';
 const notificationHostRule = sharedSiteStyles.match(/\.nav-notifications-menu\s*\{([^}]*)\}/s)?.[1] ?? '';
+const notificationPanelRule = sharedSiteStyles.match(/\.site-bottom-nav \.nav-notifications-panel\s*\{([^}]*)\}/s)?.[1] ?? '';
+const notificationFrameRule = sharedSiteStyles.match(/\.site-bottom-nav \.nav-notifications-panel::before\s*\{([^}]*)\}/s)?.[1] ?? '';
+const notificationIconRule = sharedSiteStyles.match(/\.site-bottom-nav \.nav-notifications-empty-icon\s*\{([^}]*)\}/s)?.[1] ?? '';
 const dockRule = sharedSiteStyles.match(/\.nav\.site-bottom-nav\s*\{([^}]*)\}/s)?.[1] ?? '';
 const dockInnerRule = sharedSiteStyles.match(/\.site-bottom-nav \.nav-inner\s*\{([^}]*)\}/s)?.[1] ?? '';
 const dockLinksRule = sharedSiteStyles.match(/\.site-bottom-nav \.nav-links\s*\{([^}]*)\}/s)?.[1] ?? '';
@@ -1181,6 +1184,14 @@ if (
   !dockActiveRule.includes('opacity: 1;') ||
   !dockActiveRule.includes('background: transparent;') ||
   !notificationHostRule.includes('height: 100%;') ||
+  !notificationPanelRule.includes('border-radius: 0;') ||
+  !notificationPanelRule.includes('isolation: isolate;') ||
+  !notificationFrameRule.includes('clip-path: polygon(') ||
+  !notificationPanelRule.includes('--site-notification-cut: var(--site-frame-cut, 18px);') ||
+  !notificationFrameRule.includes('var(--site-notification-cut)') ||
+  !notificationFrameRule.includes('background: var(--site-navigation-surface') ||
+  !notificationIconRule.includes('border-radius: 0;') ||
+  notificationPanelRule.includes('border-radius: 16px') ||
   !logoRule.includes('width: var(--site-brand-width);') ||
   !logoRule.includes('height: var(--site-brand-height);') ||
   !sharedSiteStyles.includes('--site-dock-height: 45px;') ||

@@ -752,44 +752,85 @@ html:not([data-maze-engine-ready="true"]) body:not([data-maze-bootstrap-error]) 
 }
 
 .site-bottom-nav .nav-notifications-panel {
+    --site-notification-cut: var(--site-frame-cut, 18px);
     position: absolute;
     z-index: 1200;
     right: 50%;
     bottom: calc(100% + 12px);
-    width: min(300px, calc(100vw - 24px));
-    padding: 16px;
-    border: 1px solid var(--ar-line, rgba(255, 255, 255, .16));
-    border-radius: 16px;
-    background: var(--nav-panel, var(--ar-fill-2, rgba(10, 16, 20, .96)));
-    color: var(--nav-text, var(--ar-text, #f5f7f8));
-    box-shadow: var(--ar-glow, 0 18px 48px rgba(0, 0, 0, .34));
-    -webkit-backdrop-filter: blur(18px);
-    backdrop-filter: blur(18px);
+    width: min(320px, calc(100vw - 24px));
+    padding: 18px;
+    box-sizing: border-box;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    color: var(--ar-text, var(--nav-text, #f5f7f8));
+    box-shadow: none;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
     transform: translateX(50%);
+    isolation: isolate;
+}
+
+/* Notification popover shares the same clipped frame geometry and theme
+   surface as PageMenuFrame; only its content density remains popover-sized. */
+.site-bottom-nav .nav-notifications-panel::before {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    inset: 0;
+    border: 1px solid var(--ar-line, var(--stroke, #52605c));
+    background: var(--site-navigation-surface, var(--panel-bg, transparent));
+    box-shadow: var(--ar-glow, none);
+    clip-path: polygon(
+        var(--site-notification-cut) 0,
+        100% 0,
+        100% calc(100% - var(--site-notification-cut)),
+        calc(100% - var(--site-notification-cut)) 100%,
+        0 100%,
+        0 var(--site-notification-cut)
+    );
+    -webkit-clip-path: polygon(
+        var(--site-notification-cut) 0,
+        100% 0,
+        100% calc(100% - var(--site-notification-cut)),
+        calc(100% - var(--site-notification-cut)) 100%,
+        0 100%,
+        0 var(--site-notification-cut)
+    );
+    pointer-events: none;
+}
+
+.site-bottom-nav .nav-notifications-panel > * {
+    position: relative;
+    z-index: 1;
 }
 
 .site-bottom-nav .nav-notifications-heading {
     padding-bottom: 11px;
     border-bottom: 1px solid var(--ar-line, rgba(255, 255, 255, .12));
-    font-size: 13px;
+    color: var(--ar-text, var(--nav-text, currentColor));
+    font: 800 .78rem/1.3 var(--font-display, Nunito, sans-serif);
+    letter-spacing: .12em;
+    text-transform: uppercase;
 }
 
 .site-bottom-nav .nav-notifications-empty {
     display: grid;
     justify-items: center;
     gap: 7px;
-    padding: 20px 6px 10px;
+    padding: 18px 6px 8px;
+    color: var(--ar-text, var(--nav-text, currentColor));
     text-align: center;
 }
 
 .site-bottom-nav .nav-notifications-empty-icon {
     display: grid;
     place-items: center;
-    width: 39px;
-    height: 39px;
+    width: 36px;
+    height: 36px;
     margin-bottom: 3px;
     border: 1px solid var(--ar-line, rgba(255, 255, 255, .14));
-    border-radius: 50%;
+    border-radius: 0;
     color: var(--nav-muted, var(--ar-soft, #a5afb5));
 }
 
@@ -799,15 +840,15 @@ html:not([data-maze-engine-ready="true"]) body:not([data-maze-bootstrap-error]) 
 }
 
 .site-bottom-nav .nav-notifications-empty strong {
-    font-size: 12px;
+    font: 800 .74rem/1.4 var(--font-display, Nunito, sans-serif);
 }
 
 .site-bottom-nav .nav-notifications-empty p {
     max-width: 230px;
     margin: 0;
-    color: var(--nav-muted, var(--ar-soft, #a5afb5));
-    font-size: 11px;
-    line-height: 1.5;
+    color: var(--ar-soft, var(--nav-muted, #a5afb5));
+    font-size: .72rem;
+    line-height: 1.55;
 }
 
 
