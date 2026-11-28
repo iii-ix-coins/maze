@@ -464,7 +464,7 @@ html:not([data-maze-engine-ready="true"]) body:not([data-maze-bootstrap-error]) 
     position: relative;
     z-index: 1;
     display: grid;
-    align-content: center;
+    align-content: start;
     gap: clamp(18px, 3vw, 28px);
     width: 100%;
     height: auto;
