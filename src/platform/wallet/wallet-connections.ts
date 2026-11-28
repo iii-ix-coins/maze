@@ -66,3 +66,27 @@ export function isWalletSignerForActiveConnection(input: {
   if (!input.walletAddress || input.signerAddress !== input.walletAddress) return false;
   return !input.activeConnectorId || input.signerConnectorId === input.activeConnectorId;
 }
+
+
+/**
+ * Detects an explicitly requested wallet replacement/addition against the
+ * active wallet captured before opening AppKit's Connect view. A connector
+ * change counts even when two wallets expose the same public address.
+ */
+export function isDifferentWalletConnection(
+  baseline: { address: string | null; connectorId: string | null },
+  next: { address: string | null | undefined; connectorId: string | null },
+): boolean {
+  const nextAddress = next.address?.trim() ?? '';
+  if (!nextAddress) return false;
+
+  const baselineAddress = baseline.address?.trim() ?? '';
+  if (!baselineAddress) return true;
+  if (baselineAddress !== nextAddress) return true;
+
+  return Boolean(
+    baseline.connectorId
+      && next.connectorId
+      && baseline.connectorId !== next.connectorId,
+  );
+}

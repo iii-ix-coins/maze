@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { findNewWalletConnectionOption, getWalletConnectionOptions, isWalletSignerForActiveConnection } from './wallet-connections';
+import { findNewWalletConnectionOption, getWalletConnectionOptions, isDifferentWalletConnection, isWalletSignerForActiveConnection } from './wallet-connections';
 import type { WalletConnection } from './WalletConnectRuntime';
 
 const phantom = {
@@ -105,5 +105,29 @@ describe('active wallet signer binding', () => {
       activeConnectorId: null,
       signerConnectorId: null,
     })).toBe(true);
+  });
+});
+
+
+describe('single-wallet Connect Another fallback', () => {
+  it('opens sign-in for a newly selected wallet after the active connection is replaced', () => {
+    expect(isDifferentWalletConnection(
+      { address: 'PreviousWallet1111111111111111111111111', connectorId: 'phantom' },
+      { address: 'NewWallet11111111111111111111111111111', connectorId: 'solflare' },
+    )).toBe(true);
+  });
+
+  it('detects a provider change even when both wallets expose the same address', () => {
+    expect(isDifferentWalletConnection(
+      { address: 'SharedWallet111111111111111111111111111', connectorId: 'phantom' },
+      { address: 'SharedWallet111111111111111111111111111', connectorId: 'solflare' },
+    )).toBe(true);
+  });
+
+  it('does not treat the original active wallet as a newly connected wallet', () => {
+    expect(isDifferentWalletConnection(
+      { address: 'CurrentWallet11111111111111111111111111', connectorId: 'phantom' },
+      { address: 'CurrentWallet11111111111111111111111111', connectorId: 'phantom' },
+    )).toBe(false);
   });
 });

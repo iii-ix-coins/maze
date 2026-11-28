@@ -22,7 +22,6 @@ export type WalletConnectionsSnapshot = {
   connections: WalletConnection[];
   recentConnections: WalletConnection[];
   activeConnectorId: string | null;
-  multiWalletEnabled: boolean;
 };
 
 export type WalletSwitchConnectionFn = (input: { connection: WalletConnection; address?: string }) => Promise<void>;
@@ -67,7 +66,7 @@ export type WalletRuntimeProps = {
  */
 export function WalletRuntime({ onSnapshot, onReady, onModalOpenChange, onDisconnectReady, onConnections, onSwitchConnectionReady, onSignInReady, onSignMessageReady, onSigningStatusChange }: WalletRuntimeProps) {
   const { open } = useAppKit();
-  const { open: isModalOpen, multiWallet } = useAppKitState();
+  const { open: isModalOpen } = useAppKitState();
   const { disconnect } = useDisconnect();
   const { address, isConnected, status } = useAppKitAccount({ namespace: 'solana' });
   const { connections, recentConnections } = useAppKitConnections('solana');
@@ -109,9 +108,8 @@ export function WalletRuntime({ onSnapshot, onReady, onModalOpenChange, onDiscon
       connections: connections as WalletConnection[],
       recentConnections: recentConnections as WalletConnection[],
       activeConnectorId: activeConnection?.connectorId ?? null,
-      multiWalletEnabled: multiWallet === true,
     });
-  }, [connections, recentConnections, activeConnection?.connectorId, multiWallet, onConnections]);
+  }, [connections, recentConnections, activeConnection?.connectorId, onConnections]);
 
   useEffect(() => {
     const switchActiveConnection: WalletSwitchConnectionFn = (input) =>

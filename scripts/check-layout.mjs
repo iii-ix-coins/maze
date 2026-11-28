@@ -995,6 +995,7 @@ const walletRuntimeSource = fs.readFileSync(path.join(root, 'src/platform/wallet
 const walletConnectionsSource = fs.readFileSync(path.join(root, 'src/platform/wallet/wallet-connections.ts'), 'utf8');
 const walletAppKitSource = fs.readFileSync(path.join(root, 'src/platform/wallet/appkit.ts'), 'utf8');
 const walletAccessStyles = fs.readFileSync(path.join(root, 'src/components/access/page-access-gate.css'), 'utf8');
+const walletSiteStyles = fs.readFileSync(path.join(root, 'src/styles/style.css'), 'utf8');
 const headerWalletRuntimeSource = fs.readFileSync(path.join(root, 'src/components/layout/HeaderCoinBalance.tsx'), 'utf8');
 if (
   !walletComponent.includes("import('./WalletConnectRuntime')")
@@ -1013,7 +1014,10 @@ if (
   || !walletComponent.includes('onSwitchConnectionReady={handleSwitchConnectionReady}')
   || !walletComponent.includes('walletOptions.map((option, index) =>')
   || !walletComponent.includes('handleConnectAnotherWallet')
-  || !walletComponent.includes('multiWalletEnabled !== true')
+  || !walletComponent.includes('connectAnotherStartIdentityRef')
+  || !walletComponent.includes('isDifferentWalletConnection(connectAnotherBaseline')
+  || !walletComponent.includes('AppKit has already made the replacement wallet active')
+  || walletComponent.includes('Multiple connected wallets require Multiwallet Linking')
   || !walletComponent.includes('isWalletSignerForActiveConnection')
   || !walletComponent.includes('data-nav-action="connect-another-wallet"')
   || !walletComponent.includes("signingStatus === 'unsupported'")
@@ -1023,12 +1027,15 @@ if (
   || walletComponent.includes('nav-wallet-menu-label">Sign in to Maze')
   || !walletRuntimeSource.includes("useAppKitConnections('solana')")
   || !walletRuntimeSource.includes("useAppKitConnection({ namespace: 'solana' })")
-  || !walletRuntimeSource.includes('multiWalletEnabled: multiWallet === true')
+  || walletRuntimeSource.includes('multiWalletEnabled: multiWallet === true')
+  || !walletConnectionsSource.includes('export function isDifferentWalletConnection')
   || !walletRuntimeSource.includes('isSignerStillActive')
   || !walletConnectionsSource.includes('findNewWalletConnectionOption')
   || !walletAppKitSource.includes('multiWallet: true')
   || !walletAccessStyles.includes('.site-access-wallet-options')
   || !walletAccessStyles.includes('.site-access-wallet-add')
+  || !walletSiteStyles.includes('.site-access-wallet .nav-wallet-wrap--access')
+  || !walletSiteStyles.includes('flex-direction: column')
   || !headerWalletRuntimeSource.includes('onConnections={ignoreRuntimeCallback}')
   || !headerWalletRuntimeSource.includes('onSwitchConnectionReady={ignoreRuntimeCallback}')
 ) {

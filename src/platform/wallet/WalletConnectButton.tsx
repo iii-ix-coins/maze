@@ -20,7 +20,7 @@ import type {
   WalletConnectionsSnapshot,
   WalletSwitchConnectionFn,
 } from './WalletConnectRuntime'; // type-only: does not pull the AppKit bundle
-import { findNewWalletConnectionOption, formatWalletAddress, getWalletConnectionOptions, isWalletSignerForActiveConnection } from './wallet-connections';
+import { findNewWalletConnectionOption, formatWalletAddress, getWalletConnectionOptions, isDifferentWalletConnection, isWalletSignerForActiveConnection } from './wallet-connections';
 import type { WalletConnectionOption } from './wallet-connections';
 
 /** Read here (not from ./appkit) so the heavy SDK stays out of the main bundle. */
@@ -83,7 +83,6 @@ export function WalletConnectButton({ compactAuthenticated = false, variant = 'n
   const [snapshot, setSnapshot] = useState<WalletSnapshot>(DISCONNECTED);
   const [walletConnections, setWalletConnections] = useState<WalletConnection[]>([]);
   const [activeConnectorId, setActiveConnectorId] = useState<string | null>(null);
-  const [multiWalletEnabled, setMultiWalletEnabled] = useState<boolean | null>(null);
   const [walletSwitchPendingKey, setWalletSwitchPendingKey] = useState<string | null>(null);
   const [addingWallet, setAddingWallet] = useState(false);
   const [openReady, setOpenReady] = useState(false);
@@ -123,6 +122,7 @@ export function WalletConnectButton({ compactAuthenticated = false, variant = 'n
   const activeConnectorIdRef = useRef<string | null>(null);
   const pendingWalletSelectionRef = useRef<PendingWalletSelection | null>(null);
   const connectAnotherStartKeysRef = useRef<Set<string> | null>(null);
+  const connectAnotherStartIdentityRef = useRef<{ address: string | null; connectorId: string | null } | null>(null);
   const connectAnotherInFlightRef = useRef(false);
   const connectAnotherCancelTimerRef = useRef<number | null>(null);
   const loadingRef = useRef(false);
@@ -260,6 +260,7 @@ export function WalletConnectButton({ compactAuthenticated = false, variant = 'n
         pendingOpenIntentRef.current = null;
         connectAnotherInFlightRef.current = false;
         connectAnotherStartKeysRef.current = null;
+        connectAnotherStartIdentityRef.current = null;
         if (connectAnotherCancelTimerRef.current !== null) {
           window.clearTimeout(connectAnotherCancelTimerRef.current);
           connectAnotherCancelTimerRef.current = null;
@@ -293,6 +294,7 @@ export function WalletConnectButton({ compactAuthenticated = false, variant = 'n
     clearConnectAnotherTimer();
     connectAnotherInFlightRef.current = false;
     connectAnotherStartKeysRef.current = null;
+    connectAnotherStartIdentityRef.current = null;
     if (pendingOpenIntentRef.current === 'connect-another') {
       pendingOpenIntentRef.current = null;
     }
@@ -317,7 +319,6 @@ export function WalletConnectButton({ compactAuthenticated = false, variant = 'n
     activeConnectorIdRef.current = next.activeConnectorId ?? null;
     setWalletConnections(nextConnections);
     setActiveConnectorId(next.activeConnectorId ?? null);
-    setMultiWalletEnabled(next.multiWalletEnabled === true);
 
     completePendingWalletSelection(snapshotRef.current.address, next.activeConnectorId ?? null);
 
@@ -340,13 +341,19 @@ export function WalletConnectButton({ compactAuthenticated = false, variant = 'n
     const addedWallet = findNewWalletConnectionOption(nextConnections, initialKeys);
     if (!addedWallet) return;
 
-    cancelConnectAnother();
-    if (snapshotRef.current.address === addedWallet.address
-      && activeConnectorIdRef.current === addedWallet.connectorId) {
-      setLoginRequested(true);
+    if (activeConnectorIdRef.current === addedWallet.connectorId) {
+      if (snapshotRef.current.address === addedWallet.address) {
+        cancelConnectAnother();
+        setLoginRequested(true);
+      }
+      // AppKit has already made the replacement wallet active. When its account
+      // snapshot is still catching up, let handleSnapshot compare against the
+      // saved baseline and continue sign-in; do not call switchConnection on
+      // the only connection in a single-wallet project.
       return;
     }
 
+    cancelConnectAnother();
     const switchConnection = switchConnectionRef.current;
     if (!switchConnection) {
       setActionError('Wallet switching is not ready yet. Please choose the wallet again.');
@@ -388,11 +395,17 @@ export function WalletConnectButton({ compactAuthenticated = false, variant = 'n
     window.dispatchEvent(new CustomEvent('maze:wallet-snapshot', { detail: next }));
     completePendingWalletSelection(next.address, activeConnectorIdRef.current);
 
-    // On SDK configurations without simultaneous multiwallet support, Reown may
-    // replace the active connection instead of adding a second one. The address
-    // edge still represents the explicit new-wallet action and must continue to sign-in.
+    // Without Reown Multiwallet Linking, AppKit may replace the active
+    // connection instead of retaining two connections simultaneously. Compare
+    // against the identity captured when the user opened Connect Another so a
+    // disconnect/reconnect edge does not lose the explicit sign-in intent.
+    const connectAnotherBaseline = connectAnotherStartIdentityRef.current;
     if (connectAnotherInFlightRef.current && next.isConnected && next.address
-      && previous.isConnected && previous.address !== next.address) {
+      && connectAnotherBaseline
+      && isDifferentWalletConnection(connectAnotherBaseline, {
+        address: next.address,
+        connectorId: activeConnectorIdRef.current,
+      })) {
       cancelConnectAnother();
       setLoginRequested(true);
     }
@@ -599,26 +612,29 @@ export function WalletConnectButton({ compactAuthenticated = false, variant = 'n
   }, [clearWalletSwitchTimeout, isBusy, loadRuntime, signingStatus, walletSwitchPendingKey]);
 
   const handleConnectAnotherWallet = useCallback(() => {
-    if (isBusy) return;
+    if (isBusy || addingWallet || walletSwitchPendingKey !== null) return;
     setActionError(null);
-    if (multiWalletEnabled !== true) {
-      setActionError(multiWalletEnabled === false
-        ? 'Multiple connected wallets require Multiwallet Linking to be enabled for this Reown project on a Pro or Enterprise plan.'
-        : 'Wallet capabilities are still initializing. Please try again.');
-      if (multiWalletEnabled === null) loadRuntime();
-      return;
-    }
+
     const knownKeys = new Set(getWalletConnectionOptions(walletConnectionsRef.current).map((option) => option.key));
     if (snapshotRef.current.address && activeConnectorIdRef.current) {
       knownKeys.add(`${activeConnectorIdRef.current}:${snapshotRef.current.address}`);
     }
+
+    // Save the active wallet before opening the same official Connect flow used
+    // by the first wallet button. Pro/Enterprise projects may add another live
+    // connection; single-wallet projects replace the active wallet and continue
+    // the same Maze sign-in flow after the replacement is published.
     connectAnotherStartKeysRef.current = knownKeys;
+    connectAnotherStartIdentityRef.current = {
+      address: snapshotRef.current.address ?? null,
+      connectorId: activeConnectorIdRef.current,
+    };
     connectAnotherInFlightRef.current = true;
     setAddingWallet(true);
     pendingOpenIntentRef.current = 'connect-another';
     setPendingOpen(true);
     loadRuntime();
-  }, [addingWallet, isBusy, loadRuntime, multiWalletEnabled, walletSwitchPendingKey]);
+  }, [addingWallet, isBusy, loadRuntime, walletSwitchPendingKey]);
 
   /**
    * Ends the Maze account session and the active wallet connection as one user action.

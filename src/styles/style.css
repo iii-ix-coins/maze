@@ -1561,6 +1561,16 @@ html[data-theme="grass"] .nav {
     align-items: stretch;
 }
 
+/* Access Gate wallet actions are intentionally stacked; keep this unlayered
+   so it wins over the base .nav-wallet-wrap flex row declaration. */
+.site-access-wallet .nav-wallet-wrap--access {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 9px;
+    width: 100%;
+}
+
 .nav-wallet-menu {
     position: absolute;
     z-index: 1100;
