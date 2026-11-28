@@ -29,9 +29,9 @@ Production URLs: `http://localhost:5000/` and `http://localhost:5000/maze.html`.
 
 - `index.html`, `vite.config.mts`, `package.json`: the single Vite SPA document and frontend toolchain.
 - `src/main.tsx`, `src/app`: one React root, route dispatch, providers and error boundary. `AppRouter` keeps one `.route-page` and one `main.feature-page-shell` mounted while only the direct `.route-view` destination changes.
-- `src/features/home/HomePage.tsx`: React-owned Home shell with the compact Market Summary.
-- `src/components/navigation`: React bottom navigation with Home, Explore, Maze, Create, Notifications and Profile; all six actions are ordinary route links. Notifications opens `/notifications` as a full SPA page using the common `PageMenuFrame`, not a Dock popover. The shared Theme Switcher is centered in the header. The former Holders and More destinations have been retired.
-- `src/features/explore`, `src/features/notifications`, `src/features/market`: Explore links to Maze Live and Rooms; Notifications is a dedicated route page; the compact Home market snapshot remains available. The dedicated Holders page, API and background engine have been retired.
+- `src/features/home/HomePage.tsx`: React-owned Home feed with the shared All / For you / Following Mega Menu.
+- `src/components/navigation`: React bottom navigation with Home, Explore, Maze, Create, Notifications and Profile; all six actions are ordinary route links. Notifications opens `/notifications` as a full SPA page. Authenticated feature routes use the shared sticky, borderless `MegaMenu`; the same component also owns Create / Rooms / Live inside the Maze surface. The shared Theme Switcher is centered in the header. The former Holders and More destinations have been retired.
+- `src/features/explore`, `src/features/notifications`, `src/features/market`: Explore uses the shared Live rooms / Waiting rooms / Ended rooms menu and searches the existing room snapshot; Notifications is a dedicated route page with Treasury / Maze categories; Maze Coin remains available in Maze Hub. The dedicated Holders page, API and background engine have been retired.
 - `src/features/maze/MazeFrame.tsx`, `MazePage.tsx` and `MazeMarkup.tsx`: the persistent `#mazeApp.route-view` is a direct child of the same shared `feature-page-shell` used by all other pages. React owns its structure and static DOM tree; the original IDs, classes, canvases and control hooks remain available to the Engine.
 - `src/features/maze/engine`, `canvas`, `input`, `net`, `shared/maze`: the independent TypeScript simulation, renderer, input system, and multiplayer client/protocol. These modules are Vite-managed but not React state, intentionally avoiding high-frequency game-loop renders. The animated site background's SVG structure is React-owned by `src/features/theme/MazeBackground.tsx`; only its camera transform is updated imperatively per frame.
 - `engines/*`, `shared/state`, `server.js`, `start.js`: Node.js backend, workers, state and SQLite integration. The unused Interaction Engine and its dedicated stats API were retired with the interaction dock; other services and API contracts remain active.
@@ -81,3 +81,9 @@ npm run test:all
 ```
 
 Visual and functional parity must also be tested in a browser at desktop, tablet and mobile sizes. The historical Maze parity harness still requires the original `legacy/mazeV3` baseline, which was not included in the source archive.
+
+## Shared authenticated Mega Menu
+
+`src/components/layout/MegaMenu.tsx` and `mega-menu.css` provide the single button-only menu used by Home (All / For you / Following), Explore (Live rooms / Waiting rooms / Ended rooms), Maze Hub (Maze Treasury / Maze Coin), Notifications (Treasury / Maze), Profile (six account sections), and Maze Create / Rooms / Live. The component calculates equal-width columns from its item count, uses the header balance chip's 24px height, background/foreground theme tokens and chamfer shape, stays sticky at the shared content-frame edge, and does not introduce its own border or hover colour treatment.
+
+Explore's search filters the existing `/rooms` snapshot and recent result summary. Following recommendations, social followings, Flowers, Treasury activity/deposits, and created/joined maze histories remain explicit empty states until the corresponding API/store capabilities exist; the UI does not fabricate records or introduce placeholder backend endpoints. The previous PageMenuFrame and Maze pill-tab/Glider presentation have been retired.

@@ -29,7 +29,7 @@ Square SVGs with a transparent background and `viewBox="0 0 24 24"` are recommen
 - Dock surface and icon buttons use a diagonal chamfer on the upper-left and lower-right corners via `clip-path`; `border-radius` is not used for these shapes.
 - Theme choices are text-only G/D/L buttons centered in the header. Each button is 21×21 px on desktop and 19×19 px on mobile; active state uses a 2px red border while the button background remains the current theme background.
 - Pointer hover styling and visible text labels/tooltips are removed. Semantic `aria-label` values and keyboard focus indicators remain.
-- The Notifications dock action is an ordinary route link, not a popover or dialog. The page is loaded by the shared SPA router at `/notifications` and uses the common `PageMenuFrame` inside the shared content surface.
+- The Notifications dock action is an ordinary route link, not a popover or dialog. The page is loaded by the shared SPA router at `/notifications` and uses the shared button-only `MegaMenu` inside the shared content surface.
 
 Existing navigation destinations, wallet sign-in behavior and theme storage contracts remain unchanged. Notifications adds one registered SPA destination at `/notifications`. The top-right Create / Rooms / Live switcher is retired; Live and Rooms are reached from Explore.
 

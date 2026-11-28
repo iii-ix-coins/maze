@@ -1,15 +1,25 @@
-import { PageMenuFrame } from '../../components/layout/PageMenuFrame';
+import { useState } from 'react';
+import { MegaMenu } from '../../components/layout/MegaMenu';
 import { ThemedSvgIcon } from '../../components/media/ThemedSvgIcon';
 import './notifications-page.css';
 
-/** First-class Notifications route; future notification data can populate this page without changing navigation. */
+type NotificationSection = 'treasury' | 'maze';
+
+/** First-class Notifications route with shared category controls. */
 export function NotificationsPage() {
+  const [section, setSection] = useState<NotificationSection>('treasury');
+  const sectionLabel = section === 'treasury' ? 'Treasury' : 'Maze';
+
   return (
     <section className="route-view notifications-page" aria-label="Notifications">
-      <PageMenuFrame
-        eyebrow="Your activity"
-        title="Notifications"
-        description="Updates about your account, rooms and races in one place."
+      <MegaMenu
+        label="Notification categories"
+        activeId={section}
+        onSelect={(id) => setSection(id as NotificationSection)}
+        items={[
+          { id: 'treasury', label: 'Treasury' },
+          { id: 'maze', label: 'Maze' },
+        ]}
       />
 
       <section className="notifications-page__empty" role="status" aria-live="polite">
@@ -17,8 +27,10 @@ export function NotificationsPage() {
           <ThemedSvgIcon className="notifications-page__icon" src="/css/images/nav/nav-notifications.svg" />
         </span>
         <div className="notifications-page__empty-copy">
-          <h2>No notifications yet</h2>
-          <p>When there are updates about your account, rooms or races, they will appear here.</p>
+          <h2>No {sectionLabel.toLocaleLowerCase()} notifications yet</h2>
+          <p>{section === 'treasury'
+            ? 'Treasury deposits and balance updates will appear here when notification events are connected.'
+            : 'Updates about your rooms, races and Maze activity will appear here when notification events are connected.'}</p>
         </div>
       </section>
     </section>

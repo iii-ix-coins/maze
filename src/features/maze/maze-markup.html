@@ -79,20 +79,15 @@
     </div>
 
     <!-- Create Your Game: four steps — maze size, racers, targets, launch. No typed numbers anywhere. -->
-    <section id="createGame" class="cg show" role="dialog" aria-modal="true" aria-labelledby="cgTitle">
-        <header class="cg-top">
-            <nav class="cg-tabs" id="cgTabs" role="tablist" aria-label="Menu sections">
-                <span class="cg-tabs-glider" aria-hidden="true"></span>
-                <button type="button" class="cg-tab is-active" role="tab" id="tabCreate" data-view="create"
-                    aria-selected="true" aria-controls="cgViewCreate"><span>Create</span></button>
-                <button type="button" class="cg-tab" role="tab" id="tabRooms" data-view="rooms" aria-selected="false"
-                    aria-controls="lbRooms" tabindex="-1"><span>Rooms</span><b class="cg-tab-count" data-count="rooms"
-                        hidden>0</b></button>
-                <button type="button" class="cg-tab" role="tab" id="tabLive" data-view="live" aria-selected="false"
-                    aria-controls="lbLive" tabindex="-1"><span>Live</span><b class="cg-tab-count" data-count="live"
-                        hidden>0</b></button>
+    <section id="createGame" class="cg show" aria-label="Maze builder and lobby">
+            <nav class="site-mega-menu" id="cgTabs" role="tablist" aria-label="Maze menu sections">
+                <button type="button" class="site-mega-menu__item" id="tabCreate" role="tab" aria-selected="true"
+                    aria-pressed="true" aria-controls="cgViewCreate" data-mega-menu-index="0"><span class="site-mega-menu__label">Create</span></button>
+                <button type="button" class="site-mega-menu__item" id="tabRooms" role="tab" aria-selected="false"
+                    aria-pressed="false" aria-controls="lbRooms" data-mega-menu-index="1"><span class="site-mega-menu__label">Rooms</span></button>
+                <button type="button" class="site-mega-menu__item" id="tabLive" role="tab" aria-selected="false"
+                    aria-pressed="false" aria-controls="lbLive" data-mega-menu-index="2"><span class="site-mega-menu__label">Live</span></button>
             </nav>
-        </header>
 
         <div class="cg-views" id="cgViews">
             <div class="cg-layout cg-view" id="cgViewCreate" role="tabpanel" aria-labelledby="tabCreate">

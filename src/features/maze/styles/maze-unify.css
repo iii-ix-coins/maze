@@ -32,14 +32,7 @@
     --cg-pad-b: 0px;
     --cg-available-height: calc(var(--site-frame-content-height) - var(--site-frame-content-padding) - var(--site-frame-content-padding));
     --cg-gap: clamp(14px, 2.5vw, 24px);
-    --cg-top-pad: 0px;
-    --cg-tabs-h: 0px;
-}
-
-#mazeApp.maze-app.in-menu > #createGame.cg > .cg-top {
-    display: none !important;
-    min-height: 0;
-    padding: 0;
+    --cg-mega-menu-h: var(--site-mega-menu-height, 24px);
 }
 
 #mazeApp.maze-app.in-menu > #createGame.cg > .cg-views {
@@ -142,7 +135,7 @@
 @media (min-width: 560px) and (min-aspect-ratio: 5/4) {
     #mazeApp.maze-app.in-menu > #createGame.cg {
         --cg-aside: clamp(300px, 34vw, 440px);
-        --v-chrome: calc(var(--cg-top-pad) + var(--cg-tabs-h) + var(--cg-pad-t) + var(--node) + var(--cg-row) + var(--cg-pad-b) + 8px);
+        --v-chrome: calc(var(--cg-mega-menu-h) + var(--cg-pad-t) + var(--node) + var(--cg-row) + var(--cg-pad-b) + 8px);
         --maze-w: calc(100% - var(--cg-aside) - var(--cg-gap));
         --maze-side: min(
             max(120px, calc(var(--cg-available-height) - var(--v-chrome))),

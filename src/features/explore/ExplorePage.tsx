@@ -1,46 +1,11 @@
 import { useMemo, useState, type FormEvent } from 'react';
-import { PageMenuFrame } from '../../components/layout/PageMenuFrame';
+import { MegaMenu } from '../../components/layout/MegaMenu';
 import { useGameFeedSnapshot } from '../home/use-game-feed-snapshot';
 import { MAZE_DOCUMENT_URL, MAZE_VIEW_URLS } from '../maze/maze-routes';
-import type { GameRoomSummary } from '../home/game-feed-api';
+import type { FinishedGameSummary, GameRoomSummary } from '../home/game-feed-api';
 import './explore-page.css';
 
-function ExploreIcon({ type }: { type: 'live' | 'rooms' }) {
-  if (type === 'live') {
-    return (
-      <svg className="theme-svg-inline" viewBox="0 0 48 48" fill="none" aria-hidden="true">
-        <circle cx="24" cy="24" r="18" />
-        <path d="m21 15 12 9-12 9V15Z" />
-        <path d="M8 8 12 12M40 8 36 12" />
-      </svg>
-    );
-  }
-
-  return (
-    <svg className="theme-svg-inline" viewBox="0 0 48 48" fill="none" aria-hidden="true">
-      <path d="M7 13.5 24 5l17 8.5v21L24 43 7 34.5v-21Z" />
-      <path d="m7.5 14 16.5 9 16.5-9M24 23v19" />
-      <path d="m16 9 17 9" />
-    </svg>
-  );
-}
-
-const EXPLORE_DESTINATIONS = [
-  {
-    id: 'live',
-    title: 'Live Races',
-    description: 'Watch active Maze races and jump into the live action.',
-    href: MAZE_VIEW_URLS.live,
-    action: 'Explore live races',
-  },
-  {
-    id: 'rooms',
-    title: 'Rooms',
-    description: 'Find available rooms, join a game, or check who is waiting.',
-    href: MAZE_VIEW_URLS.rooms,
-    action: 'Explore rooms',
-  },
-] as const;
+type ExploreSection = 'live' | 'waiting' | 'ended';
 
 function ExploreRoomResult({ room }: { room: GameRoomSummary }) {
   const live = room.phase === 'playing';
@@ -51,7 +16,7 @@ function ExploreRoomResult({ room }: { room: GameRoomSummary }) {
   return (
     <a className="explore-room-result" href={href}>
       <span className={`explore-room-result__status${live ? ' is-live' : ''}`}>
-        {live ? 'LIVE' : room.phase === 'preparing' ? 'PREPARING' : 'OPEN'}
+        {live ? 'LIVE' : room.phase === 'preparing' ? 'PREPARING' : 'WAITING'}
       </span>
       <span className="explore-room-result__copy">
         <strong>{room.code}</strong>
@@ -62,51 +27,79 @@ function ExploreRoomResult({ room }: { room: GameRoomSummary }) {
   );
 }
 
+function ExploreEndedResult({ game }: { game: FinishedGameSummary }) {
+  return (
+    <article className="explore-room-result explore-room-result--ended">
+      <span className="explore-room-result__status">ENDED</span>
+      <span className="explore-room-result__copy">
+        <strong>{game.code} · {game.winner} won</strong>
+        <span>{game.size} × {game.size} maze · {game.racers} racers · {Math.floor(game.durationMs / 60_000)}m {Math.floor((game.durationMs % 60_000) / 1000)}s</span>
+      </span>
+      <span className="explore-room-result__action">Finished</span>
+    </article>
+  );
+}
+
+function matchesQuery(query: string, values: Array<string | number | undefined>) {
+  if (!query) return true;
+  return values.join(' ').toLocaleLowerCase().includes(query);
+}
+
 export function ExplorePage() {
   const [query, setQuery] = useState('');
-  const { snapshot, loading, error, refresh } = useGameFeedSnapshot();
-  const filteredRooms = useMemo(() => {
-    const normalizedQuery = query.trim().toLocaleLowerCase();
-    if (!normalizedQuery) return [];
-    return (snapshot?.rooms ?? []).filter((room) => {
-      const searchableText = [
-        room.code,
-        room.host,
-        room.phase,
-        String(room.size),
-        String(room.goals),
-        room.leader?.name ?? '',
-      ].join(' ').toLocaleLowerCase();
-      return searchableText.includes(normalizedQuery);
-    });
-  }, [query, snapshot]);
+  const [section, setSection] = useState<ExploreSection>('live');
+  const { snapshot, loading, error } = useGameFeedSnapshot();
+  const normalizedQuery = query.trim().toLocaleLowerCase();
+
+  const visibleRooms = useMemo(() => {
+    const rooms = snapshot?.rooms ?? [];
+    const selected = section === 'live'
+      ? rooms.filter((room) => room.phase === 'playing')
+      : section === 'waiting'
+        ? rooms.filter((room) => room.phase === 'waiting' || room.phase === 'preparing')
+        : [];
+
+    return selected.filter((room) => matchesQuery(normalizedQuery, [
+      room.code,
+      room.host,
+      room.phase,
+      room.size,
+      room.goals,
+      room.leader?.name,
+    ]));
+  }, [section, snapshot, normalizedQuery]);
+
+  const visibleEnded = useMemo(() => (snapshot?.recent ?? []).filter((game) => matchesQuery(normalizedQuery, [
+    game.code,
+    game.winner,
+    game.size,
+    game.goals,
+    game.racers,
+  ])), [snapshot, normalizedQuery]);
 
   function handleSearchSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
   }
 
+  const resultCount = section === 'ended' ? visibleEnded.length : visibleRooms.length;
+  const sectionLabel = section === 'live' ? 'Live rooms' : section === 'waiting' ? 'Waiting rooms' : 'Ended rooms';
+
   return (
     <section className="route-view explore-page" aria-label="Explore Maze">
-      <PageMenuFrame
-        eyebrow="Discover"
-        title="Explore"
-        description="Find live races and rooms across Maze."
-        actions={(
-          <button
-            className="site-page-menu-action"
-            type="button"
-            onClick={refresh}
-            disabled={loading}
-            aria-label="Refresh Explore results"
-          >
-            Refresh
-          </button>
-        )}
+      <MegaMenu
+        label="Explore room categories"
+        activeId={section}
+        onSelect={(id) => setSection(id as ExploreSection)}
+        items={[
+          { id: 'live', label: 'Live rooms' },
+          { id: 'waiting', label: 'Waiting rooms' },
+          { id: 'ended', label: 'Ended rooms' },
+        ]}
       />
 
       <form className="explore-search" role="search" aria-label="Search Explore" onSubmit={handleSearchSubmit}>
         <label className="explore-search-field">
-          <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+          <svg className="theme-svg-inline" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
             <circle cx="10.8" cy="10.8" r="6.8" />
             <path d="m16 16 5 5" />
           </svg>
@@ -119,50 +112,40 @@ export function ExplorePage() {
           />
         </label>
         {query ? (
-          <button className="site-page-menu-action explore-search-clear" type="button" onClick={() => setQuery('')}>
+          <button className="explore-search-clear" type="button" onClick={() => setQuery('')} aria-label="Clear search">
             Clear
           </button>
         ) : null}
       </form>
 
-      {query.trim() ? (
-        <section className="explore-search-results" aria-label="Matching rooms" aria-live="polite">
-          <div className="explore-search-results__heading">
-            <h2>Matching rooms</h2>
-            <span>{filteredRooms.length}</span>
-          </div>
-          {loading && !snapshot ? <p className="explore-search-message" role="status">Loading rooms and live races…</p> : null}
-          {error ? <p className="explore-search-message is-error" role="status">{error}</p> : null}
-          {filteredRooms.length ? (
-            <div className="explore-room-results">
-              {filteredRooms.map((room) => <ExploreRoomResult key={room.id} room={room} />)}
-            </div>
-          ) : !loading ? (
-            <p className="explore-search-message" role="status">No rooms match “{query.trim()}”. Try a room code, host name or maze size.</p>
-          ) : null}
-        </section>
-      ) : null}
+      {error ? <p className="explore-search-message is-error" role="status">{error}{snapshot ? ' Showing the last available results.' : ''}</p> : null}
+      {loading && !snapshot ? <p className="explore-search-message" role="status">Loading rooms and races…</p> : null}
 
-      <section className="explore-destinations" aria-label="Explore Maze destinations">
-        {EXPLORE_DESTINATIONS.map((destination) => (
-          <a
-            className="explore-destination-card"
-            href={destination.href}
-            key={destination.id}
-          >
-            <span className={`explore-destination-icon explore-destination-icon--${destination.id}`}>
-              <ExploreIcon type={destination.id} />
-            </span>
-            <span className="explore-destination-copy">
-              <strong>{destination.title}</strong>
-              <span>{destination.description}</span>
-            </span>
-            <span className="explore-destination-action">
-              {destination.action}
-              <span aria-hidden="true">↗</span>
-            </span>
-          </a>
-        ))}
+      <section className="explore-search-results" aria-label={sectionLabel} aria-live="polite">
+        <div className="explore-search-results__heading">
+          <h2>{sectionLabel}</h2>
+          <span>{resultCount}</span>
+        </div>
+
+        {section === 'ended' ? (
+          visibleEnded.length ? (
+            <div className="explore-room-results">
+              {visibleEnded.map((game) => <ExploreEndedResult key={`${game.id}:${game.finishedAt}`} game={game} />)}
+            </div>
+          ) : (
+            <p className="explore-search-message">{normalizedQuery ? `No ended rooms match “${query.trim()}”.` : 'No ended race summaries are available yet.'}</p>
+          )
+        ) : visibleRooms.length ? (
+          <div className="explore-room-results">
+            {visibleRooms.map((room) => <ExploreRoomResult key={room.id} room={room} />)}
+          </div>
+        ) : (
+          <p className="explore-search-message">
+            {normalizedQuery
+              ? `No ${sectionLabel.toLocaleLowerCase()} match “${query.trim()}”.`
+              : section === 'live' ? 'No live rooms are running right now.' : 'No rooms are waiting for players right now.'}
+          </p>
+        )}
       </section>
     </section>
   );

@@ -43,3 +43,8 @@ The Create / Rooms / Live panel transition is coordinated by the React `MazeMenu
 All registered site routes, including Maze, use the same same-document transition coordinator. Native View Transitions animate the active content surface when the destination lazy chunk is already resolved; first visits to an unloaded route use a brief CSS exit/entry fallback so Suspense does not produce an empty transition snapshot. Persistent site chrome stays mounted. Maze's persistent route view is kept parked inside the same content surface while another route is active; its engine resources are disposed during that route transition.
 
 Create / Rooms / Live panel transitions are owned by the React `MazeMenu` presentation layer. `CreateGameComponent` remains a DOM-free state adapter and the panel switch does not unmount the persistent wizard preview or canvas. Reduced-motion preferences disable these transitions.
+
+
+## Shared Mega Menu
+
+Create / Rooms / Live uses the same `MegaMenu` component as the platform Home, Explore, Maze Hub, Notifications and Profile routes. The Maze menu opts into tab semantics while retaining the original `cgTabs`, `tabCreate`, `tabRooms` and `tabLive` compatibility IDs. The old `.cg-tabs`, `.cg-tab` and Glider presentation is retired; Create Wizard state, lobby data, counts, transitions and the engine compatibility DOM remain owned by their existing adapters.

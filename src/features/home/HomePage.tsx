@@ -1,11 +1,11 @@
 import { useMemo, useState, type ReactNode } from 'react';
 import { MAZE_DOCUMENT_URL, MAZE_VIEW_URLS } from '../maze/maze-routes';
-import { PageMenuFrame } from '../../components/layout/PageMenuFrame';
+import { MegaMenu } from '../../components/layout/MegaMenu';
 import { type FinishedGameSummary, type GameRoomSummary } from './game-feed-api';
 import { useGameFeedSnapshot } from './use-game-feed-snapshot';
 import './game-feed.css';
 
-type FeedFilter = 'all' | 'live' | 'rooms' | 'finished';
+type FeedFilter = 'all' | 'for-you' | 'following';
 
 function formatElapsed(timestamp: number | undefined): string {
   if (!timestamp || !Number.isFinite(timestamp)) return 'Recently';
@@ -115,7 +115,7 @@ function FeedSection({ title, count, children }: { title: string; count: number;
 }
 
 export function HomePage() {
-  const { snapshot, loading, error, refresh } = useGameFeedSnapshot();
+  const { snapshot, loading, error } = useGameFeedSnapshot();
   const [filter, setFilter] = useState<FeedFilter>('all');
 
   const rooms = snapshot?.rooms ?? [];
@@ -126,69 +126,51 @@ export function HomePage() {
 
   return (
     <section className="route-view game-feed-page" aria-label="Maze game feed">
-      <PageMenuFrame
-        eyebrow="THE MAZE NETWORK"
-        title="Home"
-        description="Live races, open rooms and recent game results from across Maze."
-        actions={(
-          <button
-            className="site-page-menu-action game-feed-refresh"
-            type="button"
-            onClick={refresh}
-            disabled={loading}
-            aria-label="Refresh game feed"
-            title="Refresh game feed"
-          >
-            ↻
-          </button>
-        )}
+      <MegaMenu
+        label="Home feed sections"
+        activeId={filter}
+        onSelect={(id) => setFilter(id as FeedFilter)}
+        items={[
+          { id: 'all', label: 'All' },
+          { id: 'for-you', label: 'For you' },
+          { id: 'following', label: 'Following' },
+        ]}
       />
 
-      <div className="game-feed-overview" aria-label="Maze network status">
-        <div><strong>{snapshot?.counts.onlinePlayers ?? '—'}</strong><span>Online players</span></div>
-        <div><strong>{snapshot?.counts.liveRooms ?? liveRooms.length}</strong><span>Live races</span></div>
-        <div><strong>{snapshot?.counts.waitingRooms ?? openRooms.length}</strong><span>Open rooms</span></div>
-      </div>
+      {filter === 'all' ? (
+        <>
+          <div className="game-feed-overview" aria-label="Maze network status">
+            <div><strong>{snapshot?.counts.onlinePlayers ?? '—'}</strong><span>Online players</span></div>
+            <div><strong>{snapshot?.counts.liveRooms ?? liveRooms.length}</strong><span>Live races</span></div>
+            <div><strong>{snapshot?.counts.waitingRooms ?? openRooms.length}</strong><span>Open rooms</span></div>
+          </div>
 
-      <div className="game-feed-filters" aria-label="Filter game feed">
-        {([
-          ['all', 'For you'],
-          ['live', 'Live'],
-          ['rooms', 'Open rooms'],
-          ['finished', 'Finished'],
-        ] as const).map(([value, label]) => (
-          <button
-            key={value}
-            type="button"
-            className={filter === value ? 'is-active' : ''}
-            aria-pressed={filter === value}
-            onClick={() => setFilter(value)}
-          >{label}</button>
-        ))}
-      </div>
+          {error ? <div className="game-feed-message game-feed-message--error" role="status">{error}{snapshot ? ' Showing the last available snapshot.' : ''}</div> : null}
+          {loading ? <div className="game-feed-message" role="status">Connecting to the Maze network…</div> : null}
 
-      {error ? <div className="game-feed-message game-feed-message--error" role="status">{error}{snapshot ? ' Showing the last available snapshot.' : ''}</div> : null}
-      {loading ? <div className="game-feed-message" role="status">Connecting to the Maze network…</div> : null}
+          <FeedSection title="Live games" count={liveRooms.length}>
+            {liveRooms.length ? <div className="game-feed-grid">{liveRooms.map((room) => <RoomPost key={room.id} room={room} live />)}</div> : <p className="game-feed-empty">No races are running right now.</p>}
+          </FeedSection>
 
-      {(filter === 'all' || filter === 'live') ? (
-        <FeedSection title="Live games" count={liveRooms.length}>
-          {liveRooms.length ? <div className="game-feed-grid">{liveRooms.map((room) => <RoomPost key={room.id} room={room} live />)}</div> : <p className="game-feed-empty">No races are running right now.</p>}
-        </FeedSection>
-      ) : null}
+          <FeedSection title="Open rooms" count={openRooms.length}>
+            {openRooms.length ? <div className="game-feed-grid">{openRooms.map((room) => <RoomPost key={room.id} room={room} live={false} />)}</div> : <p className="game-feed-empty">No open rooms are waiting for players.</p>}
+          </FeedSection>
 
-      {(filter === 'all' || filter === 'rooms') ? (
-        <FeedSection title="Open rooms" count={openRooms.length}>
-          {openRooms.length ? <div className="game-feed-grid">{openRooms.map((room) => <RoomPost key={room.id} room={room} live={false} />)}</div> : <p className="game-feed-empty">No open rooms are waiting for players.</p>}
-        </FeedSection>
-      ) : null}
+          <FeedSection title="Just finished" count={recentGames.length}>
+            {recentGames.length ? <div className="game-feed-grid">{recentGames.map((game) => <FinishedPost key={`${game.id}:${game.finishedAt}`} game={game} />)}</div> : <p className="game-feed-empty">No recent finishes yet. Completed result summaries appear here briefly.</p>}
+          </FeedSection>
 
-      {(filter === 'all' || filter === 'finished') ? (
-        <FeedSection title="Just finished" count={recentGames.length}>
-          {recentGames.length ? <div className="game-feed-grid">{recentGames.map((game) => <FinishedPost key={`${game.id}:${game.finishedAt}`} game={game} />)}</div> : <p className="game-feed-empty">No recent finishes yet. Completed result summaries appear here briefly.</p>}
-        </FeedSection>
-      ) : null}
-
-      {!loading && !error && !hasContent ? <div className="game-feed-message">The Maze network is online, but there are no games to show yet. Create a room to start the feed.</div> : null}
+          {!loading && !error && !hasContent ? <div className="game-feed-message">The Maze network is online, but there are no games to show yet. Create a room to start the feed.</div> : null}
+        </>
+      ) : filter === 'for-you' ? (
+        <section className="game-feed-message" role="status">
+          Personalized recommendations will appear here when Maze recommendation signals are available.
+        </section>
+      ) : (
+        <section className="game-feed-message" role="status">
+          Follow players to see their races, rooms and recent results here. Following data is not connected yet.
+        </section>
+      )}
       <p className="game-feed-footnote">Live room data refreshes every 10 seconds. Finished items are temporary result summaries; persistent replays will be added with the recording system.</p>
     </section>
   );

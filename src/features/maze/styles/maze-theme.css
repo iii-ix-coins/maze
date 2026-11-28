@@ -115,22 +115,7 @@ html[data-theme="grass"] .maze-app .race-row.is-focus {
   color: var(--chartreuse);
 }
 
-html[data-theme="grass"] .maze-app .btn[aria-pressed="true"],
-html[data-theme="grass"] .maze-app .cg-tab-count {
-  background: var(--radioactive-grass);
-  color: var(--dark-spruce);
-}
-
-html[data-theme="grass"] .maze-app .cg-tab.is-active {
-  color: var(--chartreuse);
-}
-
-html[data-theme="grass"] .maze-app .cg-tab-count {
-  background: var(--green-2);
-  color: var(--slime-lime);
-}
-
-html[data-theme="grass"] .maze-app .cg-tab.is-active .cg-tab-count {
+html[data-theme="grass"] .maze-app .btn[aria-pressed="true"] {
   background: var(--radioactive-grass);
   color: var(--dark-spruce);
 }
@@ -147,11 +132,6 @@ html[data-theme="grass"] .maze-app .pad-grip::after {
 
 html[data-theme="grass"] .maze-app .message {
   color: var(--chartreuse);
-}
-
-html[data-theme="grass"] .maze-app .cg-tabs-glider {
-  background: var(--dark-spruce);
-  box-shadow: none;
 }
 
 html[data-theme="grass"] .maze-app .text-button:hover {

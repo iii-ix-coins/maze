@@ -10,7 +10,7 @@ import type { CSSProperties, FormEvent, KeyboardEvent, PointerEvent as ReactPoin
 import { DIFFICULTIES } from '@maze/shared';
 import { createGame } from '../create-game/create-game';
 import { startContentViewTransition } from '../../../../platform/transition-coordinator';
-import { PageMenuFrame } from '../../../../components/layout/PageMenuFrame';
+import { MegaMenu } from '../../../../components/layout/MegaMenu';
 import { MazeStage } from '../create-game/maze-stage';
 import { iconUrl, STEP_ICONS } from '../create-game/icons';
 import { LiveThumb } from '../lobby/live-thumb';
@@ -110,7 +110,6 @@ export function MazeMenu({ hidden = false }: { hidden?: boolean }) {
   const state = useMazeUi();
   const rootRef = useRef<HTMLElement | null>(null);
   const activeTab = state.view === 'room' ? state.homeView : state.view;
-  const activeIndex = activeTab === 'create' ? 0 : activeTab === 'rooms' ? 1 : 2;
   const [engineReady, setEngineReady] = useState(
     () => document.documentElement.dataset.mazeEngineReady === 'true',
   );
@@ -170,57 +169,33 @@ export function MazeMenu({ hidden = false }: { hidden?: boolean }) {
   }, []);
 
   const selectView = useCallback((view: MazeMenuView) => createGame.setView(view), []);
-  const onTabKeyDown = (event: KeyboardEvent<HTMLButtonElement>, index: number) => {
-    if (event.key !== 'ArrowRight' && event.key !== 'ArrowLeft') return;
-    event.preventDefault();
-    const nextIndex = (index + (event.key === 'ArrowRight' ? 1 : 2)) % 3;
-    const nextView = (['create', 'rooms', 'live'] as const)[nextIndex];
-    rootRef.current?.querySelector<HTMLButtonElement>(`[data-view="${nextView}"]`)?.focus();
-    selectView(nextView);
-  };
 
   return (
     <section
       ref={rootRef}
       id="createGame"
       className={`cg ${state.visible ? 'show' : ''} ${state.launching ? 'is-launching' : ''}`}
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="cgTitle"
+      aria-label="Maze builder and lobby"
       aria-hidden={!state.visible}
       hidden={hidden}
       data-view={state.view}
       data-step={state.step}
       data-level={state.levelIndex}
-      style={{ '--tab': activeIndex, '--charge': state.holdProgress, '--cg-progress': state.step / 3 } as CSSProperties}
+      style={{ '--charge': state.holdProgress, '--cg-progress': state.step / 3 } as CSSProperties}
     >
-      <PageMenuFrame className="site-page-menu-frame--compact site-page-menu-frame--maze">
-        <nav className="cg-tabs" id="cgTabs" role="tablist" aria-label="Menu sections">
-          <span className="cg-tabs-glider" aria-hidden="true" />
-          {(['create', 'rooms', 'live'] as const).map((view, index) => (
-            <button
-              key={view}
-              className={`cg-tab site-page-menu-action ${activeTab === view ? 'is-active' : ''}`}
-              type="button"
-              role="tab"
-              id={view === 'create' ? 'tabCreate' : view === 'rooms' ? 'tabRooms' : 'tabLive'}
-              data-view={view}
-              aria-selected={activeTab === view}
-              aria-controls={view === 'create' ? 'cgViewCreate' : view === 'rooms' ? 'lbRooms' : 'lbLive'}
-              tabIndex={activeTab === view ? 0 : -1}
-              onClick={() => selectView(view)}
-              onKeyDown={(event) => onTabKeyDown(event, index)}
-            >
-              <span>{view === 'create' ? 'Create' : view === 'rooms' ? 'Rooms' : 'Live'}</span>
-              {view !== 'create' && (
-                <b className="cg-tab-count" hidden={(view === 'rooms' ? state.tabCounts.rooms : state.tabCounts.live) < 1}>
-                  {view === 'rooms' ? state.tabCounts.rooms : state.tabCounts.live}
-                </b>
-              )}
-            </button>
-          ))}
-        </nav>
-      </PageMenuFrame>
+      <MegaMenu
+        id="cgTabs"
+        mode="tabs"
+        className="site-mega-menu--maze"
+        label="Maze menu sections"
+        activeId={activeTab}
+        onSelect={(view) => selectView(view as MazeMenuView)}
+        items={[
+          { id: 'create', domId: 'tabCreate', label: 'Create', controls: 'cgViewCreate', disabled: state.view === 'room' },
+          { id: 'rooms', domId: 'tabRooms', label: 'Rooms', count: state.tabCounts.rooms, controls: 'lbRooms', disabled: state.view === 'room' },
+          { id: 'live', domId: 'tabLive', label: 'Live', count: state.tabCounts.live, controls: 'lbLive', disabled: state.view === 'room' },
+        ]}
+      />
 
       <div className="cg-views" id="cgViews">
         <div className="cg-view" id="cgViewCreate" role="tabpanel" aria-labelledby="tabCreate" hidden={state.view !== 'create'}>

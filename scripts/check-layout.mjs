@@ -14,8 +14,8 @@ const required = [
   'src/main.tsx', 'src/app/App.tsx', 'src/features/home/HomePage.tsx', 'src/styles/theme-tokens.css',
   'src/components/layout/SiteChromeHosts.tsx',
   'src/components/layout/RouteScrollbar.tsx',
-  'src/components/layout/PageMenuFrame.tsx',
-  'src/components/layout/page-menu-frame.css',
+  'src/components/layout/MegaMenu.tsx',
+  'src/components/layout/mega-menu.css',
   'src/features/notifications/NotificationsPage.tsx',
   'src/features/notifications/notifications-page.css',
   'src/features/home/use-game-feed-snapshot.ts',
@@ -362,7 +362,7 @@ if (
   !routeScrollRule.includes('padding: var(--site-frame-content-padding)') ||
   !accessScrollRuleFollowsBase ||
   routeScrollRule.includes('padding-inline-start:') ||
-  routeScrollRule.includes('padding-inline-end:') ||
+  /^\s*padding-inline-end\s*:/m.test(routeScrollRule) ||
   !routeScrollRule.includes('-ms-overflow-style: none') ||
   !siteChromeCss.includes('::-webkit-scrollbar {\n    display: none;') ||
   !siteChromeCss.includes('height: 60%') ||
@@ -448,7 +448,11 @@ if (
   legacyMazeCss.includes('maze-menu-view-exit 120ms') ||
   legacyMazeCss.includes('maze-menu-view-enter 190ms') ||
   transitionCoordinatorSource.includes('startMazeMenuViewTransition') ||
-  !legacyMazeCss.includes('transform 260ms cubic-bezier(.22, .78, .24, 1)')
+  legacyMazeCss.includes('.cg-tabs') ||
+  legacyMazeCss.includes('.cg-tab') ||
+  lobbyCss.includes('.cg-tabs') ||
+  lobbyCss.includes('.cg-tab') ||
+  !fs.readFileSync(path.join(root, 'src/components/layout/mega-menu.css'), 'utf8').includes('transition: opacity 120ms ease')
 ) {
   console.error('[layout] Create/Rooms/Live tab motion must be scoped to the active panel and preserve the mounted Maze UI.');
   process.exit(1);
@@ -490,7 +494,7 @@ const sharedContentSurfaceIsUnified =
   routeScrollRule.includes('overflow-y: auto') &&
   routeScrollRule.includes('padding: var(--site-frame-content-padding)') &&
   !routeScrollRule.includes('padding-inline-start:') &&
-  !routeScrollRule.includes('padding-inline-end:') &&
+  !/^\s*padding-inline-end\s*:/m.test(routeScrollRule) &&
   accessScrollRuleFollowsBase &&
   /\.route-page > \.feature-page-shell\.feature-page-shell--access\s*\{[^}]*overflow:\s*hidden/s.test(siteChromeCss) &&
   /\.route-page\s*>\s*\.feature-page-shell\s*>\s*\.route-view/.test(siteChromeCss) &&
@@ -910,7 +914,8 @@ const exploreComponent = fs.readFileSync(path.join(root, 'src/features/explore/E
 const chromeComponent = fs.readFileSync(path.join(root, 'src/components/layout/SiteChromeHosts.tsx'), 'utf8');
 const profileComponent = fs.readFileSync(path.join(root, 'src/features/profile/ProfilePage.tsx'), 'utf8');
 const walletComponent = fs.readFileSync(path.join(root, 'src/platform/wallet/WalletConnectButton.tsx'), 'utf8');
-const pageMenuFrame = fs.readFileSync(path.join(root, 'src/components/layout/PageMenuFrame.tsx'), 'utf8');
+const megaMenuComponent = fs.readFileSync(path.join(root, 'src/components/layout/MegaMenu.tsx'), 'utf8');
+const megaMenuCss = fs.readFileSync(path.join(root, 'src/components/layout/mega-menu.css'), 'utf8');
 const notificationsPage = fs.readFileSync(path.join(root, 'src/features/notifications/NotificationsPage.tsx'), 'utf8');
 const appRouterSource = fs.readFileSync(path.join(root, 'src/app/router.tsx'), 'utf8');
 const mazeMenuComponent = fs.readFileSync(path.join(root, 'src/features/maze/ui/react/MazeMenu.tsx'), 'utf8');
@@ -922,7 +927,8 @@ if (
   navigationComponent.includes("label: 'Token'") ||
   !navigationComponent.includes('href={MAZE_VIEW_URLS.create}') ||
   !exploreComponent.includes('MAZE_VIEW_URLS.live') ||
-  !exploreComponent.includes('MAZE_VIEW_URLS.rooms')
+  !exploreComponent.includes("label: 'Waiting rooms'") ||
+  !exploreComponent.includes('MAZE_DOCUMENT_URL')
 ) {
   console.error('[layout] Dock must keep Create, replace Market/Token with Explore, and Explore must link to the existing Maze Live and Rooms views.');
   process.exit(1);
@@ -958,8 +964,8 @@ if (
   !appRouterSource.includes('notifications: NotificationsPage') ||
   !appRouterSource.includes("notifications: 'notifications'") ||
   !navigationComponent.includes("notifications: '/css/images/nav/nav-notifications.svg'") ||
-  !notificationsPage.includes('<PageMenuFrame') ||
-  !notificationsPage.includes('No notifications yet') ||
+  !notificationsPage.includes('<MegaMenu') ||
+  !notificationsPage.includes('notifications yet') ||
   navigationComponent.includes('aria-haspopup="dialog"') ||
   navigationComponent.includes('nav-dock-label') ||
   navigationComponent.includes('nav-dock-create-icon') ||
@@ -1330,30 +1336,52 @@ const gameFeedApi = fs.readFileSync(path.join(root, 'src/features/home/game-feed
 const gameFeedHook = fs.readFileSync(path.join(root, 'src/features/home/use-game-feed-snapshot.ts'), 'utf8');
 const marketSummary = fs.readFileSync(path.join(root, 'src/features/market/MarketSummary.tsx'), 'utf8');
 if (
-  !pageMenuFrame.includes('site-page-menu-frame') ||
-  !homePage.includes('<PageMenuFrame') ||
-  !exploreComponent.includes('<PageMenuFrame') ||
-  !mazeHubPage.includes('<PageMenuFrame') ||
-  !profileComponent.includes('<PageMenuFrame') ||
-  !mazeMenuComponent.includes('<PageMenuFrame') ||
-  !mazeMenuComponent.includes('site-page-menu-action') ||
+  !megaMenuComponent.includes('site-mega-menu__item') ||
+  !megaMenuCss.includes('grid-template-columns: repeat(var(--site-mega-menu-count') ||
+  !megaMenuCss.includes('max-height: var(--site-mega-menu-height)') ||
+  !homePage.includes('<MegaMenu') ||
+  !homePage.includes("label: 'All'") ||
+  !homePage.includes("label: 'For you'") ||
+  !homePage.includes("label: 'Following'") ||
+  !exploreComponent.includes('<MegaMenu') ||
+  !exploreComponent.includes("label: 'Live rooms'") ||
+  !exploreComponent.includes("label: 'Waiting rooms'") ||
+  !exploreComponent.includes("label: 'Ended rooms'") ||
   !exploreComponent.includes('type="search"') ||
   !exploreComponent.includes('useGameFeedSnapshot') ||
   !exploreComponent.includes('room.code') ||
-  !exploreComponent.includes('filteredRooms') ||
-  !notificationsPage.includes('<PageMenuFrame') ||
+  !exploreComponent.includes('visibleRooms') ||
+  !mazeHubPage.includes('<MegaMenu') ||
+  !mazeHubPage.includes("label: 'Maze Treasury'") ||
+  !mazeHubPage.includes("label: 'Maze Coin'") ||
+  !profileComponent.includes('<MegaMenu') ||
+  !profileComponent.includes("label: 'Edit profile'") ||
+  !profileComponent.includes("label: 'Followings'") ||
+  !profileComponent.includes("label: 'Flowers'") ||
+  !profileComponent.includes("label: 'Treasury Deposits'") ||
+  !profileComponent.includes("label: 'Created Mazes'") ||
+  !profileComponent.includes("label: 'Joined Mazes'") ||
+  !mazeMenuComponent.includes('<MegaMenu') ||
+  !mazeMenuComponent.includes('id="cgTabs"') ||
+  !mazeMenuComponent.includes("domId: 'tabCreate'") ||
+  !mazeMenuComponent.includes("domId: 'tabRooms'") ||
+  !mazeMenuComponent.includes("domId: 'tabLive'") ||
+  !notificationsPage.includes('<MegaMenu') ||
+  !notificationsPage.includes("label: 'Treasury'") ||
+  !notificationsPage.includes("label: 'Maze'") ||
   !notificationsPage.includes('notifications-page__empty') ||
   navigationComponent.includes('<NotificationCenter') ||
-  !fs.readFileSync(path.join(root, 'src/components/layout/page-menu-frame.css'), 'utf8').includes('#mazeApp #createGame .site-page-menu-frame--maze .cg-tab') ||
-  !fs.readFileSync(path.join(root, 'src/components/layout/page-menu-frame.css'), 'utf8').includes('cg-tabs-glider {\n  display: none;')
+  fs.existsSync(path.join(root, 'src/components/layout/PageMenuFrame.tsx')) ||
+  fs.existsSync(path.join(root, 'src/components/layout/page-menu-frame.css') ) ||
+  /\.cg-tabs(?:[\s:#.\[]|$)|\.cg-tab(?:[\s:#.\[]|$)|cg-tabs-glider/.test(megaMenuCss)
 ) {
-  console.error('[layout] authenticated page menus, including Notifications, must use PageMenuFrame; the Notifications dock item must navigate to its SPA page.');
+  console.error('[layout] all authenticated routes and Maze Create/Rooms/Live must use the shared button-only MegaMenu; Explore must retain its real room search.');
   process.exit(1);
 }
 
 if (
   !/<MarketSummary\b[^>]*\bshowTitle=\{false\}/.test(mazeHubPage) ||
-  !mazeHubPage.includes('<HomeHeroSlider />') ||
+  mazeHubPage.includes('<HomeHeroSlider />') ||
   !gameFeedPage.includes('Live games') ||
   !gameFeedPage.includes('Open rooms') ||
   !gameFeedPage.includes('Just finished') ||
@@ -1379,7 +1407,7 @@ for (const [file, source] of [['server.js', serverSource], ['HomePage.tsx', home
 }
 const activeCssSources = [
   'src/styles/theme-tokens.css', 'src/styles/home-style.css', 'src/styles/home-shared.css',
-  'src/styles/site.css', 'src/styles/style.css', 'src/components/layout/page-menu-frame.css', 'src/components/home/home-hero-slider.css',
+  'src/styles/site.css', 'src/styles/style.css', 'src/components/layout/mega-menu.css', 'src/components/home/home-hero-slider.css',
   'src/features/explore/explore-page.css', 'src/features/home/game-feed.css', 'src/features/maze/maze-hub.css', 'src/features/profile/profile-page.css',
   'src/features/maze/styles/maze-site.css', 'src/features/maze/styles/maze-unify.css',
   'src/features/maze/styles/maze-theme.css', 'src/features/maze/styles/create-game.css',

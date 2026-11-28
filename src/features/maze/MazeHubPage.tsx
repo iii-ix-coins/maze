@@ -1,33 +1,34 @@
-import '../../styles/home-style.css';
+import { useState } from 'react';
 import './maze-hub.css';
-import { HomeHeroSlider } from '../../components/home/HomeHeroSlider';
-import { PageMenuFrame } from '../../components/layout/PageMenuFrame';
-import { MAZE_VIEW_URLS } from './maze-routes';
+import { MegaMenu } from '../../components/layout/MegaMenu';
 import { MarketSummary } from '../market/MarketSummary';
 
-/** The former Home landing content lives here; the root Home route is now the game feed. */
+type MazeHubSection = 'treasury' | 'coin';
+
+/** Maze Hub exposes its product areas through the shared Site Mega Menu. */
 export function MazeHubPage() {
+  const [section, setSection] = useState<MazeHubSection>('treasury');
+
   return (
     <section className="route-view maze-hub-page" aria-label="Maze Hub">
-      <PageMenuFrame
-        className="maze-hub-title"
-        eyebrow="PLAY · CREATE · COMPETE"
-        title="Maze Hub"
-        description="Your starting point for creating a race, exploring the game and checking the Maze market."
-        actions={(
-          <>
-            <a className="site-page-menu-action" href={MAZE_VIEW_URLS.create}>Create</a>
-            <a className="site-page-menu-action" href={MAZE_VIEW_URLS.rooms}>Rooms</a>
-            <a className="site-page-menu-action" href={MAZE_VIEW_URLS.live}>Live</a>
-          </>
-        )}
+      <MegaMenu
+        label="Maze Hub sections"
+        activeId={section}
+        onSelect={(id) => setSection(id as MazeHubSection)}
+        items={[
+          { id: 'treasury', label: 'Maze Treasury' },
+          { id: 'coin', label: 'Maze Coin' },
+        ]}
       />
-      <section className="maze-hub-market" aria-label="Maze market summary">
+
+      {section === 'coin' ? (
         <MarketSummary showTitle={false} compact />
-      </section>
-      <div id="site-brand-header" className="site-brand-header-host maze-hub-hero-host">
-        <HomeHeroSlider />
-      </div>
+      ) : (
+        <section className="maze-hub-placeholder" aria-label="Maze Treasury">
+          <h2>Maze Treasury</h2>
+          <p>Treasury balances and activity will appear here when the Treasury service is connected.</p>
+        </section>
+      )}
     </section>
   );
 }

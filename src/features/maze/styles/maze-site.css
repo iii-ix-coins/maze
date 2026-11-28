@@ -963,7 +963,7 @@
             sky #8fb0ff (targets) · coral #ff9b8a (you) · haze #e4f6ea (text)
 
    LAYOUT MAP (desktop / landscape)  — one container, four hard edges
-   ┌────────────────────────── .cg-top ── tab bar ───────────────────────────┐
+   ┌────────────────────────── Site Mega Menu ──────────────────────────────┐
    │ title  ┐                                           ┌ ① ─ ② ─ ③ ─ ④      │   ← title block and
    │ caption┘ (together exactly one tile tall)          └ rail (tiles)        │     tile row share one band
    │ ┌──────────────┐                                    labels / chosen values│
@@ -972,8 +972,8 @@
    │ │              │                                    ───────────────────   │
    │ └──────────────┘                                    Back        Continue  │
    └─────────────────────────────────────────────────────────────────────────┘
-   Left edge  = tab bar = title = maze (the maze's visible wall, not its canvas padding)
-   Right edge = tab bar = tiles = controls = Continue
+   Left edge  = Mega Menu = title = maze (the maze's visible wall, not its canvas padding)
+   Right edge = Mega Menu = tiles = controls = Continue
    Everything is sized from the tokens below, so nothing is placed by eye.
    ────────────────────────────────────────────────────────────────────────── */
     .maze-app .cg {
@@ -1072,13 +1072,6 @@
         pointer-events: none;
         background: var(--surface-solid, #000000);
         opacity: calc(var(--charge) * .85);
-    }
-
-    /* ── Top bar ──
-   Same container as the layout below, so the tab bar's edges are the page's edges. */
-    .maze-app .cg-top {
-        flex: none;
-        box-sizing: border-box;
     }
 
     /* ── Layout, stacked (phones, portrait tablets) ─────────────────────────────
@@ -2136,11 +2129,6 @@
         transition: opacity .35s ease, transform .45s var(--ease);
     }
 
-    .maze-app .cg.is-launching .cg-top {
-        opacity: 0;
-        transition: opacity .3s ease;
-    }
-
     /* ── Responsive refinements ────────────────────────────────────────────────
    The two layouts above do the heavy lifting; these only trim sizes where height or width runs out.
    "Stacked" = the single-column layout: narrower than 560px, or taller than 4:5. */
@@ -2335,95 +2323,7 @@
         display: none;
     }
 
-    /* ── Top bar with tabs ── */
-    .maze-app .cg-top {
-        display: grid;
-        grid-template-columns: minmax(0, 1fr);
-        align-items: center;
-        row-gap: 10px;
-    }
-
-    .maze-app .cg-tabs {
-        position: relative;
-        grid-template-columns: repeat(3, minmax(88px, 1fr));
-        padding: 4px;
-        border: none;
-        border-radius: 999px;
-        background: var(--glass);
-        -webkit-backdrop-filter: blur(12px);
-        backdrop-filter: blur(12px);
-        transition: opacity 180ms ease;
-    }
-
-    .maze-app .cg-tabs-glider {
-        position: absolute;
-        top: 4px;
-        bottom: 4px;
-        left: 4px;
-        width: calc((100% - 8px) / 3);
-        border-radius: 999px;
-        background: var(--surface-solid, #000000);
-        box-shadow: 0 8px 22px rgba(139, 224, 164, .22), 0 0 0 1px rgba(255, 255, 255, .25) inset;
-        transform: translateX(calc(var(--tab, 0) * 100%));
-        transition: transform 260ms cubic-bezier(.22, .78, .24, 1), opacity 180ms ease;
-    }
-
-    .maze-app .cg[data-view="room"] .cg-tabs {
-        opacity: .5;
-        pointer-events: none;
-    }
-
-    .maze-app .cg[data-view="room"] .cg-tabs-glider {
-        opacity: 0;
-    }
-
-    .maze-app .cg-tab {
-        position: relative;
-        z-index: 1;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        gap: 7px;
-        padding: 6px 12px;
-        border-radius: 999px;
-        color: var(--fog);
-        white-space: nowrap;
-        transition: color 180ms ease;
-    }
-
-    .maze-app .cg-tab.is-active {
-        color: #005000;
-    }
-
-    .maze-app .cg-tab-count {
-        display: inline-grid;
-        place-items: center;
-        min-width: 19px;
-        height: 19px;
-        box-sizing: border-box;
-        padding: 0 6px;
-        border-radius: 999px;
-        background: rgba(255, 215, 154, .2);
-        color: var(--lantern);
-        font-size: .68rem;
-        transition: background 180ms ease, color 180ms ease;
-    }
-
-    .maze-app .cg-tab.is-active .cg-tab-count {
-        background: rgba(10, 26, 18, .14);
-        color: #0a1a12;
-    }
-
-    .maze-app .cg-tab-count.is-bump {
-        animation: lbTabBump .7s var(--ease);
-    }
-
-    @media (max-width: 719px) {
-
-        .maze-app .cg-tabs {
-            grid-template-columns: repeat(3, 1fr);
-        }
-    }
+    /* Create/Rooms/Live navigation is provided by the shared Site MegaMenu. */
 
     /* ── Views ── */
     .maze-app .cg-views {
@@ -3829,7 +3729,6 @@
     @media (prefers-reduced-motion: reduce) {
 
         .maze-app .lb *,
-        .maze-app .cg-tabs-glider,
         .maze-app .cg-toggle-track i {
             animation: none !important;
             transition-duration: .01ms !important;
@@ -3960,14 +3859,6 @@
         display: none !important;
     }
 
-    .maze-app .cg-tabs {
-        display: none !important;
-    }
-
-    .maze-app .cg-top {
-        min-height: 0;
-    }
-
     .maze-app .lb {
         background: transparent;
     }
@@ -4050,10 +3941,6 @@
 
     .maze-app .cg .cg-launch {
         color: #0a1a12;
-    }
-
-    .maze-app .cg .cg-tabs {
-        display: none !important;
     }
 
     html[data-theme="light"] .maze-app .cg .cg-nav {

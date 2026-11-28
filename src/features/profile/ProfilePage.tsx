@@ -1,22 +1,47 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { UserAvatar } from '../../components/account/UserAvatar';
-import { PageMenuFrame } from '../../components/layout/PageMenuFrame';
+import { MegaMenu } from '../../components/layout/MegaMenu';
 import { WalletConnectButton } from '../../platform/wallet/WalletConnectButton';
 import { useIdentity } from '../../platform/identity/IdentityProvider';
 import './profile-page.css';
+
+type ProfileSection = 'edit-profile' | 'followings' | 'flowers' | 'treasury-deposits' | 'created-mazes' | 'joined-mazes';
 
 function shortenAddress(address: string): string {
   return address.length > 18 ? `${address.slice(0, 9)}…${address.slice(-7)}` : address;
 }
 
+const PROFILE_SECTIONS: Record<Exclude<ProfileSection, 'edit-profile'>, { title: string; description: string }> = {
+  followings: {
+    title: 'Followings',
+    description: 'Players you follow will appear here when social connections are available.',
+  },
+  flowers: {
+    title: 'Flowers',
+    description: 'Your Flowers activity will appear here when the related account data is connected.',
+  },
+  'treasury-deposits': {
+    title: 'Treasury Deposits',
+    description: 'Your Treasury deposit history will appear here when the Treasury service is connected.',
+  },
+  'created-mazes': {
+    title: 'Created Mazes',
+    description: 'Mazes created by your account will appear here when creation history is available.',
+  },
+  'joined-mazes': {
+    title: 'Joined Mazes',
+    description: 'Mazes you have joined will appear here when participation history is available.',
+  },
+};
+
 export function ProfilePage() {
   const { status, isAuthenticated, user, error: identityError, refreshSession, updateProfile } = useIdentity();
+  const [section, setSection] = useState<ProfileSection>('edit-profile');
   const [username, setUsername] = useState('');
   const [avatarUrl, setAvatarUrl] = useState('');
   const [saving, setSaving] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
   const [saved, setSaved] = useState(false);
-  // Keep one wallet control mounted from anonymous through sign-in and authenticated states.
   const showAccountPanel = status === 'anonymous' || status === 'authenticating' || isAuthenticated;
 
   useEffect(() => {
@@ -44,15 +69,22 @@ export function ProfilePage() {
     }
   }
 
+  const selectedSection = section === 'edit-profile' ? null : PROFILE_SECTIONS[section];
+
   return (
     <section className="route-view profile-page" aria-label="Profile">
-      <PageMenuFrame
-        eyebrow="Account"
-        title="Profile"
-        description="Your Maze identity and public profile information."
-        actions={isAuthenticated && user ? (
-          <a className="site-page-menu-action" href="#profile-edit-title">Edit profile</a>
-        ) : undefined}
+      <MegaMenu
+        label="Profile sections"
+        activeId={section}
+        onSelect={(id) => setSection(id as ProfileSection)}
+        items={[
+          { id: 'edit-profile', label: 'Edit profile' },
+          { id: 'followings', label: 'Followings' },
+          { id: 'flowers', label: 'Flowers' },
+          { id: 'treasury-deposits', label: 'Treasury Deposits' },
+          { id: 'created-mazes', label: 'Created Mazes' },
+          { id: 'joined-mazes', label: 'Joined Mazes' },
+        ]}
       />
 
       {status === 'checking' ? (
@@ -114,61 +146,69 @@ export function ProfilePage() {
         </section>
       ) : null}
 
-      {isAuthenticated && user ? (
-        <>
-          <section className="profile-edit-card" aria-labelledby="profile-edit-title">
-            <div className="profile-section-heading">
-              <div>
-                <span className="eyebrow">Your identity</span>
-                <h2 id="profile-edit-title">Profile details</h2>
-              </div>
-              <p>Your username is shown in the site navigation. Game player names remain unchanged until identity is integrated into the game and room layer.</p>
+      {isAuthenticated && user && section === 'edit-profile' ? (
+        <section className="profile-edit-card" aria-labelledby="profile-edit-title">
+          <div className="profile-section-heading">
+            <div>
+              <span className="eyebrow">Your identity</span>
+              <h2 id="profile-edit-title">Profile details</h2>
             </div>
+            <p>Your username is shown in the site navigation. Game player names remain unchanged until identity is integrated into the game and room layer.</p>
+          </div>
 
-            <form className="profile-edit-form" onSubmit={handleSubmit}>
-              <label className="profile-field">
-                <span>Username</span>
-                <input
-                  type="text"
-                  name="username"
-                  value={username}
-                  onChange={(event) => { setUsername(event.target.value); setSaved(false); }}
-                  minLength={3}
-                  maxLength={20}
-                  pattern="[A-Za-z0-9_]{3,20}"
-                  autoComplete="nickname"
-                  placeholder="maze_player"
-                  aria-describedby="profile-username-help"
-                />
-                <small id="profile-username-help">3–20 characters. Use English letters, numbers or underscores. Leave empty to show your wallet address.</small>
-              </label>
+          <form className="profile-edit-form" onSubmit={handleSubmit}>
+            <label className="profile-field">
+              <span>Username</span>
+              <input
+                type="text"
+                name="username"
+                value={username}
+                onChange={(event) => { setUsername(event.target.value); setSaved(false); }}
+                minLength={3}
+                maxLength={20}
+                pattern="[A-Za-z0-9_]{3,20}"
+                autoComplete="nickname"
+                placeholder="maze_player"
+                aria-describedby="profile-username-help"
+              />
+              <small id="profile-username-help">3–20 characters. Use English letters, numbers or underscores. Leave empty to show your wallet address.</small>
+            </label>
 
-              <label className="profile-field">
-                <span>Avatar image URL</span>
-                <input
-                  type="url"
-                  name="avatarUrl"
-                  maxLength={2048}
-                  value={avatarUrl}
-                  onChange={(event) => { setAvatarUrl(event.target.value); setSaved(false); }}
-                  placeholder="https://example.com/avatar.png"
-                  autoComplete="url"
-                />
-                <small>Use a public HTTPS image link. When empty, Maze shows a generated identicon based on your account.</small>
-              </label>
+            <label className="profile-field">
+              <span>Avatar image URL</span>
+              <input
+                type="url"
+                name="avatarUrl"
+                maxLength={2048}
+                value={avatarUrl}
+                onChange={(event) => { setAvatarUrl(event.target.value); setSaved(false); }}
+                placeholder="https://example.com/avatar.png"
+                autoComplete="url"
+              />
+              <small>Use a public HTTPS image link. When empty, Maze shows a generated identicon based on your account.</small>
+            </label>
 
-              {formError ? <p className="profile-form-message is-error" role="alert">{formError}</p> : null}
-              {saved ? <p className="profile-form-message is-success" role="status">Profile saved successfully.</p> : null}
+            {formError ? <p className="profile-form-message is-error" role="alert">{formError}</p> : null}
+            {saved ? <p className="profile-form-message is-success" role="status">Profile saved successfully.</p> : null}
 
-              <div className="profile-form-actions">
-                <button className="profile-save-button" type="submit" disabled={saving}>
-                  {saving ? 'Saving…' : 'Save profile'}
-                </button>
-                <span className="profile-wallet-note">Wallet ownership verified</span>
-              </div>
-            </form>
-          </section>
-        </>
+            <div className="profile-form-actions">
+              <button className="profile-save-button" type="submit" disabled={saving}>
+                {saving ? 'Saving…' : 'Save profile'}
+              </button>
+              <span className="profile-wallet-note">Wallet ownership verified</span>
+            </div>
+          </form>
+        </section>
+      ) : null}
+
+      {isAuthenticated && user && selectedSection ? (
+        <section className="profile-state-card profile-section-placeholder" role="status" aria-live="polite">
+          <span className="profile-state-mark" aria-hidden="true">◎</span>
+          <div>
+            <h2>{selectedSection.title}</h2>
+            <p>{selectedSection.description}</p>
+          </div>
+        </section>
       ) : null}
     </section>
   );

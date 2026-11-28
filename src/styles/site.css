@@ -4,7 +4,7 @@
 @import "./page-loader.css";
 @import "./page-transition.css";
 @import "./home-shared.css";
-@import "../components/layout/page-menu-frame.css";
+@import "../components/layout/mega-menu.css";
 
 /* The fixed header and dock are shared by every route and every Maze state. */
 /* One shared horizontal frame for the topbar, route content and bottom dock. */
@@ -424,7 +424,9 @@ html:not([data-maze-engine-ready="true"]) body:not([data-maze-bootstrap-error]) 
     max-height: 100%;
     min-height: 0;
     margin: 0;
-    /* A single token defines top, right, bottom and left in every identity state. */
+    /* A single base token defines all four content insets. The custom rail may
+       temporarily reserve an extra right-side hit area without changing the base token. */
+    --site-frame-content-padding-inline-end: var(--site-frame-content-padding);
     padding: var(--site-frame-content-padding);
     box-sizing: border-box;
     overflow-x: hidden;
@@ -436,9 +438,11 @@ html:not([data-maze-engine-ready="true"]) body:not([data-maze-bootstrap-error]) 
     scrollbar-gutter: auto;
 }
 
-/* Add 6px only while the custom scrollbar is actually visible. */
+/* Reserve the custom scrollbar's hit target only while it is painted. MegaMenu
+   reads this value so it can still align to the outer frame on both sides. */
 .route-page > .feature-page-shell[data-scrollbar-visible="true"] {
-    padding-right: calc(var(--site-frame-content-padding) + 12px);
+    --site-frame-content-padding-inline-end: calc(var(--site-frame-content-padding) + 12px);
+    padding-right: var(--site-frame-content-padding-inline-end);
 }
 
 .route-page>.feature-page-shell::-webkit-scrollbar {

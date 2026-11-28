@@ -1,0 +1,138 @@
+/* One sticky command strip. Its negative margins intentionally bypass the
+   route's 24px content inset and the extra scrollbar compensation inset. */
+.site-mega-menu {
+    --site-mega-menu-edge-gap: 2px;
+    --site-mega-menu-height: 24px;
+    position: sticky;
+    top: var(--site-mega-menu-edge-gap);
+    z-index: 40;
+    display: grid;
+    grid-template-columns: repeat(var(--site-mega-menu-count, 1), minmax(0, 1fr));
+    align-items: stretch;
+    gap: clamp(3px, .55vw, 7px);
+    width: auto;
+    min-width: 0;
+    min-height: var(--site-mega-menu-height);
+    max-height: var(--site-mega-menu-height);
+    margin-block-start: calc(-1 * var(--site-frame-content-padding, 24px) + var(--site-mega-menu-edge-gap));
+    margin-inline-start: calc(-1 * var(--site-frame-content-padding, 24px) + var(--site-mega-menu-edge-gap));
+    margin-inline-end: calc(-1 * var(--site-frame-content-padding-inline-end, var(--site-frame-content-padding, 24px)) + var(--site-mega-menu-edge-gap));
+    margin-block-end: clamp(12px, 1.8vw, 18px);
+    padding: 0;
+    border: 0;
+    background: transparent;
+    box-sizing: border-box;
+}
+
+.site-mega-menu__item {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    width: 100%;
+    min-width: 0;
+    min-height: var(--site-mega-menu-height);
+    max-height: var(--site-mega-menu-height);
+    margin: 0;
+    padding: 0 clamp(4px, .8vw, 10px);
+    overflow: hidden;
+    border: 0;
+    border-radius: 0;
+    background: var(--ar-line);
+    color: var(--tile-bg);
+    box-shadow: none;
+    appearance: none;
+    -webkit-appearance: none;
+    clip-path: polygon(
+        var(--balance-cut, 12px) 0,
+        100% 0,
+        100% calc(100% - var(--balance-cut, 12px)),
+        calc(100% - var(--balance-cut, 12px)) 100%,
+        0 100%,
+        0 var(--balance-cut, 12px)
+    );
+    -webkit-clip-path: polygon(
+        var(--balance-cut, 12px) 0,
+        100% 0,
+        100% calc(100% - var(--balance-cut, 12px)),
+        calc(100% - var(--balance-cut, 12px)) 100%,
+        0 100%,
+        0 var(--balance-cut, 12px)
+    );
+    color-scheme: inherit;
+    font: 800 clamp(8px, .9vw, 11px)/1 var(--font-display, Nunito, sans-serif);
+    text-align: center;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    cursor: pointer;
+    opacity: .72;
+    transition: opacity 120ms ease;
+}
+
+/* Pointer hover intentionally does not change chip colours or opacity. */
+
+.site-mega-menu__item[aria-pressed="true"],
+.site-mega-menu__item[aria-selected="true"] {
+    background: var(--ar-line);
+    color: var(--tile-bg);
+    box-shadow: inset 0 -2px 0 var(--tile-bg);
+    opacity: 1;
+}
+
+.site-mega-menu__item:focus-visible {
+    outline: 2px solid var(--ar-accent);
+    outline-offset: -3px;
+    opacity: 1;
+}
+
+.site-mega-menu__item:disabled {
+    cursor: not-allowed;
+    opacity: .38;
+}
+
+.site-mega-menu__label {
+    display: block;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.site-mega-menu__count {
+    display: inline-flex;
+    flex: 0 0 auto;
+    align-items: center;
+    justify-content: center;
+    min-width: 12px;
+    height: 14px;
+    padding: 0 3px;
+    background: var(--tile-bg);
+    color: var(--ar-line);
+    font-size: 8px;
+    line-height: 1;
+    font-variant-numeric: tabular-nums;
+}
+
+/* The rail adds 12px to the right content inset. The Mega Menu still aligns
+   symmetrically with the outer site frame rather than inheriting that inset. */
+.route-page > .feature-page-shell[data-scrollbar-visible="true"] .site-mega-menu {
+    margin-inline-end: calc(-1 * (var(--site-frame-content-padding, 24px) + 12px) + var(--site-mega-menu-edge-gap));
+}
+
+@media (max-width: 620px) {
+    .site-mega-menu {
+        gap: 3px;
+        margin-block-end: 12px;
+    }
+
+    .site-mega-menu__item {
+        padding-inline: 3px;
+        font-size: clamp(7px, 2.2vw, 9px);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .site-mega-menu__item {
+        transition-duration: .01ms;
+    }
+}

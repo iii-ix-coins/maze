@@ -1,21 +1,35 @@
 @layer pages {
   .maze-hub-page {
     max-width: 1180px;
-    padding-bottom: 0;
+    align-content: start;
   }
 
-  .maze-hub-market {
+  .maze-hub-page > .market-feature {
     min-width: 0;
   }
 
-  .maze-hub-hero-host {
+  .maze-hub-placeholder {
+    display: grid;
+    gap: 8px;
     min-width: 0;
-    width: 100%;
+    min-height: 112px;
+    align-content: center;
+    padding: clamp(16px, 2.5vw, 24px);
+    border: 1px solid var(--ar-line);
+    background: var(--site-navigation-surface, transparent);
+    color: var(--ar-text);
   }
 
-  @media (max-width: 650px) {
-    .maze-hub-page {
-      width: min(100% - 24px, 1180px);
-    }
+  .maze-hub-placeholder h2 {
+    margin: 0;
+    font: 800 1rem/1.3 var(--font-display, Nunito, sans-serif);
+  }
+
+  .maze-hub-placeholder p {
+    max-width: 620px;
+    margin: 0;
+    color: var(--ar-soft);
+    font-size: .8rem;
+    line-height: 1.6;
   }
 }

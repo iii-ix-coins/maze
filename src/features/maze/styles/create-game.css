@@ -111,17 +111,6 @@
     opacity: calc(var(--charge) * .85);
 }
 
-/* ── Top bar ──
-   Same container as the layout below, so the tab bar's edges are the page's edges. */
-.cg-top {
-    flex: none;
-    box-sizing: border-box;
-    width: 100%;
-    max-width: var(--cg-max);
-    margin-inline: auto;
-    padding: var(--cg-top-pad) var(--cg-gutter) 0;
-}
-
 /* ── Layout, stacked (phones, portrait tablets) ─────────────────────────────
    title → maze → progress tiles → current step → Back / Continue, all on one left edge.
    The panel and the figure are transparent boxes: their children (title, rail, steps, nav,
@@ -1303,11 +1292,6 @@
     transform: translateY(10px);
     pointer-events: none;
     transition: opacity .35s ease, transform .45s var(--ease);
-}
-
-.cg.is-launching .cg-top {
-    opacity: 0;
-    transition: opacity .3s ease;
 }
 
 /* ── Responsive refinements ────────────────────────────────────────────────
