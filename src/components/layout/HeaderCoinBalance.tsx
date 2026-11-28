@@ -355,6 +355,8 @@ export function HeaderCoinBalance() {
           onReady={ignoreRuntimeCallback}
           onModalOpenChange={ignoreRuntimeCallback}
           onDisconnectReady={ignoreRuntimeCallback}
+          onConnections={ignoreRuntimeCallback}
+          onSwitchConnectionReady={ignoreRuntimeCallback}
           onSignInReady={ignoreRuntimeCallback}
           onSignMessageReady={ignoreRuntimeCallback}
           onSigningStatusChange={ignoreRuntimeCallback}

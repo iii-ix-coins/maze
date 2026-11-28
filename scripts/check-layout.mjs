@@ -991,11 +991,16 @@ if (
   console.error('[layout] Profile must keep one wallet control mounted across anonymous/sign-in/authenticated states and expose an accessible authenticated account menu.');
   process.exit(1);
 }
+const walletRuntimeSource = fs.readFileSync(path.join(root, 'src/platform/wallet/WalletConnectRuntime.tsx'), 'utf8');
+const walletConnectionsSource = fs.readFileSync(path.join(root, 'src/platform/wallet/wallet-connections.ts'), 'utf8');
+const walletAppKitSource = fs.readFileSync(path.join(root, 'src/platform/wallet/appkit.ts'), 'utf8');
+const walletAccessStyles = fs.readFileSync(path.join(root, 'src/components/access/page-access-gate.css'), 'utf8');
+const headerWalletRuntimeSource = fs.readFileSync(path.join(root, 'src/components/layout/HeaderCoinBalance.tsx'), 'utf8');
 if (
   !walletComponent.includes("import('./WalletConnectRuntime')")
   || !walletComponent.includes("view: 'Account'")
   || !walletComponent.includes("view: 'Connect'")
-  || !walletComponent.includes('const authenticatorReady = signInReady || signMessageReady')
+  || !walletComponent.includes('const signerMatchesActiveWallet = Boolean(')
   || !walletComponent.includes('const [loginRequested, setLoginRequested] = useState(false)')
   || !walletComponent.includes('if (!loginRequested) return;')
   || !walletComponent.includes("snapshot.status === 'reconnecting'")
@@ -1004,13 +1009,30 @@ if (
   || !walletComponent.includes('onSignMessageReady={handleSignMessageReady}')
   || !walletComponent.includes('onModalOpenChange={handleModalOpenChange}')
   || !walletComponent.includes('onSigningStatusChange={handleSigningStatusChange}')
+  || !walletComponent.includes('onConnections={handleConnections}')
+  || !walletComponent.includes('onSwitchConnectionReady={handleSwitchConnectionReady}')
+  || !walletComponent.includes('walletOptions.map((option, index) =>')
+  || !walletComponent.includes('handleConnectAnotherWallet')
+  || !walletComponent.includes('multiWalletEnabled !== true')
+  || !walletComponent.includes('isWalletSignerForActiveConnection')
+  || !walletComponent.includes('data-nav-action="connect-another-wallet"')
   || !walletComponent.includes("signingStatus === 'unsupported'")
   || !walletComponent.includes('connectModalExpectedRef.current')
   || walletComponent.includes('loginAfterConnectRef')
   || walletComponent.includes('nav-wallet-options-button')
   || walletComponent.includes('nav-wallet-menu-label">Sign in to Maze')
+  || !walletRuntimeSource.includes("useAppKitConnections('solana')")
+  || !walletRuntimeSource.includes("useAppKitConnection({ namespace: 'solana' })")
+  || !walletRuntimeSource.includes('multiWalletEnabled: multiWallet === true')
+  || !walletRuntimeSource.includes('isSignerStillActive')
+  || !walletConnectionsSource.includes('findNewWalletConnectionOption')
+  || !walletAppKitSource.includes('multiWallet: true')
+  || !walletAccessStyles.includes('.site-access-wallet-options')
+  || !walletAccessStyles.includes('.site-access-wallet-add')
+  || !headerWalletRuntimeSource.includes('onConnections={ignoreRuntimeCallback}')
+  || !headerWalletRuntimeSource.includes('onSwitchConnectionReady={ignoreRuntimeCallback}')
 ) {
-  console.error('[layout] Wallet button must keep lazy Reown routing, require an explicit login intent, authenticate only after a stable connected account and signer are ready, and have no secondary wallet-options/sign-in button.');
+  console.error('[layout] Wallet UI must preserve lazy Reown routing and explicit signer-bound login while supporting all active multiwallet connections and the Connect another wallet flow.');
   process.exit(1);
 }
 const walletStyles = [
@@ -1018,7 +1040,7 @@ const walletStyles = [
   fs.readFileSync(path.join(root, 'src/styles/theme-tokens.css'), 'utf8'),
 ].join('\n');
 if (walletStyles.includes('nav-wallet-options-button')) {
-  console.error('[layout] the obsolete secondary wallet-options button styles must be fully retired.');
+  console.error('[layout] the obsolete secondary wallet-options button styles must remain retired.');
   process.exit(1);
 }
 

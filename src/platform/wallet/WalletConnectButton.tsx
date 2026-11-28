@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type {
   AnimationEvent as ReactAnimationEvent,
   ComponentType,
@@ -16,7 +16,12 @@ import type {
   WalletSignMessageFn,
   WalletSigningStatus,
   WalletSnapshot,
+  WalletConnection,
+  WalletConnectionsSnapshot,
+  WalletSwitchConnectionFn,
 } from './WalletConnectRuntime'; // type-only: does not pull the AppKit bundle
+import { findNewWalletConnectionOption, formatWalletAddress, getWalletConnectionOptions, isWalletSignerForActiveConnection } from './wallet-connections';
+import type { WalletConnectionOption } from './wallet-connections';
 
 /** Read here (not from ./appkit) so the heavy SDK stays out of the main bundle. */
 const isConfigured = String(import.meta.env.VITE_REOWN_PROJECT_ID ?? '').trim().length > 0;
@@ -33,7 +38,8 @@ const SIGNING_PROVIDER_TIMEOUT_MS = 5000;
 const SESSION_KEY_PREFIXES = ['@appkit/', 'wc@2:'];
 
 type LoadState = 'idle' | 'loading' | 'ready' | 'error';
-type PendingOpenIntent = 'connect-login' | 'wallet-menu';
+type PendingOpenIntent = 'connect-login' | 'wallet-menu' | 'connect-another';
+type PendingWalletSelection = { key: string; address: string; connectorId: string };
 type RuntimeComponent = ComponentType<WalletRuntimeProps>;
 
 const DISCONNECTED: WalletSnapshot = { address: undefined, isConnected: false, status: undefined };
@@ -75,6 +81,11 @@ export function WalletConnectButton({ compactAuthenticated = false, variant = 'n
   const [Runtime, setRuntime] = useState<{ Component: RuntimeComponent } | null>(null);
   const [loadState, setLoadState] = useState<LoadState>('idle');
   const [snapshot, setSnapshot] = useState<WalletSnapshot>(DISCONNECTED);
+  const [walletConnections, setWalletConnections] = useState<WalletConnection[]>([]);
+  const [activeConnectorId, setActiveConnectorId] = useState<string | null>(null);
+  const [multiWalletEnabled, setMultiWalletEnabled] = useState<boolean | null>(null);
+  const [walletSwitchPendingKey, setWalletSwitchPendingKey] = useState<string | null>(null);
+  const [addingWallet, setAddingWallet] = useState(false);
   const [openReady, setOpenReady] = useState(false);
   const [pendingOpen, setPendingOpen] = useState(false);
   const [walletMenuOpen, setWalletMenuOpen] = useState(false);
@@ -86,6 +97,10 @@ export function WalletConnectButton({ compactAuthenticated = false, variant = 'n
   const [loginPending, setLoginPending] = useState(false);
   const [signInReady, setSignInReady] = useState(false);
   const [signMessageReady, setSignMessageReady] = useState(false);
+  const [signInAddress, setSignInAddress] = useState<string | null>(null);
+  const [signInConnectorId, setSignInConnectorId] = useState<string | null>(null);
+  const [signMessageAddress, setSignMessageAddress] = useState<string | null>(null);
+  const [signMessageConnectorId, setSignMessageConnectorId] = useState<string | null>(null);
   const [signingStatus, setSigningStatus] = useState<WalletSigningStatus>('checking');
   const [actionError, setActionError] = useState<string | null>(null);
 
@@ -96,9 +111,20 @@ export function WalletConnectButton({ compactAuthenticated = false, variant = 'n
   const walletButtonRef = useRef<HTMLButtonElement>(null);
   const openRef = useRef<WalletOpenFn | null>(null);
   const disconnectRef = useRef<WalletDisconnectFn | null>(null);
+  const switchConnectionRef = useRef<WalletSwitchConnectionFn | null>(null);
   const signInRef = useRef<WalletSignInFn | null>(null);
   const signMessageRef = useRef<WalletSignMessageFn | null>(null);
+  const signInAddressRef = useRef<string | null>(null);
+  const signInConnectorIdRef = useRef<string | null>(null);
+  const signMessageAddressRef = useRef<string | null>(null);
+  const signMessageConnectorIdRef = useRef<string | null>(null);
   const snapshotRef = useRef<WalletSnapshot>(DISCONNECTED);
+  const walletConnectionsRef = useRef<WalletConnection[]>([]);
+  const activeConnectorIdRef = useRef<string | null>(null);
+  const pendingWalletSelectionRef = useRef<PendingWalletSelection | null>(null);
+  const connectAnotherStartKeysRef = useRef<Set<string> | null>(null);
+  const connectAnotherInFlightRef = useRef(false);
+  const connectAnotherCancelTimerRef = useRef<number | null>(null);
   const loadingRef = useRef(false);
   const mountedRef = useRef(true);
   const [loginRequested, setLoginRequested] = useState(false);
@@ -115,6 +141,12 @@ export function WalletConnectButton({ compactAuthenticated = false, variant = 'n
   const observedConnectedWalletRef = useRef<string | null>(null);
   const pendingWalletDisconnectRef = useRef(false);
   const walletMenuCloseTimerRef = useRef<number | null>(null);
+  const walletSwitchTimeoutRef = useRef<number | null>(null);
+
+  const isConnecting = snapshot.status === 'connecting' || snapshot.status === 'reconnecting';
+  const isLoading = pendingOpen && !openReady && loadState !== 'error';
+  const isBusy = isConnecting || isLoading || loginRequested || loginPending || endSessionPending
+    || addingWallet || walletSwitchPendingKey !== null;
 
   // ============================================================
   // WALLET MENU — Unified open / close / animation lifecycle
@@ -197,6 +229,14 @@ export function WalletConnectButton({ compactAuthenticated = false, variant = 'n
         window.clearTimeout(signerWaitTimerRef.current);
         signerWaitTimerRef.current = null;
       }
+      if (connectAnotherCancelTimerRef.current !== null) {
+        window.clearTimeout(connectAnotherCancelTimerRef.current);
+        connectAnotherCancelTimerRef.current = null;
+      }
+      if (walletSwitchTimeoutRef.current !== null) {
+        window.clearTimeout(walletSwitchTimeoutRef.current);
+        walletSwitchTimeoutRef.current = null;
+      }
     };
   }, [clearWalletMenuCloseTimer]);
 
@@ -218,9 +258,126 @@ export function WalletConnectButton({ compactAuthenticated = false, variant = 'n
         setLoadState('error');
         setPendingOpen(false);
         pendingOpenIntentRef.current = null;
+        connectAnotherInFlightRef.current = false;
+        connectAnotherStartKeysRef.current = null;
+        if (connectAnotherCancelTimerRef.current !== null) {
+          window.clearTimeout(connectAnotherCancelTimerRef.current);
+          connectAnotherCancelTimerRef.current = null;
+        }
+        setAddingWallet(false);
         setLoginRequested(false);
         setActionError(getErrorMessage(error, 'Wallet connection could not be loaded.'));
       });
+  }, []);
+
+  const walletOptions = useMemo(
+    () => getWalletConnectionOptions(walletConnections),
+    [walletConnections],
+  );
+
+  const clearConnectAnotherTimer = useCallback(() => {
+    if (connectAnotherCancelTimerRef.current !== null) {
+      window.clearTimeout(connectAnotherCancelTimerRef.current);
+      connectAnotherCancelTimerRef.current = null;
+    }
+  }, []);
+
+  const clearWalletSwitchTimeout = useCallback(() => {
+    if (walletSwitchTimeoutRef.current !== null) {
+      window.clearTimeout(walletSwitchTimeoutRef.current);
+      walletSwitchTimeoutRef.current = null;
+    }
+  }, []);
+
+  const cancelConnectAnother = useCallback(() => {
+    clearConnectAnotherTimer();
+    connectAnotherInFlightRef.current = false;
+    connectAnotherStartKeysRef.current = null;
+    if (pendingOpenIntentRef.current === 'connect-another') {
+      pendingOpenIntentRef.current = null;
+    }
+    setAddingWallet(false);
+  }, [clearConnectAnotherTimer]);
+
+  const completePendingWalletSelection = useCallback((address: string | undefined, connectorId: string | null) => {
+    const pending = pendingWalletSelectionRef.current;
+    if (!pending || !address || pending.address !== address) return;
+    if (pending.connectorId && connectorId && pending.connectorId !== connectorId) return;
+
+    pendingWalletSelectionRef.current = null;
+    setWalletSwitchPendingKey(null);
+    clearWalletSwitchTimeout();
+    setLoginRequested(true);
+  }, [clearWalletSwitchTimeout]);
+
+  const handleConnections = useCallback((next: WalletConnectionsSnapshot) => {
+    const nextConnections = next.connections ?? [];
+    const previousActiveConnectorId = activeConnectorIdRef.current;
+    walletConnectionsRef.current = nextConnections;
+    activeConnectorIdRef.current = next.activeConnectorId ?? null;
+    setWalletConnections(nextConnections);
+    setActiveConnectorId(next.activeConnectorId ?? null);
+    setMultiWalletEnabled(next.multiWalletEnabled === true);
+
+    completePendingWalletSelection(snapshotRef.current.address, next.activeConnectorId ?? null);
+
+    const initialKeys = connectAnotherStartKeysRef.current;
+    if (!connectAnotherInFlightRef.current || !initialKeys) return;
+
+    // If the first Reown connection snapshot arrives after the user clicked
+    // Connect another wallet, classify the already-active wallet as existing
+    // rather than treating it as the newly added connection.
+    const currentAddress = snapshotRef.current.isConnected ? snapshotRef.current.address : undefined;
+    if (currentAddress) {
+      for (const option of getWalletConnectionOptions(nextConnections)) {
+        const isCurrentConnection = previousActiveConnectorId
+          ? option.connectorId === previousActiveConnectorId
+          : option.address === currentAddress;
+        if (option.address === currentAddress && isCurrentConnection) initialKeys.add(option.key);
+      }
+    }
+
+    const addedWallet = findNewWalletConnectionOption(nextConnections, initialKeys);
+    if (!addedWallet) return;
+
+    cancelConnectAnother();
+    if (snapshotRef.current.address === addedWallet.address
+      && activeConnectorIdRef.current === addedWallet.connectorId) {
+      setLoginRequested(true);
+      return;
+    }
+
+    const switchConnection = switchConnectionRef.current;
+    if (!switchConnection) {
+      setActionError('Wallet switching is not ready yet. Please choose the wallet again.');
+      return;
+    }
+
+    pendingWalletSelectionRef.current = {
+      key: addedWallet.key,
+      address: addedWallet.address,
+      connectorId: addedWallet.connectorId,
+    };
+    setWalletSwitchPendingKey(addedWallet.key);
+    clearWalletSwitchTimeout();
+    walletSwitchTimeoutRef.current = window.setTimeout(() => {
+      walletSwitchTimeoutRef.current = null;
+      if (!pendingWalletSelectionRef.current) return;
+      pendingWalletSelectionRef.current = null;
+      setWalletSwitchPendingKey(null);
+      setActionError('The selected wallet did not become active. Please try connecting it again.');
+    }, 8000);
+
+    void switchConnection({ connection: addedWallet.connection, address: addedWallet.address }).catch((error: unknown) => {
+      pendingWalletSelectionRef.current = null;
+      setWalletSwitchPendingKey(null);
+      clearWalletSwitchTimeout();
+      setActionError(getErrorMessage(error, 'Could not switch to the newly connected wallet.'));
+    });
+  }, [cancelConnectAnother, clearWalletSwitchTimeout, completePendingWalletSelection]);
+
+  const handleSwitchConnectionReady = useCallback((switchConnection: WalletSwitchConnectionFn | null) => {
+    switchConnectionRef.current = switchConnection;
   }, []);
 
   const handleSnapshot = useCallback((next: WalletSnapshot) => {
@@ -229,6 +386,16 @@ export function WalletConnectButton({ compactAuthenticated = false, variant = 'n
     snapshotRef.current = next;
     setSnapshot(next);
     window.dispatchEvent(new CustomEvent('maze:wallet-snapshot', { detail: next }));
+    completePendingWalletSelection(next.address, activeConnectorIdRef.current);
+
+    // On SDK configurations without simultaneous multiwallet support, Reown may
+    // replace the active connection instead of adding a second one. The address
+    // edge still represents the explicit new-wallet action and must continue to sign-in.
+    if (connectAnotherInFlightRef.current && next.isConnected && next.address
+      && previous.isConnected && previous.address !== next.address) {
+      cancelConnectAnother();
+      setLoginRequested(true);
+    }
 
     // Record connection edges synchronously with the provider event. This avoids
     // missing a fast connect/disconnect pair before React commits the next effect.
@@ -259,7 +426,7 @@ export function WalletConnectButton({ compactAuthenticated = false, variant = 'n
       setActionError(null);
       loginAttemptRef.current = false;
     }
-  }, [closeWalletMenu]);
+  }, [cancelConnectAnother, closeWalletMenu, completePendingWalletSelection]);
 
   const handleReady = useCallback((open: WalletOpenFn | null) => {
     openRef.current = open;
@@ -273,6 +440,7 @@ export function WalletConnectButton({ compactAuthenticated = false, variant = 'n
    */
   const handleModalOpenChange = useCallback((isOpen: boolean) => {
     if (isOpen) {
+      clearConnectAnotherTimer();
       // A quick reopen must supersede the cancellation grace timer from the
       // previous modal close, otherwise that stale timer could cancel this login.
       if (connectModalCancelTimerRef.current !== null) {
@@ -281,6 +449,16 @@ export function WalletConnectButton({ compactAuthenticated = false, variant = 'n
       }
       if (connectModalExpectedRef.current) connectModalOpenedRef.current = true;
       return;
+    }
+
+    if (connectAnotherInFlightRef.current) {
+      clearConnectAnotherTimer();
+      // The currently connected wallet remains active while the Connect modal is
+      // open, so the normal disconnected-session cancellation check is not enough.
+      connectAnotherCancelTimerRef.current = window.setTimeout(() => {
+        connectAnotherCancelTimerRef.current = null;
+        if (connectAnotherInFlightRef.current) cancelConnectAnother();
+      }, 700);
     }
 
     if (!connectModalExpectedRef.current || !connectModalOpenedRef.current) return;
@@ -302,20 +480,28 @@ export function WalletConnectButton({ compactAuthenticated = false, variant = 'n
       setPendingOpen(false);
       pendingOpenIntentRef.current = null;
     }, 120);
-  }, []);
+  }, [cancelConnectAnother, clearConnectAnotherTimer]);
 
   const handleDisconnectReady = useCallback((disconnect: WalletDisconnectFn | null) => {
     disconnectRef.current = disconnect;
     setDisconnectReady(disconnect !== null);
   }, []);
 
-  const handleSignInReady = useCallback((signIn: WalletSignInFn | null) => {
+  const handleSignInReady = useCallback((signIn: WalletSignInFn | null, address: string | null, connectorId: string | null) => {
     signInRef.current = signIn;
+    signInAddressRef.current = signIn ? address : null;
+    signInConnectorIdRef.current = signIn ? connectorId : null;
+    setSignInAddress(signIn ? address : null);
+    setSignInConnectorId(signIn ? connectorId : null);
     setSignInReady(signIn !== null);
   }, []);
 
-  const handleSignMessageReady = useCallback((signMessage: WalletSignMessageFn | null) => {
+  const handleSignMessageReady = useCallback((signMessage: WalletSignMessageFn | null, address: string | null, connectorId: string | null) => {
     signMessageRef.current = signMessage;
+    signMessageAddressRef.current = signMessage ? address : null;
+    signMessageConnectorIdRef.current = signMessage ? connectorId : null;
+    setSignMessageAddress(signMessage ? address : null);
+    setSignMessageConnectorId(signMessage ? connectorId : null);
     setSignMessageReady(signMessage !== null);
   }, []);
 
@@ -325,8 +511,19 @@ export function WalletConnectButton({ compactAuthenticated = false, variant = 'n
 
   const performLogin = useCallback(async () => {
     const address = snapshotRef.current.address;
-    const signIn = signInRef.current;
-    const signMessage = signMessageRef.current;
+    const activeConnectorId = activeConnectorIdRef.current;
+    const signIn = isWalletSignerForActiveConnection({
+      walletAddress: address,
+      signerAddress: signInAddressRef.current,
+      activeConnectorId,
+      signerConnectorId: signInConnectorIdRef.current,
+    }) ? signInRef.current : null;
+    const signMessage = isWalletSignerForActiveConnection({
+      walletAddress: address,
+      signerAddress: signMessageAddressRef.current,
+      activeConnectorId,
+      signerConnectorId: signMessageConnectorIdRef.current,
+    }) ? signMessageRef.current : null;
     if (!snapshotRef.current.isConnected || !address || (!signIn && !signMessage) || loginAttemptRef.current) return;
 
     loginAttemptRef.current = true;
@@ -350,6 +547,78 @@ export function WalletConnectButton({ compactAuthenticated = false, variant = 'n
       setLoginPending(false);
     }
   }, [login, closeWalletMenu]);
+
+  const handleSelectConnectedWallet = useCallback((option: WalletConnectionOption) => {
+    if (isBusy) return;
+    setActionError(null);
+
+    const isAlreadyActive = snapshotRef.current.isConnected
+      && snapshotRef.current.address === option.address
+      && (!activeConnectorIdRef.current || activeConnectorIdRef.current === option.connectorId);
+
+    if (isAlreadyActive) {
+      if (signingStatus === 'unsupported') {
+        pendingOpenIntentRef.current = 'wallet-menu';
+        setPendingOpen(true);
+        loadRuntime();
+        return;
+      }
+      setLoginRequested(true);
+      return;
+    }
+
+    const switchConnection = switchConnectionRef.current;
+    if (!switchConnection) {
+      setActionError('Wallet manager is still loading. Please try again.');
+      loadRuntime();
+      return;
+    }
+
+    pendingWalletSelectionRef.current = {
+      key: option.key,
+      address: option.address,
+      connectorId: option.connectorId,
+    };
+    setWalletSwitchPendingKey(option.key);
+    setActionError(null);
+    clearWalletSwitchTimeout();
+    walletSwitchTimeoutRef.current = window.setTimeout(() => {
+      walletSwitchTimeoutRef.current = null;
+      if (!pendingWalletSelectionRef.current) return;
+      pendingWalletSelectionRef.current = null;
+      setWalletSwitchPendingKey(null);
+      setActionError('The selected wallet did not become active. Please try again.');
+    }, 8000);
+
+    void switchConnection({ connection: option.connection, address: option.address }).catch((error: unknown) => {
+      pendingWalletSelectionRef.current = null;
+      setWalletSwitchPendingKey(null);
+      clearWalletSwitchTimeout();
+      setActionError(getErrorMessage(error, 'Could not switch to the selected wallet.'));
+    });
+  }, [clearWalletSwitchTimeout, isBusy, loadRuntime, signingStatus, walletSwitchPendingKey]);
+
+  const handleConnectAnotherWallet = useCallback(() => {
+    if (isBusy) return;
+    setActionError(null);
+    if (multiWalletEnabled !== true) {
+      setActionError(multiWalletEnabled === false
+        ? 'Multiple connected wallets require Multiwallet Linking to be enabled for this Reown project on a Pro or Enterprise plan.'
+        : 'Wallet capabilities are still initializing. Please try again.');
+      if (multiWalletEnabled === null) loadRuntime();
+      return;
+    }
+    const knownKeys = new Set(getWalletConnectionOptions(walletConnectionsRef.current).map((option) => option.key));
+    if (snapshotRef.current.address && activeConnectorIdRef.current) {
+      knownKeys.add(`${activeConnectorIdRef.current}:${snapshotRef.current.address}`);
+    }
+    connectAnotherStartKeysRef.current = knownKeys;
+    connectAnotherInFlightRef.current = true;
+    setAddingWallet(true);
+    pendingOpenIntentRef.current = 'connect-another';
+    setPendingOpen(true);
+    loadRuntime();
+  }, [addingWallet, isBusy, loadRuntime, multiWalletEnabled, walletSwitchPendingKey]);
 
   /**
    * Ends the Maze account session and the active wallet connection as one user action.
@@ -554,7 +823,21 @@ export function WalletConnectButton({ compactAuthenticated = false, variant = 'n
   // AppKit wallet connection on page load never triggers a surprise SIWS prompt.
   // After the user starts Connect, continue automatically once the same wallet is
   // stably connected, Identity restoration is complete, and a signer is available.
-  const authenticatorReady = signInReady || signMessageReady;
+  const signerMatchesActiveWallet = Boolean(
+    (signInReady && isWalletSignerForActiveConnection({
+      walletAddress: snapshot.address,
+      signerAddress: signInAddress,
+      activeConnectorId,
+      signerConnectorId: signInConnectorId,
+    }))
+    || (signMessageReady && isWalletSignerForActiveConnection({
+      walletAddress: snapshot.address,
+      signerAddress: signMessageAddress,
+      activeConnectorId,
+      signerConnectorId: signMessageConnectorId,
+    }))
+  );
+  const authenticatorReady = signerMatchesActiveWallet;
 
   // A provider can appear a moment after the account snapshot. Wait briefly,
   // but never leave the primary button locked forever for an unsupported wallet.
@@ -568,7 +851,22 @@ export function WalletConnectButton({ compactAuthenticated = false, variant = 'n
     signerWaitTimerRef.current = window.setTimeout(() => {
       signerWaitTimerRef.current = null;
       if (!mountedRef.current || !snapshotRef.current.isConnected) return;
-      if (signInRef.current || signMessageRef.current) return;
+      const activeAddress = snapshotRef.current.address;
+      const hasActiveSigner = Boolean(
+        (signInRef.current && isWalletSignerForActiveConnection({
+          walletAddress: activeAddress,
+          signerAddress: signInAddressRef.current,
+          activeConnectorId: activeConnectorIdRef.current,
+          signerConnectorId: signInConnectorIdRef.current,
+        }))
+        || (signMessageRef.current && isWalletSignerForActiveConnection({
+          walletAddress: activeAddress,
+          signerAddress: signMessageAddressRef.current,
+          activeConnectorId: activeConnectorIdRef.current,
+          signerConnectorId: signMessageConnectorIdRef.current,
+        }))
+      );
+      if (hasActiveSigner) return;
       setLoginRequested(false);
       setSigningStatus('unsupported');
       setActionError('The wallet signing provider is not ready. Reopen the wallet or choose a compatible Solana wallet.');
@@ -588,7 +886,7 @@ export function WalletConnectButton({ compactAuthenticated = false, variant = 'n
     if (snapshot.status === 'connecting' || snapshot.status === 'reconnecting') return;
     if (identityStatus === 'checking' || identityStatus === 'authenticating') return;
     if (endSessionPending || endSessionInFlightRef.current || loginAttemptRef.current) return;
-    if (signingStatus === 'checking') return;
+    if (signingStatus === 'checking' || !signerMatchesActiveWallet) return;
 
     if (isAuthenticated) {
       // A restored session for this same wallet is already authenticated. If it
@@ -614,6 +912,11 @@ export function WalletConnectButton({ compactAuthenticated = false, variant = 'n
     snapshot.address,
     snapshot.status,
     authenticatorReady,
+    signerMatchesActiveWallet,
+    signInAddress,
+    signInConnectorId,
+    signMessageAddress,
+    signMessageConnectorId,
     signingStatus,
     identityStatus,
     endSessionPending,
@@ -631,13 +934,14 @@ export function WalletConnectButton({ compactAuthenticated = false, variant = 'n
       const intent = pendingOpenIntentRef.current;
       pendingOpenIntentRef.current = null;
       const isAlreadyConnected = snapshotRef.current.isConnected;
+      const forceConnectView = intent === 'connect-login' || intent === 'connect-another';
 
       // If this was the primary Connect & sign-in action and AppKit restored
       // the wallet while the modal was being prepared, skip the unnecessary
       // Account modal. The explicit login intent effect will sign in directly.
       if (intent === 'connect-login' && isAlreadyConnected) return;
 
-      const isConnectFlow = !isAlreadyConnected;
+      const isConnectFlow = forceConnectView || !isAlreadyConnected;
       const options: WalletOpenOptions = isConnectFlow
         ? { view: 'Connect', namespace: 'solana' }
         : { view: 'Account' };
@@ -658,6 +962,7 @@ export function WalletConnectButton({ compactAuthenticated = false, variant = 'n
               connectModalExpectedRef.current = false;
               connectModalOpenedRef.current = false;
               pendingOpenIntentRef.current = null;
+              cancelConnectAnother();
               setLoginRequested(false);
               setActionError(getErrorMessage(error, 'Wallet connection could not be opened.'));
             }
@@ -668,6 +973,7 @@ export function WalletConnectButton({ compactAuthenticated = false, variant = 'n
             connectModalExpectedRef.current = false;
             connectModalOpenedRef.current = false;
             pendingOpenIntentRef.current = null;
+            cancelConnectAnother();
             setLoginRequested(false);
             setActionError(getErrorMessage(error, 'Wallet connection could not be opened.'));
           }
@@ -681,7 +987,7 @@ export function WalletConnectButton({ compactAuthenticated = false, variant = 'n
     }
     const timer = window.setTimeout(fire, RECONNECT_GRACE_MS);
     return () => window.clearTimeout(timer);
-  }, [pendingOpen, openReady, snapshot.status]);
+  }, [cancelConnectAnother, pendingOpen, openReady, snapshot.status]);
 
   if (!isConfigured && !isAuthenticated && !snapshot.isConnected) {
     return (
@@ -699,17 +1005,52 @@ export function WalletConnectButton({ compactAuthenticated = false, variant = 'n
   }
 
   const { address, isConnected, status } = snapshot;
-  const isConnecting = status === 'connecting' || status === 'reconnecting';
-  const isLoading = pendingOpen && !openReady && loadState !== 'error';
   const walletIdentityMismatch = Boolean(isAuthenticated && isConnected && user?.walletAddress !== address);
   const showAuthenticatedAccount = isAuthenticated && !walletIdentityMismatch;
-  const isBusy = isConnecting || isLoading || loginRequested || loginPending || endSessionPending;
   const displayName = user?.username || shortenAddress(user?.walletAddress || address);
   const accountSeed = user?.id || address || user?.walletAddress || 'maze-user';
 
   return (
     <>
-      <div className="nav-wallet-wrap" ref={walletRootRef}>
+      <div className={`nav-wallet-wrap${variant === 'primary' ? ' nav-wallet-wrap--access' : ''}`} ref={walletRootRef}>
+        {variant === 'primary' && !isAuthenticated && walletOptions.length > 0 ? (
+          <div className="site-access-wallet-options" role="group" aria-label="Connected Solana wallets">
+            {walletOptions.map((option, index) => {
+              const isActiveWallet = snapshot.isConnected
+                && snapshot.address === option.address
+                && (!activeConnectorId || activeConnectorId === option.connectorId);
+              const isSwitchingThisWallet = walletSwitchPendingKey === option.key;
+              const label = `${option.walletName} · ${formatWalletAddress(option.address)}`;
+
+              return (
+                <button
+                  key={option.key}
+                  ref={index === 0 ? walletButtonRef : undefined}
+                  className={`nav-wallet-button is-primary is-connected site-access-wallet-choice${isActiveWallet ? ' is-active-wallet' : ''}`}
+                  type="button"
+                  data-nav-action="connect-wallet"
+                  data-wallet-address={option.address}
+                  data-wallet-connector={option.connectorId}
+                  aria-current={isActiveWallet ? 'true' : undefined}
+                  aria-busy={isBusy || isSwitchingThisWallet}
+                  disabled={isBusy || addingWallet || walletSwitchPendingKey !== null}
+                  aria-label={`Sign in with ${option.walletName}, ${option.address}`}
+                  title={isActiveWallet ? `${label} · currently active` : label}
+                  onPointerEnter={loadRuntime}
+                  onFocus={loadRuntime}
+                  onTouchStart={loadRuntime}
+                  onClick={() => handleSelectConnectedWallet(option)}
+                >
+                  <span className="nav-wallet-indicator" aria-hidden="true" />
+                  <span className="nav-wallet-address">
+                    {isSwitchingThisWallet ? 'Switching wallet…' : loginPending && isActiveWallet ? 'Signing in…' : label}
+                  </span>
+                  {isActiveWallet ? <span className="site-access-wallet-current">Current</span> : null}
+                </button>
+              );
+            })}
+          </div>
+        ) : (
         <button
           ref={walletButtonRef}
           className={`nav-wallet-button${variant === 'primary' ? ' is-primary' : ''}${isConnected || isAuthenticated ? ' is-connected' : ''}${showAuthenticatedAccount ? ' is-authenticated' : ''}${showAuthenticatedAccount && compactAuthenticated ? ' is-compact-account' : ''}`}
@@ -815,6 +1156,23 @@ export function WalletConnectButton({ compactAuthenticated = false, variant = 'n
             <span>{isConnecting ? 'Connecting…' : isLoading ? 'Loading wallet…' : loginRequested ? 'Waiting for wallet…' : 'Connect Wallet'}</span>
           )}
         </button>
+        )}
+
+        {variant === 'primary' && !isAuthenticated && (snapshot.isConnected || walletOptions.length > 0) ? (
+          <button
+            className="nav-wallet-button is-primary site-access-wallet-add"
+            type="button"
+            data-nav-action="connect-another-wallet"
+            disabled={isBusy || addingWallet || walletSwitchPendingKey !== null || !isConfigured}
+            aria-busy={addingWallet}
+            onPointerEnter={loadRuntime}
+            onFocus={loadRuntime}
+            onTouchStart={loadRuntime}
+            onClick={handleConnectAnotherWallet}
+          >
+            <span>{addingWallet || (pendingOpen && pendingOpenIntentRef.current === 'connect-another') ? 'Opening wallet selection…' : 'Connect another wallet'}</span>
+          </button>
+        ) : null}
 
         {!showAuthenticatedAccount && (actionError || identityError) ? (
           <div id="nav-wallet-feedback" className="nav-wallet-feedback" role="alert">
@@ -916,6 +1274,8 @@ export function WalletConnectButton({ compactAuthenticated = false, variant = 'n
           onReady={handleReady}
           onModalOpenChange={handleModalOpenChange}
           onDisconnectReady={handleDisconnectReady}
+          onConnections={handleConnections}
+          onSwitchConnectionReady={handleSwitchConnectionReady}
           onSignInReady={handleSignInReady}
           onSignMessageReady={handleSignMessageReady}
           onSigningStatusChange={handleSigningStatusChange}

@@ -34,6 +34,9 @@ function initWalletModal() {
       analytics: false,
       email: false,
       socials: [],
+      // Local fallback; Reown Cloud must also have Multiwallet Linking enabled
+      // on a Pro / Enterprise project for multiple simultaneous connections.
+      multiWallet: true,
     },
     // Reown's theme mode remains at its default: follow the user's system.
     // Only the base font is overridden; all other AppKit theme values remain default.
