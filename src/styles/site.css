@@ -440,10 +440,13 @@ html:not([data-maze-engine-ready="true"]) body:not([data-maze-bootstrap-error]) 
 
 /* Reserve the custom scrollbar's hit target only while it is painted. MegaMenu
    reads this value so it can still align to the outer frame on both sides. */
-.route-page > .feature-page-shell[data-scrollbar-visible="true"] {
+.route-page>.feature-page-shell {
+    padding-top: 0px;
+}
+
+.route-page>.feature-page-shell[data-scrollbar-visible="true"] {
     --site-frame-content-padding-inline-end: calc(var(--site-frame-content-padding) + 12px);
     padding-right: var(--site-frame-content-padding-inline-end);
-    padding-top: 0px;
 }
 
 .route-page>.feature-page-shell::-webkit-scrollbar {
@@ -454,10 +457,9 @@ html:not([data-maze-engine-ready="true"]) body:not([data-maze-bootstrap-error]) 
 
 /* Access surfaces do not scroll and do not mount the custom RouteScrollbar.
    Keep this modifier after the base rule so its overflow contract wins. */
-.route-page > .feature-page-shell.feature-page-shell--access {
+.route-page>.feature-page-shell.feature-page-shell--access {
     overflow: hidden;
     scrollbar-gutter: auto;
-    padding-top: var(--site-frame-content-padding);
 }
 
 /* Every page root uses the same route-view contract. Page-specific classes
