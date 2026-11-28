@@ -443,6 +443,7 @@ html:not([data-maze-engine-ready="true"]) body:not([data-maze-bootstrap-error]) 
 .route-page > .feature-page-shell[data-scrollbar-visible="true"] {
     --site-frame-content-padding-inline-end: calc(var(--site-frame-content-padding) + 12px);
     padding-right: var(--site-frame-content-padding-inline-end);
+    padding-top: 2px;
 }
 
 .route-page>.feature-page-shell::-webkit-scrollbar {
@@ -456,6 +457,7 @@ html:not([data-maze-engine-ready="true"]) body:not([data-maze-bootstrap-error]) 
 .route-page > .feature-page-shell.feature-page-shell--access {
     overflow: hidden;
     scrollbar-gutter: auto;
+    padding-top: var(--site-frame-content-padding);
 }
 
 /* Every page root uses the same route-view contract. Page-specific classes

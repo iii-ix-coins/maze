@@ -24,6 +24,10 @@
     box-sizing: border-box;
 }
 
+.route-page>.feature-page-shell:not(.feature-page-shell--access) .site-mega-menu {
+    margin-block-start: 0;
+}
+
 .site-mega-menu__item {
     display: flex;
     align-items: center;
@@ -53,7 +57,7 @@
             calc(100% - var(--balance-cut)) 0,
             100% var(--balance-cut),
             100% 100%,
-            var(--site-scrollbar-cut) 100%,
+            var(--balance-cut) 100%,
             0 calc(100% - var(--balance-cut)));
     color-scheme: inherit;
     font: 700 clamp(12px, 1vw, 15px)/1 var(--font-display, Nunito, sans-serif);
