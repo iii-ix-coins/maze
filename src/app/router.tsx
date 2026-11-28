@@ -7,13 +7,14 @@ import { useIdentity } from '../platform/identity/IdentityProvider';
 import { MazeFrame } from '../features/maze/MazeFrame';
 
 import { usePathname } from './navigation';
-import { loadExplorePage, loadHomePage, loadMazeHubPage, loadMazePage, loadProfilePage } from './route-loaders';
+import { loadExplorePage, loadHomePage, loadMazeHubPage, loadMazePage, loadNotificationsPage, loadProfilePage } from './route-loaders';
 import { resolveSiteRoute } from './routes';
 
 const HomePage = lazy(loadHomePage);
 const ExplorePage = lazy(loadExplorePage);
 const MazeHubPage = lazy(loadMazeHubPage);
 const ProfilePage = lazy(loadProfilePage);
+const NotificationsPage = lazy(loadNotificationsPage);
 const MazePage = lazy(loadMazePage);
 
 const PAGE_COMPONENTS = {
@@ -21,6 +22,7 @@ const PAGE_COMPONENTS = {
   'maze-hub': MazeHubPage,
   explore: ExplorePage,
   profile: ProfilePage,
+  notifications: NotificationsPage,
 };
 
 /** Every route writes into the same content surface and the same scroll owner. */
@@ -29,6 +31,7 @@ const ACCESS_PAGE_BY_ROUTE: Record<string, AccessPage> = {
   explore: 'explore',
   'maze-hub': 'maze-hub',
   profile: 'profile',
+  notifications: 'notifications',
 };
 
 function getRequestedMazeAccessPage(): AccessPage {

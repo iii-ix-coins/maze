@@ -16,7 +16,7 @@
       "paths": [
         "/explore"
       ],
-      "title": "Explore · Hollld",
+      "title": "Explore \u00b7 Hollld",
       "page": "explore",
       "soft": true,
       "server": "spa",
@@ -27,7 +27,7 @@
       "paths": [
         "/maze"
       ],
-      "title": "Maze Hub · Hollld",
+      "title": "Maze Hub \u00b7 Hollld",
       "page": "maze-hub",
       "soft": true,
       "server": "spa",
@@ -39,18 +39,29 @@
         "/maze.html",
         "/play"
       ],
-      "title": "Maze · Hollld",
+      "title": "Maze \u00b7 Hollld",
       "page": "maze",
       "soft": true,
       "server": "spa",
       "navKey": "maze"
     },
     {
+      "id": "notifications",
+      "paths": [
+        "/notifications"
+      ],
+      "title": "Notifications \u00b7 Hollld",
+      "page": "notifications",
+      "soft": true,
+      "server": "spa",
+      "navKey": "notifications"
+    },
+    {
       "id": "profile",
       "paths": [
         "/profile"
       ],
-      "title": "Profile · Hollld",
+      "title": "Profile \u00b7 Hollld",
       "page": "profile",
       "soft": true,
       "server": "spa",

@@ -27,3 +27,25 @@ src/styles/site.css
 scripts/check-layout.mjs
 ADDED
 CONTENT-SURFACE-PADDING-FIX-FA.md
+
+NOTIFICATIONS FIRST-CLASS SPA ROUTE (2026-11-28)
+CHANGED
+shared/site-routes.json
+src/components/navigation/SiteNavigation.tsx
+src/app/router.tsx
+src/app/route-loaders.ts
+src/components/access/PageAccessGate.tsx
+src/styles/site.css
+scripts/check-layout.mjs
+scripts/check-svg-theme.mjs
+scripts/check-css-duplicates.mjs
+src/app/routes.test.ts
+src/components/navigation/README.md
+README.md
+PAGE-MENU-NOTIFICATION-EXPLORE-UPDATE-FA.md
+ADDED
+src/features/notifications/NotificationsPage.tsx
+src/features/notifications/notifications-page.css
+NOTIFICATIONS-FIRST-CLASS-ROUTE-FA.md
+REMOVED
+src/components/notifications/NotificationCenter.tsx

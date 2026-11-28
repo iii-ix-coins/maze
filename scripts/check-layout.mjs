@@ -16,7 +16,8 @@ const required = [
   'src/components/layout/RouteScrollbar.tsx',
   'src/components/layout/PageMenuFrame.tsx',
   'src/components/layout/page-menu-frame.css',
-  'src/components/notifications/NotificationCenter.tsx',
+  'src/features/notifications/NotificationsPage.tsx',
+  'src/features/notifications/notifications-page.css',
   'src/features/home/use-game-feed-snapshot.ts',
   'src/components/navigation/SiteNavigation.tsx',
   'src/components/access/PageAccessGate.tsx', 'src/components/access/page-access-gate.css',
@@ -897,6 +898,11 @@ if (!mazeHubRoute || !mazeHubRoute.paths.includes('/maze') || mazeHubRoute.serve
   console.error('[layout] Maze Hub must remain a distinct soft-navigation SPA route at /maze.');
   process.exit(1);
 }
+const notificationsRoute = siteRoutes.find((route) => route.id === 'notifications');
+if (!notificationsRoute || !notificationsRoute.paths.includes('/notifications') || notificationsRoute.server !== 'spa' || notificationsRoute.soft !== true || notificationsRoute.page !== 'notifications' || notificationsRoute.navKey !== 'notifications') {
+  console.error('[layout] Notifications must be a first-class soft-navigation SPA route at /notifications.');
+  process.exit(1);
+}
 
 const navigationComponent = fs.readFileSync(path.join(root, 'src/components/navigation/SiteNavigation.tsx'), 'utf8');
 const themeSwitcherComponent = fs.readFileSync(path.join(root, 'src/components/navigation/ThemeSwitcher.tsx'), 'utf8');
@@ -905,7 +911,8 @@ const chromeComponent = fs.readFileSync(path.join(root, 'src/components/layout/S
 const profileComponent = fs.readFileSync(path.join(root, 'src/features/profile/ProfilePage.tsx'), 'utf8');
 const walletComponent = fs.readFileSync(path.join(root, 'src/platform/wallet/WalletConnectButton.tsx'), 'utf8');
 const pageMenuFrame = fs.readFileSync(path.join(root, 'src/components/layout/PageMenuFrame.tsx'), 'utf8');
-const notificationsComponent = fs.readFileSync(path.join(root, 'src/components/notifications/NotificationCenter.tsx'), 'utf8');
+const notificationsPage = fs.readFileSync(path.join(root, 'src/features/notifications/NotificationsPage.tsx'), 'utf8');
+const appRouterSource = fs.readFileSync(path.join(root, 'src/app/router.tsx'), 'utf8');
 const mazeMenuComponent = fs.readFileSync(path.join(root, 'src/features/maze/ui/react/MazeMenu.tsx'), 'utf8');
 if (
   !navigationComponent.includes("label: 'Explore'") ||
@@ -929,8 +936,7 @@ if (
   console.error('[layout] Bottom navigation must expose a Profile destination and must not own the wallet connection button.');
   process.exit(1);
 }
-const notificationComponent = fs.readFileSync(path.join(root, 'src/components/notifications/NotificationCenter.tsx'), 'utf8');
-const notificationsIndex = navigationComponent.indexOf('<NotificationCenter');
+const notificationsIndex = navigationComponent.indexOf("label: 'Notifications'");
 const headerThemeIndex = chromeComponent.indexOf('<ThemeSwitcher />');
 const headerBalanceIndex = chromeComponent.indexOf('<HeaderCoinBalance />');
 const createIndex = navigationComponent.indexOf('href={MAZE_VIEW_URLS.create}');
@@ -948,9 +954,13 @@ if (
   themeSwitcherComponent.includes('THEME_ICONS') ||
   createIndex < 0 ||
   notificationsIndex <= createIndex ||
-  !notificationComponent.includes('No notifications yet') ||
-  !notificationComponent.includes('aria-expanded={open}') ||
-  !notificationComponent.includes('aria-haspopup="dialog"') ||
+  !navigationComponent.includes("getSiteRoutePath('notifications')") ||
+  !appRouterSource.includes('notifications: NotificationsPage') ||
+  !appRouterSource.includes("notifications: 'notifications'") ||
+  !navigationComponent.includes("notifications: '/css/images/nav/nav-notifications.svg'") ||
+  !notificationsPage.includes('<PageMenuFrame') ||
+  !notificationsPage.includes('No notifications yet') ||
+  navigationComponent.includes('aria-haspopup="dialog"') ||
   navigationComponent.includes('nav-dock-label') ||
   navigationComponent.includes('nav-dock-create-icon') ||
   navigationComponent.includes("tone=\"create\"") ||
@@ -961,7 +971,6 @@ if (
   !navigationComponent.includes("'/css/images/nav/nav-home.svg'") ||
   !navigationComponent.includes("'/css/images/nav/nav-explore.svg'") ||
   !navigationComponent.includes("'/css/images/nav/nav-create.svg'") ||
-  !notificationComponent.includes("/css/images/nav/nav-notifications.svg") ||
   !navigationComponent.includes("'/css/images/nav/nav-profile.svg'")
 ) {
   console.error('[layout] Brand, centered header theme, right token balance and six Dock actions must use their assigned chrome regions.');
@@ -1133,14 +1142,10 @@ const headerThemeRule = sharedSiteStyles.match(/\.site-topbar-theme-slot \.theme
 const headerThemeOptionRule = sharedSiteStyles.match(/\.site-topbar-theme-slot \.theme-toggle--header \.theme-toggle__option\s*\{([^}]*)\}/s)?.[1] ?? '';
 const headerThemeActiveRule = sharedSiteStyles.match(/\.site-topbar-theme-slot \.theme-toggle--header \.theme-toggle__option\.is-active\s*\{([^}]*)\}/s)?.[1] ?? '';
 const headerBalanceRule = sharedSiteStyles.match(/\.site-header-coin-balance\s*\{([^}]*)\}/s)?.[1] ?? '';
-const notificationHostRule = sharedSiteStyles.match(/\.nav-notifications-menu\s*\{([^}]*)\}/s)?.[1] ?? '';
-const notificationPanelRule = sharedSiteStyles.match(/\.site-bottom-nav \.nav-notifications-panel\s*\{([^}]*)\}/s)?.[1] ?? '';
-const notificationFrameRule = sharedSiteStyles.match(/\.site-bottom-nav \.nav-notifications-panel::before\s*\{([^}]*)\}/s)?.[1] ?? '';
-const notificationIconRule = sharedSiteStyles.match(/\.site-bottom-nav \.nav-notifications-empty-icon\s*\{([^}]*)\}/s)?.[1] ?? '';
 const dockRule = sharedSiteStyles.match(/\.nav\.site-bottom-nav\s*\{([^}]*)\}/s)?.[1] ?? '';
 const dockInnerRule = sharedSiteStyles.match(/\.site-bottom-nav \.nav-inner\s*\{([^}]*)\}/s)?.[1] ?? '';
 const dockLinksRule = sharedSiteStyles.match(/\.site-bottom-nav \.nav-links\s*\{([^}]*)\}/s)?.[1] ?? '';
-const dockItemRule = sharedSiteStyles.match(/\.site-bottom-nav \.nav-link,\s*\.site-bottom-nav \.nav-notifications-trigger\s*\{([^}]*)\}/s)?.[1] ?? '';
+const dockItemRule = sharedSiteStyles.match(/\.site-bottom-nav \.nav-link\s*\{([^}]*)\}/s)?.[1] ?? '';
 const dockActiveRule = sharedSiteStyles.match(/\.site-bottom-nav \.nav-link\.active\s*\{([^}]*)\}/s)?.[1] ?? '';
 const logoRule = sharedSiteStyles.match(/#site-brand \.nav-brand-logo\s*\{([^}]*)\}/s)?.[1] ?? '';
 if (
@@ -1183,15 +1188,8 @@ if (
   dockItemRule.includes('clip-path: polygon(') ||
   !dockActiveRule.includes('opacity: 1;') ||
   !dockActiveRule.includes('background: transparent;') ||
-  !notificationHostRule.includes('height: 100%;') ||
-  !notificationPanelRule.includes('border-radius: 0;') ||
-  !notificationPanelRule.includes('isolation: isolate;') ||
-  !notificationFrameRule.includes('clip-path: polygon(') ||
-  !notificationPanelRule.includes('--site-notification-cut: var(--site-frame-cut, 18px);') ||
-  !notificationFrameRule.includes('var(--site-notification-cut)') ||
-  !notificationFrameRule.includes('background: var(--site-navigation-surface') ||
-  !notificationIconRule.includes('border-radius: 0;') ||
-  notificationPanelRule.includes('border-radius: 16px') ||
+  sharedSiteStyles.includes('.nav-notifications-panel') ||
+  sharedSiteStyles.includes('.nav-notifications-trigger') ||
   !logoRule.includes('width: var(--site-brand-width);') ||
   !logoRule.includes('height: var(--site-brand-height);') ||
   !sharedSiteStyles.includes('--site-dock-height: 45px;') ||
@@ -1205,10 +1203,10 @@ if (
   !sharedSiteStyles.includes('-webkit-clip-path: polygon(') ||
   sharedSiteStyles.includes('.site-bottom-nav .nav-link:hover') ||
   globalStyles.includes('.nav-link:not(:disabled):hover') ||
-  !sharedSiteStyles.includes('.nav-notifications-panel') ||
+  !sharedSiteStyles.includes('.site-bottom-nav .nav-link') ||
   sharedSiteStyles.includes('#site-controls')
 ) {
-  console.error('[layout] site.css must own the six-item dock, centered header theme selector, right token balance and Notifications panel.');
+  console.error('[layout] site.css must own the six-item route-link dock, centered header theme selector and right token balance; Notifications must not use a popover.');
   process.exit(1);
 }
 if (/\.nav-inner\s*\{[^}]*grid-template-areas/s.test(globalStyles) || /\.nav-inner\s*\{[^}]*display:\s*grid/s.test(globalStyles) || /\.nav-inner\s*\{[^}]*display:\s*flex/s.test(globalStyles)) {
@@ -1314,12 +1312,13 @@ if (
   !exploreComponent.includes('useGameFeedSnapshot') ||
   !exploreComponent.includes('room.code') ||
   !exploreComponent.includes('filteredRooms') ||
-  !notificationsComponent.includes('data-notification-center') ||
-  !notificationsComponent.includes('aria-expanded={open}') ||
+  !notificationsPage.includes('<PageMenuFrame') ||
+  !notificationsPage.includes('notifications-page__empty') ||
+  navigationComponent.includes('<NotificationCenter') ||
   !fs.readFileSync(path.join(root, 'src/components/layout/page-menu-frame.css'), 'utf8').includes('#mazeApp #createGame .site-page-menu-frame--maze .cg-tab') ||
   !fs.readFileSync(path.join(root, 'src/components/layout/page-menu-frame.css'), 'utf8').includes('cg-tabs-glider {\n  display: none;')
 ) {
-  console.error('[layout] authenticated page menus must use the shared PageMenuFrame; Explore must expose its own filtered search and the dock must host one accessible NotificationCenter.');
+  console.error('[layout] authenticated page menus, including Notifications, must use PageMenuFrame; the Notifications dock item must navigate to its SPA page.');
   process.exit(1);
 }
 

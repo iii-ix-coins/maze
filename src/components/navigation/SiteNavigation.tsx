@@ -5,9 +5,8 @@ import { MAZE_VIEW_URLS } from '../../features/maze/maze-routes';
 import { useIdentity } from '../../platform/identity/IdentityProvider';
 import { UserAvatar } from '../account/UserAvatar';
 import { ThemedSvgIcon } from '../media/ThemedSvgIcon';
-import { NotificationCenter } from '../notifications/NotificationCenter';
 
-type NavIconName = 'maze' | 'home' | 'explore' | 'create' | 'profile';
+type NavIconName = 'maze' | 'home' | 'explore' | 'create' | 'notifications' | 'profile';
 type NavItem = {
   label: string;
   href: string;
@@ -31,6 +30,7 @@ const NAV_ICON_SOURCES: Record<NavIconName, string> = {
   home: '/css/images/nav/nav-home.svg',
   explore: '/css/images/nav/nav-explore.svg',
   create: '/css/images/nav/nav-create.svg',
+  notifications: '/css/images/nav/nav-notifications.svg',
   profile: '/css/images/nav/nav-profile.svg',
 };
 
@@ -79,7 +79,7 @@ export function SiteNavigation() {
             >
               <span className="nav-dock-icon" aria-hidden="true"><NavIcon name="create" /></span>
             </a>
-            <NotificationCenter />
+            <DockLink item={{ label: 'Notifications', href: getSiteRoutePath('notifications'), key: 'notifications', icon: 'notifications' }} />
             <DockLink item={{ label: 'Profile', href: getSiteRoutePath('profile'), key: 'profile', icon: 'profile' }} avatar={profileAvatar} />
           </div>
         </div>

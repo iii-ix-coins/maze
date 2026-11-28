@@ -7,6 +7,7 @@ export type AccessPage =
   | 'explore'
   | 'maze-hub'
   | 'profile'
+  | 'notifications'
   | 'create'
   | 'rooms'
   | 'live'
@@ -41,6 +42,11 @@ const PAGE_COPY: Record<AccessPage, PageCopy> = {
     eyebrow: 'YOUR PLATFORM IDENTITY',
     title: 'Profile',
     description: 'Your profile, connections, achievements and activity are tied to one verified identity.',
+  },
+  notifications: {
+    eyebrow: 'YOUR PLATFORM ACTIVITY',
+    title: 'Notifications',
+    description: 'Important updates about your account, rooms and races appear in one place.',
   },
   create: {
     eyebrow: 'CREATOR STUDIO',

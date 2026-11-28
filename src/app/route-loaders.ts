@@ -45,6 +45,13 @@ export function loadProfilePage() {
   });
 }
 
+export function loadNotificationsPage() {
+  return import('../features/notifications/NotificationsPage').then((module) => {
+    loadedRoutePages.add('notifications');
+    return { default: module.NotificationsPage };
+  });
+}
+
 /**
  * Preload the requested Site route after the visitor explicitly begins sign-in.
  * This does not mount the page or run its effects; it prevents a verified login
@@ -59,6 +66,7 @@ export async function preloadSiteRoutePage(pathname: string): Promise<void> {
     case 'maze-hub': await loadMazeHubPage(); break;
     case 'maze': await loadMazePage(); break;
     case 'profile': await loadProfilePage(); break;
+    case 'notifications': await loadNotificationsPage(); break;
     default: break;
   }
 }

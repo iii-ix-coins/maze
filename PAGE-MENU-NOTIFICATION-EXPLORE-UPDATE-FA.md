@@ -12,13 +12,15 @@
 
 در منوی Maze، تب‌های قدیمی قرصی و Glider اختصاصی از ظاهر منو خارج شدند. تب‌ها اکنون از همان ظاهر Actionهای صفحات سایت استفاده می‌کنند؛ منطق انتخاب تب، وضعیت‌ها، شمارنده‌ها و کنترل صفحه‌کلید حفظ شده است.
 
-## ۲. یکپارچه‌سازی Notification
+## ۲. یکپارچه‌سازی واقعی Notification به‌صورت صفحه
 
-`NotificationCenter` تنها مالک دکمه و پنل اعلان در Dock است. رفتار باز/بسته‌شدن، بستن با کلیک بیرون، Escape و بسته‌شدن هنگام تغییر Route در همین کامپوننت متمرکز است.
+در اصلاح نهایی، Notification دیگر Popover متصل به Dock نیست. آیکون اعلان اکنون یک لینک عادی `DockLink` است که به مسیر `/notifications` می‌رود؛ بنابراین از همان Navigation، تاریخچه‌ی مرورگر، active state، View Transition و قاب محتوای مشترک صفحات پیروی می‌کند.
 
-در بازبینی بصری بعدی مشخص شد که با وجود یکپارچه‌شدن مالکیت React، پوسته‌ی قدیمی Popover (گوشه‌های گرد، سطح مستقل و نشانگر دایره‌ای) باقی مانده بود. این مورد اصلاح شد: پنل اعلان اکنون از همان هندسه‌ی گوشه‌بریده‌ی `PageMenuFrame`، توکن سطح `--site-navigation-surface`، Border معنایی تم و گوشه‌های مربعی استفاده می‌کند. موقعیت پاپ‌اور متصل به Dock و رفتار تعاملی آن بدون تغییر باقی مانده است.
+مسیر `/notifications` در `shared/site-routes.json` به‌عنوان Route مستقل SPA ثبت شده است (`soft: true`, `server: spa`, `navKey: notifications`). `AppRouter` صفحه را به‌صورت Lazy Load نمایش می‌دهد و `NotificationsPage` از `PageMenuFrame` مشترک استفاده می‌کند. در حالت Logout نیز همین مسیر از `PageAccessGate` مشترک عبور می‌کند.
 
-در سورس این نسخه، سرویس/API یا Store سمت سرور برای داده‌ی Notification وجود ندارد؛ بنابراین این تغییر ظاهر و رفتار یکپارچه‌ی پنل موجود را فراهم می‌کند و ادعای دریافت اعلان زنده یا Push ندارد.
+کامپوننت و CSS قدیمی Popover، از جمله رویدادهای کلیک بیرون و Escape و پنل شناور Dock، حذف شده‌اند. Dock اکنون فقط شش لینک هم‌ساخت دارد و اعلان‌ها مانند Profile و Explore یک مقصد صفحه‌ای واقعی هستند.
+
+در سورس مبنا هنوز API/Store سمت سرور برای داده‌ی Notification وجود ندارد؛ بنابراین صفحه فعلاً Empty State واقعی و بدون داده‌ی ساختگی نمایش می‌دهد. اتصال اعلان‌های زنده مرحله‌ی جداگانه‌ای است و در این تغییر Backend جدیدی اختراع نشده است.
 
 ## ۳. جست‌وجوی Explore
 
@@ -38,7 +40,10 @@ Typecheck کامل اجرا نشد؛ محیط فاقد type definitionهای `no
 
 - `src/components/layout/PageMenuFrame.tsx`
 - `src/components/layout/page-menu-frame.css`
-- `src/components/notifications/NotificationCenter.tsx`
+- `src/features/notifications/NotificationsPage.tsx`
+- `src/app/router.tsx`
+- `src/app/route-loaders.ts`
+- `shared/site-routes.json`
 - `src/components/navigation/SiteNavigation.tsx`
 - `src/features/home/use-game-feed-snapshot.ts`
 - `src/features/explore/ExplorePage.tsx`

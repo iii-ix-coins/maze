@@ -34,6 +34,10 @@ describe('shared site route manifest', () => {
     expect(resolveSiteRoute('/market')).toBeUndefined();
     expect(resolveSiteRoute('/profile')?.navKey).toBe('profile');
     expect(getSiteRoutePathByNavKey('profile')).toBe('/profile');
+    expect(resolveSiteRoute('/notifications')?.id).toBe('notifications');
+    expect(resolveSiteRoute('/notifications')?.navKey).toBe('notifications');
+    expect(getSiteRoutePathByNavKey('notifications')).toBe('/notifications');
+    expect(SOFT_NAVIGATION_PATHS.has('/notifications')).toBe(true);
   });
 
   it('registers Maze as a soft route in the shared SPA document', () => {
@@ -50,6 +54,8 @@ describe('shared site route manifest', () => {
     expect(canSoftNavigateBetween('/play', '/explore')).toBe(true);
     expect(canSoftNavigateBetween('/profile', '/maze.html')).toBe(true);
     expect(canSoftNavigateBetween('/maze', '/profile')).toBe(true);
+    expect(canSoftNavigateBetween('/profile', '/notifications')).toBe(true);
+    expect(canSoftNavigateBetween('/notifications', '/explore')).toBe(true);
   });
 
   it('normalizes slash and index aliases consistently', () => {

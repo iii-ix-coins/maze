@@ -1,3 +1,5 @@
+> **وضعیت: منسوخ شده.** این گزارش مربوط به نسخه‌ی Popover است. در نسخه‌ی فعلی، Notification به Route مستقل `/notifications` تبدیل شده و Popover حذف شده است. گزارش وضعیت فعلی: `NOTIFICATIONS-FIRST-CLASS-ROUTE-FA.md`.
+
 # گزارش اصلاح ظاهری پنل Notification
 
 ## مبنای تغییر
