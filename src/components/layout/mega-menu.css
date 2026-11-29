@@ -1,7 +1,7 @@
 /* One sticky command strip. Its negative margins intentionally bypass the
    route's 24px content inset and the extra scrollbar compensation inset. */
 .site-mega-menu {
-    --site-mega-menu-edge-gap: 6px;
+    --site-mega-menu-edge-gap: 4px;
     --site-mega-menu-height: 24px;
     position: sticky;
     top: var(--site-mega-menu-edge-gap);
@@ -57,15 +57,13 @@
             var(--balance-cut) 100%,
             0 calc(100% - var(--balance-cut)));
     color-scheme: inherit;
-    font-size: 15px;
-    padding: 0px 6px 0px 12px;
-
+    font: 700 clamp(12px, 1vw, 15px)/1 var(--font-display, Nunito, sans-serif);
     text-align: center;
     text-overflow: ellipsis;
     white-space: nowrap;
     cursor: pointer;
-    opacity: .93;
-    transition: opacity 180ms ease;
+    opacity: .72;
+    transition: opacity 120ms ease;
 }
 
 /* Pointer hover intentionally does not change chip colours or opacity. */
