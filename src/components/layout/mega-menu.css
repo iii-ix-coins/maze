@@ -47,7 +47,7 @@
     clip-path: none;
     -webkit-clip-path: none;
     color-scheme: inherit;
-    font-size: clamp(10px, 1.3vw, 14px);
+    font-size: clamp(12px, 1.4vw, 14px);
     font-weight: 700;
     text-align: center;
     text-overflow: ellipsis;
