@@ -93,9 +93,16 @@
         min-height: var(--site-mega-menu-height);
         max-height: var(--site-mega-menu-height);
     }
-
 }
 
+@media (max-width: 400px) {
+    .site-mega-menu__item {
+        font-size: 10px;
+        --site-mega-menu-height: 24px;
+        min-height: var(--site-mega-menu-height);
+        max-height: var(--site-mega-menu-height);
+    }
+}
 /* First item: chamfer bottom-left corner only. */
 .site-mega-menu__item:first-child {
     clip-path: polygon(0 0,
