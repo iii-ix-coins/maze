@@ -2,7 +2,7 @@
    route's 24px content inset and the extra scrollbar compensation inset. */
 .site-mega-menu {
     --site-mega-menu-edge-gap: 3px;
-    --site-mega-menu-height: 33px;
+    --site-mega-menu-height: 29px;
     position: sticky;
     top: var(--site-mega-menu-edge-gap);
     z-index: 40;
@@ -31,7 +31,7 @@
     justify-content: center;
     gap: 5px;
     width: 100%;
-    min-width: 0;
+    min-width: 93px;
     min-height: var(--site-mega-menu-height);
     max-height: var(--site-mega-menu-height);
     margin: 0;
