@@ -35,7 +35,7 @@
     min-height: var(--site-mega-menu-height);
     max-height: var(--site-mega-menu-height);
     margin: 0;
-    padding: 0 clamp(4px, 1.7vw, 6px);
+    padding: 0 clamp(4px, 1.6vw, 6px);
     overflow: hidden;
     border: 0;
     border-radius: 0;
@@ -47,7 +47,7 @@
     clip-path: none;
     -webkit-clip-path: none;
     color-scheme: inherit;
-    font-size: clamp(18px, 1.7vw, 21px);
+    font-size: clamp(18px, 1.7vw, 19px);
     font-weight: 700;
     text-align: center;
     text-overflow: ellipsis;
