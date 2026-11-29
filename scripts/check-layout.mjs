@@ -227,8 +227,11 @@ if (
 }
 const routeScrollRule = siteChromeCss.match(/\.route-page\s*>\s*\.feature-page-shell\s*\{([^}]*)\}/s)?.[1] ?? '';
 const routeScrollRuleIndex = siteChromeCss.indexOf('.route-page>.feature-page-shell {');
-const accessScrollRuleIndex = siteChromeCss.indexOf('.route-page > .feature-page-shell.feature-page-shell--access {');
+const accessScrollRuleIndex = siteChromeCss.search(/\.route-page\s*>\s*\.feature-page-shell\.feature-page-shell--access\s*\{/);
 const accessScrollRuleFollowsBase = routeScrollRuleIndex >= 0 && accessScrollRuleIndex > routeScrollRuleIndex;
+const profileAccessPaddingRule = siteChromeCss.match(/\.route-page\[data-route-page="\/profile"\]\s*>\s*\.feature-page-shell\.feature-page-shell--access\s*\{([^}]*)\}/s)?.[1] ?? '';
+const profileAccessPaddingRuleIndex = siteChromeCss.indexOf('.route-page[data-route-page="/profile"] > .feature-page-shell.feature-page-shell--access {');
+const profileAccessPaddingIsScopedAndBalanced = profileAccessPaddingRule.includes('padding-top: var(--site-frame-content-padding)') && profileAccessPaddingRuleIndex > siteChromeCss.indexOf('padding-top: 0px;');
 const routeFrameRule = siteChromeCss.match(/\.route-page\s*\{([^}]*)\}/s)?.[1] ?? '';
 const routeFrameStrokeRule = siteChromeCss.match(/\.route-page::before\s*\{([^}]*)\}/s)?.[1] ?? '';
 if (/body:not\(\.in-menu\)\s+\.route-page/.test(siteChromeCss)) {
@@ -496,7 +499,8 @@ const sharedContentSurfaceIsUnified =
   !routeScrollRule.includes('padding-inline-start:') &&
   !/^\s*padding-inline-end\s*:/m.test(routeScrollRule) &&
   accessScrollRuleFollowsBase &&
-  /\.route-page > \.feature-page-shell\.feature-page-shell--access\s*\{[^}]*overflow:\s*hidden/s.test(siteChromeCss) &&
+  profileAccessPaddingIsScopedAndBalanced &&
+  /\.route-page\s*>\s*\.feature-page-shell\.feature-page-shell--access\s*\{[^}]*overflow:\s*hidden/s.test(siteChromeCss) &&
   /\.route-page\s*>\s*\.feature-page-shell\s*>\s*\.route-view/.test(siteChromeCss) &&
   /\.route-page\s*>\s*\.feature-page-shell\s*>\s*\.route-view\s*\{[^}]*display:\s*grid/s.test(siteChromeCss) &&
   !/\.route-page\s*>\s*\.feature-page-shell\s*>\s*#mazeApp\s*\{/.test(siteChromeCss) &&
