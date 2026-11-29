@@ -1,7 +1,7 @@
 /* One sticky command strip. Its negative margins intentionally bypass the
    route's 24px content inset and the extra scrollbar compensation inset. */
 .site-mega-menu {
-    --site-mega-menu-edge-gap: 1px;
+    --site-mega-menu-edge-gap: 3px;
     --site-mega-menu-height: 33px;
     position: sticky;
     top: var(--site-mega-menu-edge-gap);
@@ -9,7 +9,7 @@
     display: grid;
     grid-template-columns: repeat(var(--site-mega-menu-count, 1), minmax(0, 1fr));
     align-items: stretch;
-    gap: 2px;
+    gap: 1px;
     width: auto;
     min-width: 0;
     min-height: var(--site-mega-menu-height);
