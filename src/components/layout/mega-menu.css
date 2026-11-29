@@ -47,7 +47,8 @@
     clip-path: none;
     -webkit-clip-path: none;
     color-scheme: inherit;
-    font: 700 clamp(9px, 1.3vw, 12px);
+    font-size: clamp(7px, 1.3vw, 11px);
+    font-weight: 700;
     text-align: center;
     text-overflow: ellipsis;
     white-space: nowrap;
@@ -140,7 +141,6 @@
     padding: 0 3px;
     background: var(--tile-bg);
     color: var(--ar-line);
-    font-size: clamp(9px, 1.3vw, 12px);;
     line-height: 1;
     font-variant-numeric: tabular-nums;
 }
