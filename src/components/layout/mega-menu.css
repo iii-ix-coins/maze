@@ -97,7 +97,7 @@
 
 @media (max-width: 400px) {
     .site-mega-menu__item {
-        font-size: 10px;
+        font-size: 11px;
         --site-mega-menu-height: 24px;
         min-height: var(--site-mega-menu-height);
         max-height: var(--site-mega-menu-height);
