@@ -35,7 +35,7 @@
     min-height: var(--site-mega-menu-height);
     max-height: var(--site-mega-menu-height);
     margin: 0;
-    padding: 0 clamp(2px, 1vw, 4px);
+    padding: 0 3px;
     overflow: hidden;
     border: 0;
     border-radius: 0;
@@ -47,7 +47,7 @@
     clip-path: none;
     -webkit-clip-path: none;
     color-scheme: inherit;
-    font-size: 20px;
+    font-size: 17px;
     text-align: center;
     text-overflow: ellipsis;
     white-space: nowrap;
@@ -58,13 +58,13 @@
 
 @media (max-width: 960px) {
     .site-mega-menu__item {
-        font-size: 18px;
+        font-size: 16px;
     }
 }
 
 @media (max-width: 680px) {
     .site-mega-menu__item {
-        font-size: 16px;
+        font-size: 15px;
     }
 }
 
@@ -76,7 +76,7 @@
 
 @media (max-width: 420px) {
     .site-mega-menu__item {
-        font-size: 12px;
+        font-size: 13px;
     }
 
 }
