@@ -109,6 +109,7 @@
 .site-mega-menu__item[aria-selected="true"] {
     background: var(--ar-line);
     color: var(--tile-bg);
+    border-bottom: 2px solid red;
     opacity: .81;
 }
 
