@@ -52,8 +52,8 @@
     text-overflow: ellipsis;
     white-space: nowrap;
     cursor: pointer;
-    opacity: .72;
-    transition: opacity 120ms ease;
+    opacity: 1;
+    transition: opacity 189ms ease;
 }
 
 /* First item: chamfer bottom-left corner only. */
@@ -110,18 +110,18 @@
     background: var(--ar-line);
     color: var(--tile-bg);
     box-shadow: inset 0 -2px 0 var(--tile-bg);
-    opacity: 1;
+    opacity: .81;
 }
 
 .site-mega-menu__item:focus-visible {
     outline: 2px solid var(--ar-accent);
-    outline-offset: -3px;
-    opacity: 1;
+    outline-offset: +1px;
+    opacity: .81;
 }
 
 .site-mega-menu__item:disabled {
     cursor: not-allowed;
-    opacity: .38;
+    opacity: .27;
 }
 
 .site-mega-menu__label {
