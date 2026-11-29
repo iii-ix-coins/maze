@@ -56,35 +56,40 @@
     transition: opacity 189ms ease;
 }
 
-@media (min-width: 960px) {
+@media (max-width: 960px) {
     .site-mega-menu__item {
         font-size: 16px;
-        min-height: calc(var(--site-mega-menu-height)-1);
-        max-height: calc(var(--site-mega-menu-height)-1);
+        --site-mega-menu-height: 28px;
+        min-height: var(--site-mega-menu-height);
+        max-height: var(--site-mega-menu-height);
+
     }
 }
 
-@media (min-width: 680px) {
+@media (max-width: 680px) {
     .site-mega-menu__item {
         font-size: 15px;
-        min-height: calc(var(--site-mega-menu-height)-2);
-        max-height: calc(var(--site-mega-menu-height)-2);
+        --site-mega-menu-height: 27px;
+        min-height: var(--site-mega-menu-height);
+        max-height: var(--site-mega-menu-height);
     }
 }
 
-@media (min-width: 500px) {
+@media (max-width: 500px) {
     .site-mega-menu__item {
         font-size: 14px;
-        min-height: calc(var(--site-mega-menu-height)-3);
-        max-height: calc(var(--site-mega-menu-height)-3);
+        --site-mega-menu-height: 26px;
+        min-height: var(--site-mega-menu-height);
+        max-height: var(--site-mega-menu-height);
     }
 }
 
-@media (min-width: 420px) {
+@media (max-width: 420px) {
     .site-mega-menu__item {
         font-size: 13px;
-        min-height: calc(var(--site-mega-menu-height)-4);
-        max-height: calc(var(--site-mega-menu-height)-4);
+        --site-mega-menu-height: 25px;
+        min-height: var(--site-mega-menu-height);
+        max-height: var(--site-mega-menu-height);
     }
 
 }
