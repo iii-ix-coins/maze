@@ -35,7 +35,7 @@
     min-height: var(--site-mega-menu-height);
     max-height: var(--site-mega-menu-height);
     margin: 0;
-    padding: 0 clamp(2px, 1.8vw, 4px);
+    padding: 0 clamp(4px, 1.7vw, 6px);
     overflow: hidden;
     border: 0;
     border-radius: 0;
