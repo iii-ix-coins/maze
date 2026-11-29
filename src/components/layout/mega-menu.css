@@ -151,13 +151,6 @@
     margin-inline-end: calc(-1 * (var(--site-frame-content-padding, 24px) + 12px) + var(--site-mega-menu-edge-gap));
 }
 
-@media (max-width: 620px) {
-
-    .site-mega-menu__item {
-        font-size: clamp(9px, 2.4vw, 12px);
-    }
-}
-
 @media (prefers-reduced-motion: reduce) {
     .site-mega-menu__item {
         transition-duration: .01ms;
