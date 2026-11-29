@@ -1,15 +1,15 @@
 /* One sticky command strip. Its negative margins intentionally bypass the
    route's 24px content inset and the extra scrollbar compensation inset. */
 .site-mega-menu {
-    --site-mega-menu-edge-gap: 4px;
-    --site-mega-menu-height: 24px;
+    --site-mega-menu-edge-gap: 1px;
+    --site-mega-menu-height: 33px;
     position: sticky;
     top: var(--site-mega-menu-edge-gap);
     z-index: 40;
     display: grid;
     grid-template-columns: repeat(var(--site-mega-menu-count, 1), minmax(0, 1fr));
     align-items: stretch;
-    gap: clamp(3px, .55vw, 7px);
+    gap: 2px;
     width: auto;
     min-width: 0;
     min-height: var(--site-mega-menu-height);
@@ -47,7 +47,7 @@
     clip-path: none;
     -webkit-clip-path: none;
     color-scheme: inherit;
-    font: 700 clamp(12px, 1vw, 15px)/1 var(--font-display, Nunito, sans-serif);
+    font: 700 clamp(12px, 1vw, 15px);
     text-align: center;
     text-overflow: ellipsis;
     white-space: nowrap;
@@ -142,7 +142,7 @@
     padding: 0 3px;
     background: var(--tile-bg);
     color: var(--ar-line);
-    font-size: 8px;
+    font-size: 12px;
     line-height: 1;
     font-variant-numeric: tabular-nums;
 }
