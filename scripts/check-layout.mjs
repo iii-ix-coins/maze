@@ -229,9 +229,15 @@ const routeScrollRule = siteChromeCss.match(/\.route-page\s*>\s*\.feature-page-s
 const routeScrollRuleIndex = siteChromeCss.indexOf('.route-page>.feature-page-shell {');
 const accessScrollRuleIndex = siteChromeCss.search(/\.route-page\s*>\s*\.feature-page-shell\.feature-page-shell--access\s*\{/);
 const accessScrollRuleFollowsBase = routeScrollRuleIndex >= 0 && accessScrollRuleIndex > routeScrollRuleIndex;
-const profileAccessPaddingRule = siteChromeCss.match(/\.route-page\[data-route-page="\/profile"\]\s*>\s*\.feature-page-shell\.feature-page-shell--access\s*\{([^}]*)\}/s)?.[1] ?? '';
-const profileAccessPaddingRuleIndex = siteChromeCss.indexOf('.route-page[data-route-page="/profile"] > .feature-page-shell.feature-page-shell--access {');
-const profileAccessPaddingIsScopedAndBalanced = profileAccessPaddingRule.includes('padding-top: var(--site-frame-content-padding)') && profileAccessPaddingRuleIndex > siteChromeCss.indexOf('padding-top: 0px;');
+
+const accessPaddingRule = siteChromeCss.match(/\.route-page\s*>\s*\.feature-page-shell\.feature-page-shell--access\s*\{([^}]*)\}/s)?.[1] ?? '';
+
+const accessPaddingRuleIndex = siteChromeCss.search(/\.route-page\s*>\s*\.feature-page-shell\.feature-page-shell--access\s*\{/);
+
+const accessPaddingIsSharedAndBalanced =
+  accessPaddingRule.includes('padding-top: var(--site-frame-content-padding)') &&
+  accessPaddingRuleIndex > siteChromeCss.indexOf('padding-top: 0px;');
+
 const routeFrameRule = siteChromeCss.match(/\.route-page\s*\{([^}]*)\}/s)?.[1] ?? '';
 const routeFrameStrokeRule = siteChromeCss.match(/\.route-page::before\s*\{([^}]*)\}/s)?.[1] ?? '';
 if (/body:not\(\.in-menu\)\s+\.route-page/.test(siteChromeCss)) {
@@ -499,7 +505,7 @@ const sharedContentSurfaceIsUnified =
   !routeScrollRule.includes('padding-inline-start:') &&
   !/^\s*padding-inline-end\s*:/m.test(routeScrollRule) &&
   accessScrollRuleFollowsBase &&
-  profileAccessPaddingIsScopedAndBalanced &&
+  accessPaddingIsSharedAndBalanced &&
   /\.route-page\s*>\s*\.feature-page-shell\.feature-page-shell--access\s*\{[^}]*overflow:\s*hidden/s.test(siteChromeCss) &&
   /\.route-page\s*>\s*\.feature-page-shell\s*>\s*\.route-view/.test(siteChromeCss) &&
   /\.route-page\s*>\s*\.feature-page-shell\s*>\s*\.route-view\s*\{[^}]*display:\s*grid/s.test(siteChromeCss) &&
@@ -1376,7 +1382,7 @@ if (
   !notificationsPage.includes('notifications-page__empty') ||
   navigationComponent.includes('<NotificationCenter') ||
   fs.existsSync(path.join(root, 'src/components/layout/PageMenuFrame.tsx')) ||
-  fs.existsSync(path.join(root, 'src/components/layout/page-menu-frame.css') ) ||
+  fs.existsSync(path.join(root, 'src/components/layout/page-menu-frame.css')) ||
   /\.cg-tabs(?:[\s:#.\[]|$)|\.cg-tab(?:[\s:#.\[]|$)|cg-tabs-glider/.test(megaMenuCss)
 ) {
   console.error('[layout] all authenticated routes and Maze Create/Rooms/Live must use the shared button-only MegaMenu; Explore must retain its real room search.');

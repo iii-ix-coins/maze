@@ -460,11 +460,6 @@ html:not([data-maze-engine-ready="true"]) body:not([data-maze-bootstrap-error]) 
 .route-page>.feature-page-shell.feature-page-shell--access {
     overflow: hidden;
     scrollbar-gutter: auto;
-}
-
-/* Give the logged-out Profile access surface the same top inset as its bottom.
-   The route and access modifiers keep authenticated Profile and other pages untouched. */
-.route-page[data-route-page="/profile"] > .feature-page-shell.feature-page-shell--access {
     padding-top: var(--site-frame-content-padding);
 }
 
