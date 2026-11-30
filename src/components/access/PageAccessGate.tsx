@@ -161,14 +161,10 @@ export function PageAccessGate({ page, status, error, onRetry }: PageAccessGateP
         </div>
 
         <aside className="site-access-action" aria-labelledby="site-access-connect-title">
-          <div className="site-access-action-meta">
-            <span className="site-access-status-dot" aria-hidden="true" />
-            <span>MEMBER ACCESS</span>
-          </div>
 
           <div className="site-access-action-copy">
             <h2 className="site-access-connect-title" id="site-access-connect-title">
-              Connect to continue.
+              Connect wallet
             </h2>
             <p>One wallet unlocks your MAZE account.</p>
           </div>

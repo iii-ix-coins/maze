@@ -197,10 +197,10 @@
     margin: 0;
     color: var(--ar-text);
     font-family: var(--font-display, Nunito, sans-serif);
-    font-size: clamp(24px, 2.5vw, 32px);
-    font-weight: 900;
+    font-size: clamp(18px, 2.5vw, 27px);
+    font-weight: 600;
     line-height: 1.08;
-    letter-spacing: -.025em;
+    letter-spacing: -.033em;
     overflow-wrap: anywhere;
   }
 
@@ -359,7 +359,7 @@
     }
 
     .site-access-connect-title {
-      font-size: clamp(25px, 7vw, 30px);
+      font-size: clamp(21px, 7vw, 24px);
     }
   }
 
