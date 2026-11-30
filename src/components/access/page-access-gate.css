@@ -364,11 +364,6 @@
   }
 
   @media (max-width: 380px) {
-    .site-access-capabilities {
-      grid-template-columns: minmax(0, 1fr);
-      gap: 9px;
-    }
-
     .site-access-description {
       max-width: 32ch;
     }
