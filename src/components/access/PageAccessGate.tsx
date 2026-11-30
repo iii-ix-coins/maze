@@ -166,7 +166,7 @@ export function PageAccessGate({ page, status, error, onRetry }: PageAccessGateP
             <h2 className="site-access-connect-title" id="site-access-connect-title">
               Connect wallet
             </h2>
-            <p>One wallet unlocks your MAZE account.</p>
+            <p>One wallet unlocks your MAZE account</p>
           </div>
 
           {status === 'checking' ? (

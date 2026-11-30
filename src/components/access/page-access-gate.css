@@ -193,7 +193,7 @@
   }
 
   .site-access-connect-title {
-    max-width: 12ch;
+    max-width: 30ch;
     margin: 0;
     color: var(--ar-text);
     font-family: var(--font-display, Nunito, sans-serif);
@@ -205,10 +205,10 @@
   }
 
   .site-access-action-copy p {
-    max-width: 27ch;
-    margin: 10px 0 0;
+    max-width: 39ch;
+    margin: 6px 0 0;
     color: var(--ar-soft);
-    font-size: 12px;
+    font-size: clamp(14px, 2.5vw, 16px);
     font-weight: 600;
     line-height: 1.55;
   }
