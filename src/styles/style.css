@@ -1756,6 +1756,13 @@ html[data-theme="grass"] .nav {
             0 var(--site-frame-cut));
 }
 
+/* Large wallet actions are scoped to the logged-out Access Dashboard only. */
+.site-access-wallet .nav-wallet-button.is-primary {
+    min-height: 54px;
+    padding: 12px 18px;
+    font-size: clamp(14px, 1.1vw, 17px);
+}
+
 .nav-wallet-button.is-primary>span,
 .nav-wallet-button.is-primary .nav-wallet-address {
     color: inherit;

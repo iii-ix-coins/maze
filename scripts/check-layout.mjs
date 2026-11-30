@@ -447,6 +447,7 @@ if (!mazeHostPresentationIsIsolated) {
 const mazeMenuCssSources = [mazeFrameCss, createGameCss, lobbyCss, legacyMazeCss];
 const createGameControllerSource = fs.readFileSync(path.join(root, 'src/features/maze/ui/create-game/create-game.ts'), 'utf8');
 const mazeMenuPresentationSource = fs.readFileSync(path.join(root, 'src/features/maze/ui/react/MazeMenu.tsx'), 'utf8');
+const sharedMegaMenuCss = fs.readFileSync(path.join(root, 'src/components/layout/mega-menu.css'), 'utf8');
 if (
   !createGameControllerSource.includes('onViewTransition') ||
   /(document|window|HTMLElement|Element|querySelector|addEventListener)/.test(createGameControllerSource) ||
@@ -461,7 +462,7 @@ if (
   legacyMazeCss.includes('.cg-tab') ||
   lobbyCss.includes('.cg-tabs') ||
   lobbyCss.includes('.cg-tab') ||
-  !fs.readFileSync(path.join(root, 'src/components/layout/mega-menu.css'), 'utf8').includes('transition: opacity 120ms ease')
+  !/\btransition:\s*opacity\s+\d+ms\s+ease\b/.test(sharedMegaMenuCss)
 ) {
   console.error('[layout] Create/Rooms/Live tab motion must be scoped to the active panel and preserve the mounted Maze UI.');
   process.exit(1);
@@ -595,6 +596,24 @@ const accessGateIdentitySource = fs.readFileSync(path.join(root, 'src/platform/i
 const pageLoadingSource = fs.readFileSync(path.join(root, 'src/components/layout/PageLoadingProvider.tsx'), 'utf8');
 const mazeFrameTransitionSource = fs.readFileSync(path.join(root, 'src/features/maze/MazeFrame.tsx'), 'utf8');
 const siteChromeHostsSource = fs.readFileSync(path.join(root, 'src/components/layout/SiteChromeHosts.tsx'), 'utf8');
+const accessThemeTokens = fs.readFileSync(path.join(root, 'src/styles/theme-tokens.css'), 'utf8');
+const accessWalletSiteStyles = fs.readFileSync(path.join(root, 'src/styles/style.css'), 'utf8');
+const accessDashboardHasReferenceLayout =
+  /:root:has\(\.feature-page-shell--access\)\s*\{[^}]*--site-frame-max-width:\s*1320px/s.test(siteChromeCss) &&
+  accessGateCss.includes('.site-access-feature-grid') &&
+  accessGateCss.includes('.site-access-feature-card:nth-child(1)') &&
+  accessGateCss.includes('.site-access-feature-card:nth-child(2)') &&
+  accessGateCss.includes('.site-access-feature-card:nth-child(3)') &&
+  accessGateCss.includes('.site-access-feature-card:nth-child(4)') &&
+  accessGateCss.includes('aspect-ratio: 1 / 1') &&
+  accessGateCss.includes('clip-path: polygon(') &&
+  siteChromeCss.includes('.route-view--access {') &&
+  siteChromeCss.includes('height: 100%;') &&
+  accessGateCss.includes('var(--site-access-wallet-surface') &&
+  accessThemeTokens.includes('--site-access-wallet-surface: #003b1b') &&
+  accessThemeTokens.includes('--site-access-grid-shadow: #003817') &&
+  accessWalletSiteStyles.includes('.site-access-wallet .nav-wallet-button.is-primary') &&
+  /@media \(max-width: 760px\)[\s\S]*?overflow-y:\s*auto/.test(siteChromeCss);
 const authGateIsFailClosed =
   routerSource.includes('!isAuthenticated ? (') &&
   routerSource.includes('<Page key={pathname} />') &&
@@ -603,7 +622,13 @@ const authGateIsFailClosed =
   routerSource.includes('isMazePage ? getRequestedMazeAccessPage() : ACCESS_PAGE_BY_ROUTE[route.id]') &&
   accessGateSource.includes("status === 'authenticating'") &&
   accessGateSource.includes('site-access-panel') &&
-  accessGateSource.includes('PLATFORM_PILLARS') &&
+  accessGateSource.includes('type AccessFeature') &&
+  accessGateSource.includes('copy.features.map') &&
+  accessGateSource.includes('site-access-feature-grid') &&
+  !accessGateSource.includes('PLATFORM_PILLARS') &&
+  !accessGateSource.includes('site-access-security-note') &&
+  accessDashboardHasReferenceLayout &&
+  ['home', 'explore', 'maze-hub', 'profile', 'notifications', 'create', 'rooms', 'live', 'waiting-room'].every((page) => accessGateSource.includes(`${page}: {`) || accessGateSource.includes(`'${page}': {`)) &&
   accessGateSource.includes('<WalletConnectButton variant="primary" />') &&
   !/access-preview-|PreviewHeader|PreviewRoom|PreviewMaze/.test(accessGateSource + accessGateCss) &&
   !/fetch\s*\(|API_PATHS|axios\./.test(accessGateSource) &&

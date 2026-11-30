@@ -1036,7 +1036,8 @@ export function WalletConnectButton({ compactAuthenticated = false, variant = 'n
                 && snapshot.address === option.address
                 && (!activeConnectorId || activeConnectorId === option.connectorId);
               const isSwitchingThisWallet = walletSwitchPendingKey === option.key;
-              const label = `${option.walletName} · ${formatWalletAddress(option.address)}`;
+              const addressLabel = formatWalletAddress(option.address);
+              const walletLabel = `${option.walletName} · ${addressLabel}`;
 
               return (
                 <button
@@ -1051,7 +1052,7 @@ export function WalletConnectButton({ compactAuthenticated = false, variant = 'n
                   aria-busy={isBusy || isSwitchingThisWallet}
                   disabled={isBusy || addingWallet || walletSwitchPendingKey !== null}
                   aria-label={`Sign in with ${option.walletName}, ${option.address}`}
-                  title={isActiveWallet ? `${label} · currently active` : label}
+                  title={isActiveWallet ? `${walletLabel} · currently active` : walletLabel}
                   onPointerEnter={loadRuntime}
                   onFocus={loadRuntime}
                   onTouchStart={loadRuntime}
@@ -1059,7 +1060,7 @@ export function WalletConnectButton({ compactAuthenticated = false, variant = 'n
                 >
                   <span className="nav-wallet-indicator" aria-hidden="true" />
                   <span className="nav-wallet-address">
-                    {isSwitchingThisWallet ? 'Switching wallet…' : loginPending && isActiveWallet ? 'Signing in…' : label}
+                    {isSwitchingThisWallet ? 'Switching wallet…' : loginPending && isActiveWallet ? 'Signing in…' : addressLabel}
                   </span>
                   {isActiveWallet ? <span className="site-access-wallet-current">Current</span> : null}
                 </button>

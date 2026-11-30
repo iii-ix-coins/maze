@@ -38,6 +38,12 @@
     --site-frame-content-height: calc(100vh - var(--site-frame-top-space) - var(--site-frame-bottom-space));
 }
 
+/* Give the shared logged-out Access Dashboard the wide reference frame.
+   Authenticated routes keep the original 900px frame without any override. */
+:root:has(.feature-page-shell--access) {
+    --site-frame-max-width: 1320px;
+}
+
 /* The topbar is a real frame; the brand link only occupies its own content. */
 #root>#site-topbar {
     position: fixed;
@@ -463,6 +469,15 @@ html:not([data-maze-engine-ready="true"]) body:not([data-maze-bootstrap-error]) 
     padding-top: var(--site-frame-content-padding);
 }
 
+/* On narrow screens the two square Access panels stack and need the shared
+   content surface to scroll vertically; desktop Access remains non-scrolling. */
+@media (max-width: 760px) {
+    .route-page>.feature-page-shell.feature-page-shell--access {
+        overflow-x: hidden;
+        overflow-y: auto;
+    }
+}
+
 /* Every page root uses the same route-view contract. Page-specific classes
    may compose content, but cannot introduce another width, frame or scroller. */
 .route-page>.feature-page-shell>.route-view {
@@ -479,6 +494,19 @@ html:not([data-maze-engine-ready="true"]) body:not([data-maze-bootstrap-error]) 
     margin: 0;
     padding: 0;
     box-sizing: border-box;
+}
+
+/* Access fills the desktop route viewport so its two square panels align
+   from the top inset while the lower-left panel remains inside the frame. */
+.route-page>.feature-page-shell>.route-view--access {
+    height: 100%;
+    min-height: 100%;
+}
+
+@media (max-width: 760px) {
+    .route-page>.feature-page-shell>.route-view--access {
+        height: auto;
+    }
 }
 
 .route-page>.feature-page-shell>.route-view[hidden] {
