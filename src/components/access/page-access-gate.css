@@ -66,7 +66,7 @@
     align-items: center;
     gap: 8px 14px;
     min-width: 0;
-    margin-bottom: clamp(16px, 2.2vw, 24px);
+    margin-bottom: clamp(8px, 2.2vw, 12px);
     color: var(--ar-soft);
     font-size: 9px;
     font-weight: 800;
@@ -90,19 +90,19 @@
     margin: 0;
     color: var(--ar-text);
     font-family: var(--font-display, Nunito, sans-serif);
-    font-size: clamp(36px, 5.1vw, 58px);
-    font-weight: 900;
+    font-size: clamp(24px, 5.1vw, 39px);
+    font-weight: 800;
     line-height: .98;
-    letter-spacing: -.045em;
+    letter-spacing: -.033em;
     overflow-wrap: anywhere;
   }
 
   .site-access-description {
-    max-width: 38ch;
-    margin: 14px 0 0;
+    max-width: 42ch;
+    margin: 7px 0 0;
     color: var(--ar-soft);
-    font-size: clamp(12px, 1.05vw, 14px);
-    font-weight: 600;
+    font-size: clamp(15px, 1.05vw, 18px);
+    font-weight: 700;
     line-height: 1.65;
     text-wrap: pretty;
   }
@@ -110,9 +110,9 @@
   .site-access-capabilities {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 12px 18px;
+    gap: 6px 9px;
     width: 100%;
-    margin: clamp(24px, 3vw, 34px) 0 0;
+    margin: clamp(12px, 3vw, 17px) 0 0;
     padding: 0;
     list-style: none;
   }
@@ -121,10 +121,9 @@
     display: flex;
     min-width: 0;
     align-items: baseline;
-    gap: 8px;
     color: var(--ar-text);
-    font-size: clamp(10px, .92vw, 12px);
-    font-weight: 800;
+    font-size: clamp(12px, .92vw, 16px);
+    font-weight: 600;
     line-height: 1.35;
     overflow-wrap: anywhere;
   }

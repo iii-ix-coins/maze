@@ -147,10 +147,6 @@ export function PageAccessGate({ page, status, error, onRetry }: PageAccessGateP
     >
       <div className="site-access-panel">
         <div className="site-access-overview">
-          <div className="site-access-heading-meta">
-            <span className="site-access-kicker">MAZE / GUEST MODE</span>
-            <span className="site-access-eyebrow">{copy.eyebrow}</span>
-          </div>
 
           <h1 className="site-access-page-title">{copy.title}</h1>
           <p className="site-access-description">{copy.description}</p>
@@ -158,9 +154,6 @@ export function PageAccessGate({ page, status, error, onRetry }: PageAccessGateP
           <ul className="site-access-capabilities" aria-label={`${copy.title} features`}>
             {copy.features.map((feature) => (
               <li className="site-access-capability" key={feature.number}>
-                <span className="site-access-capability-number" aria-hidden="true">
-                  {feature.number}
-                </span>
                 <span>{feature.title}</span>
               </li>
             ))}
