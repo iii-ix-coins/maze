@@ -4,7 +4,9 @@
     position: relative;
     display: grid;
     width: 100%;
-    height: 100%;
+    /* Keep the minimum viewport fill, but let in-flow Access content define
+       the final height when responsive panel geometry needs more room. */
+    height: auto;
     min-height: 100%;
     align-content: start;
     justify-items: center;
@@ -33,9 +35,15 @@
     clip-path: polygon(100% 0, 0 0, 100% 100%);
   }
 
+  /* The lower marker is a real grid-flow item after the panel. Its baseline
+     follows the visual bottom of the square grid instead of the viewport. */
   .site-access-gate::after {
-    bottom: 0;
-    left: 0;
+    position: relative;
+    inset: auto;
+    justify-self: start;
+    align-self: start;
+    z-index: 2;
+    margin-block-start: calc(0px - var(--access-panel-cut) + var(--site-access-grid-shadow-bleed, 6px));
     clip-path: polygon(0 0, 0 100%, 100% 100%);
   }
 
@@ -45,10 +53,12 @@
   }
 
   .site-access-panel {
+    --site-access-panel-gap: clamp(16px, 1.8vw, 24px);
+    --site-access-grid-shadow-bleed: 6px;
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
     align-items: start;
-    gap: clamp(16px, 1.8vw, 24px);
+    gap: var(--site-access-panel-gap);
     width: min(100%, 1204px);
     margin: 0 auto;
     padding: 0;
@@ -58,12 +68,14 @@
     box-sizing: border-box;
   }
 
-  /* The left square sits lower than the wallet square, matching the reference. */
+  /* The left square sits lower in normal layout flow. Percentage margins are
+     based on the panel width; the small correction accounts for its column gap.
+     Unlike transform, this offset contributes to the panel's measured height. */
   .site-access-overview {
     width: 100%;
     min-width: 0;
     aspect-ratio: 1 / 1;
-    transform: translateY(min(31%, 17vh));
+    margin-block-start: min(calc(15.5% - 3px), 17vh);
   }
 
   .site-access-feature-grid {
@@ -76,7 +88,7 @@
     height: 100%;
     aspect-ratio: 1 / 1;
     background: var(--site-access-grid-shadow, var(--ar-bg));
-    box-shadow: 6px 6px 0 var(--site-access-grid-shadow, var(--ar-bg));
+    box-shadow: var(--site-access-grid-shadow-bleed, 6px) var(--site-access-grid-shadow-bleed, 6px) 0 var(--site-access-grid-shadow, var(--ar-bg));
   }
 
   .site-access-feature-card {
@@ -354,7 +366,7 @@
     }
 
     .site-access-overview {
-      transform: none;
+      margin-block-start: 0;
     }
 
     .site-access-feature-card {
@@ -389,7 +401,7 @@
     }
 
     .site-access-overview {
-      transform: translateY(min(22%, 12vh));
+      margin-block-start: min(calc(11% - 2px), 12vh);
     }
   }
 

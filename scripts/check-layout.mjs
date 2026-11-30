@@ -598,7 +598,14 @@ const mazeFrameTransitionSource = fs.readFileSync(path.join(root, 'src/features/
 const siteChromeHostsSource = fs.readFileSync(path.join(root, 'src/components/layout/SiteChromeHosts.tsx'), 'utf8');
 const accessThemeTokens = fs.readFileSync(path.join(root, 'src/styles/theme-tokens.css'), 'utf8');
 const accessWalletSiteStyles = fs.readFileSync(path.join(root, 'src/styles/style.css'), 'utf8');
+const accessFrameTracksPanelFlow =
+  /\.site-access-gate\s*\{[^}]*height:\s*auto;[^}]*min-height:\s*100%;/s.test(accessGateCss) &&
+  /\.site-access-gate::after\s*\{[^}]*position:\s*relative;[^}]*justify-self:\s*start;[^}]*margin-block-start:/s.test(accessGateCss) &&
+  /\.site-access-overview\s*\{[^}]*margin-block-start:\s*min\(/s.test(accessGateCss) &&
+  !accessGateCss.includes('transform: translateY') &&
+  /@media \(max-width: 760px\)[\s\S]*?\.site-access-overview\s*\{[^}]*margin-block-start:\s*0/s.test(accessGateCss);
 const accessDashboardHasReferenceLayout =
+  accessFrameTracksPanelFlow &&
   /--site-frame-max-width:\s*900px/.test(siteChromeCss) &&
   !/:root:has\(\.feature-page-shell--access\)\s*\{[^}]*--site-frame-max-width:/s.test(siteChromeCss) &&
   accessGateCss.includes('.site-access-feature-grid') &&
