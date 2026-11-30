@@ -371,7 +371,6 @@
 
   @media (max-height: 650px) and (min-width: 761px) {
     .site-access-gate {
-      align-content: start;
       padding-block: 12px;
     }
 
