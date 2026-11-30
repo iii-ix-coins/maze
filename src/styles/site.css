@@ -455,16 +455,15 @@ html:not([data-maze-engine-ready="true"]) body:not([data-maze-bootstrap-error]) 
     height: 0;
 }
 
-/* Access surfaces do not scroll and do not mount the custom RouteScrollbar.
-   Keep this modifier after the base rule so its overflow contract wins. */
+/* Guest access surfaces do not mount the custom RouteScrollbar.
+   Desktop stays fixed; narrow screens may scroll the compact stacked layout. */
 .route-page>.feature-page-shell.feature-page-shell--access {
     overflow: hidden;
     scrollbar-gutter: auto;
     padding-top: var(--site-frame-content-padding);
 }
 
-/* On narrow screens the two square Access panels stack and need the shared
-   content surface to scroll vertically; desktop Access remains non-scrolling. */
+/* On narrow screens the guest content stacks and uses the shared vertical scroller. */
 @media (max-width: 760px) {
     .route-page>.feature-page-shell.feature-page-shell--access {
         overflow-x: hidden;
@@ -490,8 +489,8 @@ html:not([data-maze-engine-ready="true"]) body:not([data-maze-bootstrap-error]) 
     box-sizing: border-box;
 }
 
-/* Access fills the desktop route viewport so its two square panels align
-   from the top inset while the lower-left panel remains inside the frame. */
+/* Access fills the desktop route viewport and centers the shared guest panel
+   inside the same frame used by authenticated pages. */
 .route-page>.feature-page-shell>.route-view--access {
     height: 100%;
     min-height: 100%;

@@ -1,227 +1,156 @@
-/* One geometric identity/access surface shared by every logged-out route. */
+/* Shared guest access surface: page context on the left, one action on the right. */
 @layer pages {
   .site-access-gate {
     position: relative;
     display: grid;
     width: 100%;
-    /* Keep the minimum viewport fill, but let in-flow Access content define
-       the final height when responsive panel geometry needs more room. */
-    height: 100%;
-    min-height: 0;
+    height: auto;
+    min-height: 100%;
     align-content: center;
     justify-items: center;
     margin: 0 auto;
-    padding: clamp(18px, 2.2vh, 24px) 0;
+    padding: clamp(18px, 3vh, 30px) 0;
     box-sizing: border-box;
   }
 
   .site-access-gate::before,
   .site-access-gate::after {
-    --access-panel-cut: 21px;
     content: "";
     position: absolute;
-    z-index: 0;
-    width: var(--access-panel-cut);
-    height: var(--access-panel-cut);
+    z-index: 2;
+    width: 18px;
+    height: 18px;
     box-sizing: border-box;
-    border: 3px solid red;
-    background: transparent;
+    border: 2px solid var(--ar-hot);
     pointer-events: none;
   }
 
   .site-access-gate::before {
     top: 0;
     right: 0;
-    clip-path: polygon(100% 0, 0 0, 100% 100%);
+    border-right: 0;
+    border-bottom: 0;
   }
 
-  /* The lower marker is a real grid-flow item after the panel. Its baseline
-     follows the visual bottom of the square grid instead of the viewport. */
   .site-access-gate::after {
-    position: relative;
-    inset: auto;
-    justify-self: start;
-    align-self: start;
-    z-index: 2;
-    margin-block-start: calc(0px - var(--access-panel-cut) + var(--site-access-grid-shadow-bleed, 6px));
-    clip-path: polygon(0 0, 0 100%, 100% 100%);
-  }
-
-  .site-access-gate > * {
-    position: relative;
-    z-index: 1;
+    bottom: 0;
+    left: 0;
+    border-top: 0;
+    border-right: 0;
   }
 
   .site-access-panel {
-    --site-access-panel-gap: clamp(16px, 1.8vw, 24px);
-    --site-access-grid-shadow-bleed: 6px;
     display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    align-items: start;
-    gap: var(--site-access-panel-gap);
-    width: min(100%, 1204px);
+    grid-template-columns: minmax(0, 1.12fr) minmax(250px, .78fr);
+    align-items: stretch;
+    gap: clamp(16px, 2.4vw, 28px);
+    width: min(100%, 790px);
+    min-width: 0;
     margin: 0 auto;
-    padding: 0;
-    border: 0;
-    background: transparent;
-    color: var(--ar-text);
     box-sizing: border-box;
   }
 
-  /* The left square sits lower in normal layout flow. Percentage margins are
-     based on the panel width; the small correction accounts for its column gap.
-     Unlike transform, this offset contributes to the panel's measured height. */
   .site-access-overview {
-    width: 100%;
-    min-width: 0;
-    aspect-ratio: 1 / 1;
-    margin-block-start: min(calc(15.5% - 3px), 17vh);
-  }
-
-  .site-access-feature-grid {
-    --access-tile-cut: clamp(18px, 2.4vw, 32px);
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    grid-template-rows: repeat(2, minmax(0, 1fr));
-    gap: 6px;
-    width: 100%;
-    height: 100%;
-    aspect-ratio: 1 / 1;
-    background: var(--site-access-grid-shadow, var(--ar-bg));
-    box-shadow: var(--site-access-grid-shadow-bleed, 6px) var(--site-access-grid-shadow-bleed, 6px) 0 var(--site-access-grid-shadow, var(--ar-bg));
-  }
-
-  .site-access-feature-card {
     display: flex;
     min-width: 0;
-    min-height: 0;
     flex-direction: column;
-    align-items: flex-start;
     justify-content: center;
-    gap: clamp(6px, .9vw, 11px);
-    overflow: hidden;
-    padding: clamp(14px, 2.2vw, 32px);
-    box-sizing: border-box;
-    background: var(--ar-accent-2);
-    color: var(--ar-on-accent);
+    align-items: flex-start;
+    padding: clamp(18px, 3.3vw, 34px) 0 clamp(18px, 3.3vw, 34px) clamp(0px, 1.2vw, 12px);
+    color: var(--ar-text);
   }
 
-  /* Upper-left and lower-right tiles: one outside cut and one center cut. */
-  .site-access-feature-card:nth-child(1),
-  .site-access-feature-card:nth-child(4) {
-    clip-path: polygon(
-      var(--access-tile-cut) 0,
-      100% 0,
-      100% calc(100% - var(--access-tile-cut)),
-      calc(100% - var(--access-tile-cut)) 100%,
-      0 100%,
-      0 var(--access-tile-cut)
-    );
-    -webkit-clip-path: polygon(
-      var(--access-tile-cut) 0,
-      100% 0,
-      100% calc(100% - var(--access-tile-cut)),
-      calc(100% - var(--access-tile-cut)) 100%,
-      0 100%,
-      0 var(--access-tile-cut)
-    );
-  }
-
-  /* Upper-right and lower-left tiles: mirrored center/outside cuts. */
-  .site-access-feature-card:nth-child(2),
-  .site-access-feature-card:nth-child(3) {
-    clip-path: polygon(
-      0 0,
-      calc(100% - var(--access-tile-cut)) 0,
-      100% var(--access-tile-cut),
-      100% 100%,
-      var(--access-tile-cut) 100%,
-      0 calc(100% - var(--access-tile-cut))
-    );
-    -webkit-clip-path: polygon(
-      0 0,
-      calc(100% - var(--access-tile-cut)) 0,
-      100% var(--access-tile-cut),
-      100% 100%,
-      var(--access-tile-cut) 100%,
-      0 calc(100% - var(--access-tile-cut))
-    );
-  }
-
-  .site-access-feature-meta {
+  .site-access-heading-meta {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
-    gap: 10px;
+    gap: 8px 14px;
     min-width: 0;
-  }
-
-  .site-access-feature-number {
-    flex: 0 0 auto;
-    color: currentColor;
-    font-size: clamp(9px, .75vw, 11px);
-    font-weight: 900;
-    letter-spacing: .16em;
-    font-variant-numeric: tabular-nums;
-    opacity: .7;
-  }
-
-  .site-access-feature-eyebrow {
-    min-width: 0;
-    color: currentColor;
-    font-size: clamp(8px, .72vw, 10px);
-    font-weight: 900;
-    letter-spacing: .09em;
-    line-height: 1.3;
+    margin-bottom: clamp(16px, 2.2vw, 24px);
+    color: var(--ar-soft);
+    font-size: 9px;
+    font-weight: 800;
+    line-height: 1.4;
+    letter-spacing: .12em;
     text-transform: uppercase;
+  }
+
+  .site-access-kicker {
+    color: var(--ar-accent);
+  }
+
+  .site-access-eyebrow {
+    min-width: 0;
+    overflow-wrap: anywhere;
     opacity: .78;
   }
 
-  .site-access-feature-card h1 {
+  .site-access-page-title {
     max-width: 100%;
     margin: 0;
-    color: inherit;
-    font-size: clamp(20px, 2.55vw, 36px);
-    font-weight: 900;
-    line-height: 1.02;
-    overflow-wrap: anywhere;
-  }
-
-  .site-access-feature-card h2 {
-    max-width: 100%;
-    margin: 0;
-    color: inherit;
+    color: var(--ar-text);
     font-family: var(--font-display, Nunito, sans-serif);
-    font-size: clamp(12px, 1.35vw, 19px);
+    font-size: clamp(36px, 5.1vw, 58px);
     font-weight: 900;
-    line-height: 1.22;
+    line-height: .98;
+    letter-spacing: -.045em;
     overflow-wrap: anywhere;
   }
 
-  .site-access-feature-card p {
-    max-width: 30ch;
-    margin: 0;
-    color: inherit;
-    font-size: clamp(9px, .88vw, 12px);
+  .site-access-description {
+    max-width: 38ch;
+    margin: 14px 0 0;
+    color: var(--ar-soft);
+    font-size: clamp(12px, 1.05vw, 14px);
     font-weight: 600;
-    line-height: 1.5;
-    opacity: .84;
+    line-height: 1.65;
+    text-wrap: pretty;
+  }
+
+  .site-access-capabilities {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px 18px;
+    width: 100%;
+    margin: clamp(24px, 3vw, 34px) 0 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .site-access-capability {
+    display: flex;
+    min-width: 0;
+    align-items: baseline;
+    gap: 8px;
+    color: var(--ar-text);
+    font-size: clamp(10px, .92vw, 12px);
+    font-weight: 800;
+    line-height: 1.35;
     overflow-wrap: anywhere;
+  }
+
+  .site-access-capability-number {
+    flex: 0 0 auto;
+    color: var(--ar-accent);
+    font-size: 9px;
+    font-weight: 900;
+    letter-spacing: .08em;
+    font-variant-numeric: tabular-nums;
+    opacity: .78;
   }
 
   .site-access-action {
-    --access-panel-cut: clamp(22px, 2.4vw, 32px);
-    display: grid;
-    align-content: center;
-    justify-items: center;
-    gap: clamp(18px, 2vw, 26px);
-    width: 100%;
+    --access-panel-cut: 20px;
+    display: flex;
     min-width: 0;
-    aspect-ratio: 1 / 1;
-    padding: clamp(22px, 3vw, 44px);
-    border: 0;
-    background: var(--site-access-wallet-surface, var(--surface-solid));
+    min-height: 292px;
+    flex-direction: column;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 22px;
+    padding: clamp(22px, 3vw, 34px);
+    background: var(--site-access-panel-surface, var(--surface-solid));
     color: var(--ar-text);
-    text-align: center;
     box-sizing: border-box;
     clip-path: polygon(
       var(--access-panel-cut) 0,
@@ -241,22 +170,56 @@
     );
   }
 
+  .site-access-action-meta {
+    display: inline-flex;
+    align-items: center;
+    gap: 9px;
+    color: var(--ar-soft);
+    font-size: 9px;
+    font-weight: 900;
+    letter-spacing: .14em;
+  }
+
+  .site-access-status-dot {
+    width: 7px;
+    height: 7px;
+    flex: 0 0 7px;
+    border-radius: 50%;
+    background: var(--ar-accent);
+    box-shadow: 0 0 0 3px rgba(var(--ar-rgb), .14);
+  }
+
+  .site-access-action-copy {
+    width: 100%;
+  }
+
   .site-access-connect-title {
-    max-width: 100%;
+    max-width: 12ch;
     margin: 0;
     color: var(--ar-text);
     font-family: var(--font-display, Nunito, sans-serif);
-    font-size: clamp(27px, 3.2vw, 42px);
-    font-weight: 600;
-    line-height: 1.1;
+    font-size: clamp(24px, 2.5vw, 32px);
+    font-weight: 900;
+    line-height: 1.08;
+    letter-spacing: -.025em;
     overflow-wrap: anywhere;
+  }
+
+  .site-access-action-copy p {
+    max-width: 27ch;
+    margin: 10px 0 0;
+    color: var(--ar-soft);
+    font-size: 12px;
+    font-weight: 600;
+    line-height: 1.55;
   }
 
   .site-access-wallet {
     display: flex;
-    justify-content: center;
-    width: min(100%, 360px);
+    justify-content: stretch;
+    width: 100%;
     min-width: 0;
+    margin-top: auto;
   }
 
   .site-access-wallet .nav-wallet-wrap {
@@ -292,7 +255,7 @@
     text-overflow: ellipsis;
   }
 
-  /* aria-current remains on the button; the extra visual badge is unnecessary here. */
+  /* The active wallet remains available to assistive technology through aria-current. */
   .site-access-wallet-current {
     display: none;
   }
@@ -307,12 +270,14 @@
     gap: 8px;
     color: var(--ar-accent);
     font-size: 11px;
-    font-weight: 700;
+    font-weight: 800;
+    line-height: 1.4;
   }
 
   .site-access-progress i {
-    width: 8px;
-    height: 8px;
+    width: 9px;
+    height: 9px;
+    flex: 0 0 9px;
     border: 1px solid currentColor;
     border-top-color: transparent;
     border-radius: 50%;
@@ -322,17 +287,18 @@
   .site-access-error,
   .site-access-inline-error {
     display: grid;
-    justify-items: center;
-    gap: 8px;
-    width: min(100%, 360px);
+    justify-items: start;
+    gap: 9px;
+    width: 100%;
     margin: 0;
     color: var(--ar-hot);
     font-size: 11px;
     line-height: 1.5;
+    overflow-wrap: anywhere;
   }
 
   .site-access-retry {
-    justify-self: center;
+    justify-self: start;
     min-height: 34px;
     padding: 6px 12px;
     border: 1px solid var(--ar-line);
@@ -346,6 +312,11 @@
     border-color: var(--ar-accent);
   }
 
+  .site-access-retry:focus-visible {
+    outline: 2px solid var(--ar-accent);
+    outline-offset: 3px;
+  }
+
   @keyframes site-access-spin {
     to {
       transform: rotate(360deg);
@@ -354,54 +325,76 @@
 
   @media (max-width: 760px) {
     .site-access-gate {
-      height: auto;
       min-height: 100%;
-      padding-block: 16px 24px;
+      align-content: start;
+      padding-block: clamp(18px, 4vh, 28px);
     }
 
     .site-access-panel {
       grid-template-columns: minmax(0, 1fr);
-      width: min(100%, 470px);
-      gap: 22px;
+      gap: 18px;
+      width: min(100%, 520px);
     }
 
     .site-access-overview {
-      margin-block-start: 0;
+      padding: 16px 4px 4px;
     }
 
-    .site-access-feature-card {
-      gap: clamp(5px, 1.2vw, 8px);
-      padding: clamp(10px, 2.7vw, 18px);
+    .site-access-heading-meta {
+      margin-bottom: 16px;
     }
 
-    .site-access-feature-card h1 {
-      font-size: clamp(18px, 5.2vw, 28px);
+    .site-access-page-title {
+      font-size: clamp(34px, 9vw, 52px);
     }
 
-    .site-access-feature-card h2 {
-      font-size: clamp(11px, 3.1vw, 16px);
-    }
-
-    .site-access-feature-card p {
-      font-size: clamp(9px, 2.4vw, 11px);
-      line-height: 1.4;
+    .site-access-capabilities {
+      gap: 11px 14px;
+      margin-top: 22px;
     }
 
     .site-access-action {
-      width: 100%;
+      min-height: 235px;
+      gap: 20px;
+      padding: clamp(20px, 5vw, 28px);
+    }
+
+    .site-access-connect-title {
+      font-size: clamp(25px, 7vw, 30px);
     }
   }
 
-  @media (max-height: 820px) and (min-width: 761px) {
-    .site-access-panel {
-      width: min(
-        100%,
-        calc((100vh - var(--site-frame-top-space) - var(--site-frame-bottom-space) - 100px) * 1.5 + 24px)
-      );
+  @media (max-width: 380px) {
+    .site-access-capabilities {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 9px;
+    }
+
+    .site-access-description {
+      max-width: 32ch;
+    }
+  }
+
+  @media (max-height: 650px) and (min-width: 761px) {
+    .site-access-gate {
+      align-content: start;
+      padding-block: 12px;
     }
 
     .site-access-overview {
-      margin-block-start: min(calc(11% - 2px), 12vh);
+      padding-block: 14px;
+    }
+
+    .site-access-heading-meta {
+      margin-bottom: 12px;
+    }
+
+    .site-access-capabilities {
+      margin-top: 18px;
+    }
+
+    .site-access-action {
+      min-height: 250px;
     }
   }
 

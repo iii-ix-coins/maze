@@ -598,30 +598,20 @@ const mazeFrameTransitionSource = fs.readFileSync(path.join(root, 'src/features/
 const siteChromeHostsSource = fs.readFileSync(path.join(root, 'src/components/layout/SiteChromeHosts.tsx'), 'utf8');
 const accessThemeTokens = fs.readFileSync(path.join(root, 'src/styles/theme-tokens.css'), 'utf8');
 const accessWalletSiteStyles = fs.readFileSync(path.join(root, 'src/styles/style.css'), 'utf8');
-const accessFrameTracksPanelFlow =
-  /\.site-access-gate\s*\{[^}]*height:\s*auto;[^}]*min-height:\s*100%;/s.test(accessGateCss) &&
-  /\.site-access-gate::after\s*\{[^}]*position:\s*relative;[^}]*justify-self:\s*start;[^}]*margin-block-start:/s.test(accessGateCss) &&
-  /\.site-access-overview\s*\{[^}]*margin-block-start:\s*min\(/s.test(accessGateCss) &&
-  !accessGateCss.includes('transform: translateY') &&
-  /@media \(max-width: 760px\)[\s\S]*?\.site-access-overview\s*\{[^}]*margin-block-start:\s*0/s.test(accessGateCss);
-const accessDashboardHasReferenceLayout =
-  accessFrameTracksPanelFlow &&
-  /--site-frame-max-width:\s*900px/.test(siteChromeCss) &&
-  !/:root:has\(\.feature-page-shell--access\)\s*\{[^}]*--site-frame-max-width:/s.test(siteChromeCss) &&
-  accessGateCss.includes('.site-access-feature-grid') &&
-  accessGateCss.includes('.site-access-feature-card:nth-child(1)') &&
-  accessGateCss.includes('.site-access-feature-card:nth-child(2)') &&
-  accessGateCss.includes('.site-access-feature-card:nth-child(3)') &&
-  accessGateCss.includes('.site-access-feature-card:nth-child(4)') &&
-  accessGateCss.includes('aspect-ratio: 1 / 1') &&
-  accessGateCss.includes('clip-path: polygon(') &&
-  siteChromeCss.includes('.route-view--access {') &&
-  siteChromeCss.includes('height: 100%;') &&
-  accessGateCss.includes('var(--site-access-wallet-surface') &&
-  accessThemeTokens.includes('--site-access-wallet-surface: #003b1b') &&
-  accessThemeTokens.includes('--site-access-grid-shadow: #003817') &&
-  accessWalletSiteStyles.includes('.site-access-wallet .nav-wallet-button.is-primary') &&
-  /@media \(max-width: 760px\)[\s\S]*?overflow-y:\s*auto/.test(siteChromeCss);
+const accessFrameUsesResponsiveMinimalLayout =
+  /\.site-access-gate\s*\{[^}]*min-height:\s*100%;[^}]*align-content:\s*center/s.test(accessGateCss) &&
+  accessGateCss.includes('.site-access-panel') &&
+  accessGateCss.includes('.site-access-capabilities') &&
+  /grid-template-columns:\s*minmax\(0,\s*1\.12fr\)\s*minmax\(250px,\s*\.78fr\)/.test(accessGateCss) &&
+  accessGateCss.includes('.site-access-capabilities') &&
+  accessGateCss.includes('.site-access-action') &&
+  /@media \(max-width: 760px\)[\s\S]*?grid-template-columns:\s*minmax\(0,\s*1fr\)/.test(accessGateCss) &&
+  !accessGateCss.includes('.site-access-feature-grid') &&
+  !accessGateCss.includes('.site-access-feature-card');
+const accessSurfaceHasMinimalTheme =
+  accessGateCss.includes('var(--site-access-panel-surface') &&
+  accessThemeTokens.includes('--site-access-panel-surface: #003b1b') &&
+  accessWalletSiteStyles.includes('.site-access-wallet .nav-wallet-button.is-primary');
 const authGateIsFailClosed =
   routerSource.includes('!isAuthenticated ? (') &&
   routerSource.includes('<Page key={pathname} />') &&
@@ -632,15 +622,17 @@ const authGateIsFailClosed =
   accessGateSource.includes('site-access-panel') &&
   accessGateSource.includes('type AccessFeature') &&
   accessGateSource.includes('copy.features.map') &&
-  accessGateSource.includes('site-access-feature-grid') &&
+  accessGateSource.includes('site-access-capabilities') &&
   !accessGateSource.includes('PLATFORM_PILLARS') &&
   !accessGateSource.includes('site-access-security-note') &&
-  accessDashboardHasReferenceLayout &&
+  accessFrameUsesResponsiveMinimalLayout &&
+  accessSurfaceHasMinimalTheme &&
   ['home', 'explore', 'maze-hub', 'profile', 'notifications', 'create', 'rooms', 'live', 'waiting-room'].every((page) => accessGateSource.includes(`${page}: {`) || accessGateSource.includes(`'${page}': {`)) &&
   accessGateSource.includes('<WalletConnectButton variant="primary" />') &&
   !/access-preview-|PreviewHeader|PreviewRoom|PreviewMaze/.test(accessGateSource + accessGateCss) &&
   !/fetch\s*\(|API_PATHS|axios\./.test(accessGateSource) &&
   accessGateCss.includes('.site-access-panel') &&
+  accessGateCss.includes('.site-access-capabilities') &&
   accessGateCss.includes('prefers-reduced-motion: reduce') &&
   accessGateIdentitySource.includes("if (!result.authenticated || !result.user)") &&
   accessGateIdentitySource.includes('navigateTo(returnTo)') &&

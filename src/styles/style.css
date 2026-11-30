@@ -1756,7 +1756,7 @@ html[data-theme="grass"] .nav {
             0 var(--site-frame-cut));
 }
 
-/* Large wallet actions are scoped to the logged-out Access Dashboard only. */
+/* Keep the primary wallet action prominent inside the shared guest access panel. */
 .site-access-wallet .nav-wallet-button.is-primary {
     min-height: 54px;
     padding: 12px 18px;

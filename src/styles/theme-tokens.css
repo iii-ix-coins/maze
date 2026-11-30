@@ -19,8 +19,7 @@
     --ar-line-rgb: 102, 102, 102;
     --ar-fill-rgb: 0, 0, 0;
     --ar-hot-rgb: 204, 204, 204;
-    --site-access-wallet-surface: #f2f2f2;
-    --site-access-grid-shadow: #d8d8d8;
+    --site-access-panel-surface: #f2f2f2;
   }
 
   html[data-theme="light"] {
@@ -70,8 +69,7 @@
     --svg-icon-secondary: #555555;
     --svg-icon-accent: #333333;
     --svg-icon-on-accent: #ffffff;
-    --site-access-wallet-surface: #f2f2f2;
-    --site-access-grid-shadow: #d8d8d8;
+    --site-access-panel-surface: #f2f2f2;
 
     /* Home and navigation keep their established Light surfaces. */
     --site-navigation-surface: var(--ar-fill-2);
@@ -124,8 +122,7 @@
     --svg-icon-secondary: #c4c4c4;
     --svg-icon-accent: #ffffff;
     --svg-icon-on-accent: #000000;
-    --site-access-wallet-surface: #090909;
-    --site-access-grid-shadow: #111111;
+    --site-access-panel-surface: #090909;
 
     /* Home and navigation keep their established Dark surfaces. */
     --site-navigation-surface: var(--ar-fill-2);
@@ -206,8 +203,7 @@
     --nav-active-text: var(--chartreuse);
     --nav-disabled: var(--bright-fern);
     --nav-panel: var(--dark-spruce);
-    --site-access-wallet-surface: #003b1b;
-    --site-access-grid-shadow: #003817;
+    --site-access-panel-surface: #003b1b;
     --nav-border: var(--radioactive-grass);
     --nav-hover-bg: var(--green-2);
     --nav-active-bg: var(--green-3);
