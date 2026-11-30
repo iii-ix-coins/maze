@@ -599,7 +599,8 @@ const siteChromeHostsSource = fs.readFileSync(path.join(root, 'src/components/la
 const accessThemeTokens = fs.readFileSync(path.join(root, 'src/styles/theme-tokens.css'), 'utf8');
 const accessWalletSiteStyles = fs.readFileSync(path.join(root, 'src/styles/style.css'), 'utf8');
 const accessDashboardHasReferenceLayout =
-  /:root:has\(\.feature-page-shell--access\)\s*\{[^}]*--site-frame-max-width:\s*1320px/s.test(siteChromeCss) &&
+  /--site-frame-max-width:\s*900px/.test(siteChromeCss) &&
+  !/:root:has\(\.feature-page-shell--access\)\s*\{[^}]*--site-frame-max-width:/s.test(siteChromeCss) &&
   accessGateCss.includes('.site-access-feature-grid') &&
   accessGateCss.includes('.site-access-feature-card:nth-child(1)') &&
   accessGateCss.includes('.site-access-feature-card:nth-child(2)') &&

@@ -38,12 +38,6 @@
     --site-frame-content-height: calc(100vh - var(--site-frame-top-space) - var(--site-frame-bottom-space));
 }
 
-/* Give the shared logged-out Access Dashboard the wide reference frame.
-   Authenticated routes keep the original 900px frame without any override. */
-:root:has(.feature-page-shell--access) {
-    --site-frame-max-width: 1320px;
-}
-
 /* The topbar is a real frame; the brand link only occupies its own content. */
 #root>#site-topbar {
     position: fixed;
