@@ -8,10 +8,10 @@
        the final height when responsive panel geometry needs more room. */
     height: auto;
     min-height: 100%;
-    align-content: start;
+    align-content: center;
     justify-items: center;
     margin: 0 auto;
-    padding: clamp(18px, 2.2vh, 24px) 0 20px;
+    padding: clamp(18px, 2.2vh, 24px) 0;
     box-sizing: border-box;
   }
 
