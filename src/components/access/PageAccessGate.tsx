@@ -34,11 +34,11 @@ export function PageAccessGate({ page, status, error, onRetry }: PageAccessGateP
       <div className="site-access-panel">
         <div className="site-access-overview">
           <h1 className="site-access-manifesto" aria-label={PLATFORM_WORDMARK}>
-            <span className="site-access-manifesto-line">Play. Mine.</span>
+            <span className="site-access-manifesto-line">Play.</span>
+            <span className="site-access-manifesto-line">Mine.</span>
             <span className="site-access-manifesto-line">Invest.</span>
-            <span className="site-access-manifesto-line">
-              Watch. <span className="site-access-manifesto-accent">Connect.</span>
-            </span>
+            <span className="site-access-manifesto-line">Watch.</span>
+            <span className="site-access-manifesto-accent">Connect.</span>
           </h1>
         </div>
 
