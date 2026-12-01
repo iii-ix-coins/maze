@@ -37,7 +37,7 @@ const PAGE_COPY: Record<AccessPage, PageCopy> = {
   home: {
     eyebrow: 'YOUR SOCIAL GAME SPACE',
     title: 'Home',
-    description: 'Find live games, open rooms and recent race results.',
+    description: 'Find live games, open rooms and recent race results',
     features: [
       { number: '01', title: 'Live games' },
       { number: '02', title: 'Open rooms' },
@@ -48,7 +48,7 @@ const PAGE_COPY: Record<AccessPage, PageCopy> = {
   explore: {
     eyebrow: 'DISCOVER THE COMMUNITY',
     title: 'Explore',
-    description: 'Discover rooms, active races and the players behind them.',
+    description: 'Discover rooms, active races and the players behind them',
     features: [
       { number: '01', title: 'Room discovery' },
       { number: '02', title: 'Live rooms' },
@@ -59,7 +59,7 @@ const PAGE_COPY: Record<AccessPage, PageCopy> = {
   'maze-hub': {
     eyebrow: 'PLAY · CREATE · CONNECT',
     title: 'Maze Hub',
-    description: 'Explore Maze Coin, treasury activity and market metrics.',
+    description: 'Explore Maze Coin, treasury activity and market metrics',
     features: [
       { number: '01', title: 'Maze Treasury' },
       { number: '02', title: 'Maze Coin' },
@@ -70,7 +70,7 @@ const PAGE_COPY: Record<AccessPage, PageCopy> = {
   profile: {
     eyebrow: 'YOUR PLATFORM IDENTITY',
     title: 'Profile',
-    description: 'Manage your profile, connections and maze history.',
+    description: 'Manage your profile, connections and maze history',
     features: [
       { number: '01', title: 'Edit profile' },
       { number: '02', title: 'Social connections' },
@@ -81,7 +81,7 @@ const PAGE_COPY: Record<AccessPage, PageCopy> = {
   notifications: {
     eyebrow: 'YOUR PLATFORM ACTIVITY',
     title: 'Notifications',
-    description: 'Stay current with treasury, room and race activity.',
+    description: 'Stay current with treasury, room and race activity',
     features: [
       { number: '01', title: 'Treasury' },
       { number: '02', title: 'Maze activity' },
@@ -92,7 +92,7 @@ const PAGE_COPY: Record<AccessPage, PageCopy> = {
   create: {
     eyebrow: 'CREATOR STUDIO',
     title: 'Create a game',
-    description: 'Build a maze, set race rules and launch your own game.',
+    description: 'Build a maze, set race rules and launch your own game',
     features: [
       { number: '01', title: 'Maze setup' },
       { number: '02', title: 'Racers' },
@@ -103,7 +103,7 @@ const PAGE_COPY: Record<AccessPage, PageCopy> = {
   rooms: {
     eyebrow: 'PLAY TOGETHER',
     title: 'Rooms',
-    description: 'Find an open session and review its settings before joining.',
+    description: 'Find an open session and review its settings before joining',
     features: [
       { number: '01', title: 'Open rooms' },
       { number: '02', title: 'Room details' },
@@ -114,7 +114,7 @@ const PAGE_COPY: Record<AccessPage, PageCopy> = {
   live: {
     eyebrow: 'LIVE COMMUNITY',
     title: 'Live races',
-    description: 'Follow active races and watch players compete in real time.',
+    description: 'Follow active races and watch players compete in real time',
     features: [
       { number: '01', title: 'Active races' },
       { number: '02', title: 'Race progress' },
@@ -125,7 +125,7 @@ const PAGE_COPY: Record<AccessPage, PageCopy> = {
   'waiting-room': {
     eyebrow: 'READY TO PLAY',
     title: 'Waiting room',
-    description: 'Review the room, players and start conditions before the race.',
+    description: 'Review the room, players and start conditions before the race',
     features: [
       { number: '01', title: 'Room status' },
       { number: '02', title: 'Players & seats' },
