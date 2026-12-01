@@ -596,21 +596,22 @@ const accessGateIdentitySource = fs.readFileSync(path.join(root, 'src/platform/i
 const pageLoadingSource = fs.readFileSync(path.join(root, 'src/components/layout/PageLoadingProvider.tsx'), 'utf8');
 const mazeFrameTransitionSource = fs.readFileSync(path.join(root, 'src/features/maze/MazeFrame.tsx'), 'utf8');
 const siteChromeHostsSource = fs.readFileSync(path.join(root, 'src/components/layout/SiteChromeHosts.tsx'), 'utf8');
-const accessThemeTokens = fs.readFileSync(path.join(root, 'src/styles/theme-tokens.css'), 'utf8');
 const accessWalletSiteStyles = fs.readFileSync(path.join(root, 'src/styles/style.css'), 'utf8');
-const accessFrameUsesResponsiveMinimalLayout =
+const accessFrameUsesResponsiveManifestoLayout =
   /\.site-access-gate\s*\{[^}]*min-height:\s*100%;[^}]*align-content:\s*center/s.test(accessGateCss) &&
   accessGateCss.includes('.site-access-panel') &&
-  accessGateCss.includes('.site-access-capabilities') &&
-  /grid-template-columns:\s*minmax\(0,\s*1\.12fr\)\s*minmax\(250px,\s*\.78fr\)/.test(accessGateCss) &&
-  accessGateCss.includes('.site-access-capabilities') &&
+  accessGateCss.includes('.site-access-manifesto') &&
+  /grid-template-columns:\s*minmax\(0,\s*1\.08fr\)\s*minmax\(250px,\s*\.92fr\)/.test(accessGateCss) &&
   accessGateCss.includes('.site-access-action') &&
-  /@media \(max-width: 760px\)[\s\S]*?grid-template-columns:\s*minmax\(0,\s*1fr\)/.test(accessGateCss) &&
+  /@media \(max-width: 860px\)[\s\S]*?grid-template-columns:\s*minmax\(0,\s*1fr\)/.test(accessGateCss) &&
+  !accessGateCss.includes('.site-access-capabilities') &&
+  !accessGateCss.includes('.site-access-page-title') &&
+  !accessGateCss.includes('.site-access-description') &&
   !accessGateCss.includes('.site-access-feature-grid') &&
   !accessGateCss.includes('.site-access-feature-card');
 const accessSurfaceHasMinimalTheme =
-  accessGateCss.includes('var(--site-access-panel-surface') &&
-  accessThemeTokens.includes('--site-access-panel-surface: #003b1b') &&
+  accessGateCss.includes('color: var(--ar-text)') &&
+  accessGateCss.includes('color: var(--ar-hot)') &&
   accessWalletSiteStyles.includes('.site-access-wallet .nav-wallet-button.is-primary');
 const authGateIsFailClosed =
   routerSource.includes('!isAuthenticated ? (') &&
@@ -620,19 +621,23 @@ const authGateIsFailClosed =
   routerSource.includes('isMazePage ? getRequestedMazeAccessPage() : ACCESS_PAGE_BY_ROUTE[route.id]') &&
   accessGateSource.includes("status === 'authenticating'") &&
   accessGateSource.includes('site-access-panel') &&
-  accessGateSource.includes('type AccessFeature') &&
-  accessGateSource.includes('copy.features.map') &&
-  accessGateSource.includes('site-access-capabilities') &&
-  !accessGateSource.includes('PLATFORM_PILLARS') &&
+  accessGateSource.includes("const PLATFORM_WORDMARK = 'Play. Mine. Invest. Watch. Connect.'") &&
+  accessGateSource.includes('site-access-manifesto') &&
+  !accessGateSource.includes('PAGE_COPY') &&
+  !accessGateSource.includes('type AccessFeature') &&
+  !accessGateSource.includes('site-access-capabilities') &&
+  !accessGateSource.includes('site-access-description') &&
+  !accessGateSource.includes('site-access-page-title') &&
   !accessGateSource.includes('site-access-security-note') &&
-  accessFrameUsesResponsiveMinimalLayout &&
+  accessFrameUsesResponsiveManifestoLayout &&
   accessSurfaceHasMinimalTheme &&
-  ['home', 'explore', 'maze-hub', 'profile', 'notifications', 'create', 'rooms', 'live', 'waiting-room'].every((page) => accessGateSource.includes(`${page}: {`) || accessGateSource.includes(`'${page}': {`)) &&
+  ['home', 'explore', 'maze-hub', 'profile', 'notifications', 'create', 'rooms', 'live', 'waiting-room'].every((page) => accessGateSource.includes(`'${page}'`)) &&
   accessGateSource.includes('<WalletConnectButton variant="primary" />') &&
   !/access-preview-|PreviewHeader|PreviewRoom|PreviewMaze/.test(accessGateSource + accessGateCss) &&
   !/fetch\s*\(|API_PATHS|axios\./.test(accessGateSource) &&
   accessGateCss.includes('.site-access-panel') &&
-  accessGateCss.includes('.site-access-capabilities') &&
+  accessGateCss.includes('.site-access-manifesto') &&
+  !accessGateCss.includes('.site-access-capabilities') &&
   accessGateCss.includes('prefers-reduced-motion: reduce') &&
   accessGateIdentitySource.includes("if (!result.authenticated || !result.user)") &&
   accessGateIdentitySource.includes('navigateTo(returnTo)') &&

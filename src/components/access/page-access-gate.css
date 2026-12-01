@@ -1,4 +1,4 @@
-/* Shared guest access surface: page context on the left, one action on the right. */
+/* One editorial platform message and one wallet action across every guest route. */
 @layer pages {
   .site-access-gate {
     position: relative;
@@ -9,7 +9,7 @@
     align-content: center;
     justify-items: center;
     margin: 0 auto;
-    padding: clamp(18px, 3vh, 30px) 24px;
+    padding: clamp(18px, 3vh, 30px) clamp(18px, 3vw, 28px);
     box-sizing: border-box;
   }
 
@@ -41,10 +41,10 @@
 
   .site-access-panel {
     display: grid;
-    grid-template-columns: minmax(0, 1.12fr) minmax(250px, .78fr);
+    grid-template-columns: minmax(0, 1.08fr) minmax(250px, .92fr);
     align-items: stretch;
-    gap: clamp(16px, 2.4vw, 28px);
-    width: min(100%, 790px);
+    gap: 0;
+    width: min(100%, 840px);
     min-width: 0;
     margin: 0 auto;
     box-sizing: border-box;
@@ -53,172 +53,60 @@
   .site-access-overview {
     display: flex;
     min-width: 0;
-    flex-direction: column;
-    justify-content: center;
-    align-items: flex-start;
-    padding: clamp(18px, 3.3vw, 34px) 0 clamp(18px, 3.3vw, 34px) clamp(0px, 1.2vw, 12px);
-    color: var(--ar-text);
-  }
-
-  .site-access-heading-meta {
-    display: flex;
-    flex-wrap: wrap;
     align-items: center;
-    gap: 8px 14px;
+    justify-content: flex-start;
+    padding: clamp(18px, 3vw, 32px);
+    border-inline-end: 1px solid rgba(var(--ar-line-rgb), .42);
+    color: var(--ar-text);
+    box-sizing: border-box;
+  }
+
+  .site-access-manifesto {
+    display: flex;
     min-width: 0;
-    margin-bottom: clamp(8px, 2.2vw, 12px);
-    color: var(--ar-soft);
-    font-size: 9px;
-    font-weight: 800;
-    line-height: 1.4;
-    letter-spacing: .12em;
-    text-transform: uppercase;
-  }
-
-  .site-access-kicker {
-    color: var(--ar-accent);
-  }
-
-  .site-access-eyebrow {
-    min-width: 0;
-    overflow-wrap: anywhere;
-    opacity: .78;
-  }
-
-  .site-access-page-title {
-    max-width: 100%;
+    flex-direction: column;
+    align-items: flex-start;
     margin: 0;
     color: var(--ar-text);
     font-family: var(--font-display, Nunito, sans-serif);
-    font-size: clamp(24px, 5.1vw, 39px);
-    font-weight: 800;
-    line-height: .98;
-    letter-spacing: -.033em;
-    overflow-wrap: anywhere;
-  }
-
-  .site-access-description {
-    max-width: 42ch;
-    margin: 7px 0 0;
-    color: var(--ar-soft);
-    font-size: clamp(15px, 1.05vw, 18px);
-    font-weight: 700;
-    line-height: 1.65;
-    text-wrap: pretty;
-  }
-
-  .site-access-capabilities {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 6px 9px;
-    width: 100%;
-    margin: clamp(12px, 3vw, 17px) 0 0;
-    padding: 0;
-    list-style: none;
-  }
-
-  .site-access-capability {
-    display: flex;
-    min-width: 0;
-    align-items: baseline;
-    color: var(--ar-text);
-    font-size: clamp(12px, .92vw, 16px);
-    font-weight: 600;
-    line-height: 1.35;
-    overflow-wrap: anywhere;
-  }
-
-  .site-access-capability-number {
-    flex: 0 0 auto;
-    color: var(--ar-accent);
-    font-size: 9px;
+    font-size: clamp(34px, 4vw, 48px);
     font-weight: 900;
-    letter-spacing: .08em;
-    font-variant-numeric: tabular-nums;
-    opacity: .78;
+    line-height: 1.04;
+    letter-spacing: -.045em;
+    overflow-wrap: anywhere;
+    text-wrap: balance;
+  }
+
+  .site-access-manifesto-line {
+    display: block;
+    max-width: 100%;
+    white-space: nowrap;
+  }
+
+  .site-access-manifesto-accent {
+    color: var(--ar-hot);
   }
 
   .site-access-action {
-    --access-panel-cut: 20px;
     display: flex;
     min-width: 0;
-    min-height: 292px;
+    min-height: 260px;
     flex-direction: column;
-    align-items: flex-start;
-    justify-content: space-between;
-    gap: 22px;
+    align-items: center;
+    justify-content: center;
+    gap: 16px;
     padding: clamp(22px, 3vw, 34px);
-    background: var(--ar-soft);
+    background: transparent;
     color: var(--ar-text);
     box-sizing: border-box;
-    clip-path: polygon(
-      var(--access-panel-cut) 0,
-      100% 0,
-      100% calc(100% - var(--access-panel-cut)),
-      calc(100% - var(--access-panel-cut)) 100%,
-      0 100%,
-      0 var(--access-panel-cut)
-    );
-    -webkit-clip-path: polygon(
-      var(--access-panel-cut) 0,
-      100% 0,
-      100% calc(100% - var(--access-panel-cut)),
-      calc(100% - var(--access-panel-cut)) 100%,
-      0 100%,
-      0 var(--access-panel-cut)
-    );
-  }
-
-  .site-access-action-meta {
-    display: inline-flex;
-    align-items: center;
-    gap: 9px;
-    color: var(--ar-soft);
-    font-size: 9px;
-    font-weight: 900;
-    letter-spacing: .14em;
-  }
-
-  .site-access-status-dot {
-    width: 7px;
-    height: 7px;
-    flex: 0 0 7px;
-    border-radius: 50%;
-    background: var(--ar-accent);
-    box-shadow: 0 0 0 3px rgba(var(--ar-rgb), .14);
-  }
-
-  .site-access-action-copy {
-    width: 100%;
-  }
-
-  .site-access-connect-title {
-    max-width: 30ch;
-    margin: 0;
-    color: var(--ar-text);
-    font-family: var(--font-display, Nunito, sans-serif);
-    font-size: clamp(18px, 2.5vw, 27px);
-    font-weight: 600;
-    line-height: 1.08;
-    letter-spacing: -.033em;
-    overflow-wrap: anywhere;
-  }
-
-  .site-access-action-copy p {
-    max-width: 39ch;
-    margin: 6px 0 0;
-    color: var(--ar-soft);
-    font-size: clamp(14px, 2.5vw, 16px);
-    font-weight: 600;
-    line-height: 1.55;
   }
 
   .site-access-wallet {
     display: flex;
-    justify-content: stretch;
-    width: 100%;
+    justify-content: center;
+    width: min(100%, 340px);
     min-width: 0;
-    margin-top: auto;
+    margin: 0 auto;
   }
 
   .site-access-wallet .nav-wallet-wrap {
@@ -271,6 +159,7 @@
     font-size: 11px;
     font-weight: 800;
     line-height: 1.4;
+    text-align: center;
   }
 
   .site-access-progress i {
@@ -286,18 +175,19 @@
   .site-access-error,
   .site-access-inline-error {
     display: grid;
-    justify-items: start;
+    justify-items: center;
     gap: 9px;
     width: 100%;
     margin: 0;
     color: var(--ar-hot);
     font-size: 11px;
     line-height: 1.5;
+    text-align: center;
     overflow-wrap: anywhere;
   }
 
   .site-access-retry {
-    justify-self: start;
+    justify-self: center;
     min-height: 34px;
     padding: 6px 12px;
     border: 1px solid var(--ar-line);
@@ -322,72 +212,54 @@
     }
   }
 
-  @media (max-width: 760px) {
+  @media (max-width: 860px) {
     .site-access-gate {
       min-height: 100%;
       align-content: start;
-      padding-block: clamp(18px, 4vh, 28px);
+      padding-block: clamp(20px, 4vh, 30px);
     }
 
     .site-access-panel {
       grid-template-columns: minmax(0, 1fr);
-      gap: 18px;
+      gap: 0;
       width: min(100%, 520px);
     }
 
     .site-access-overview {
-      padding: 16px 4px 4px;
+      min-height: 190px;
+      padding: 20px 4px 26px;
+      border-inline-end: 0;
+      border-bottom: 1px solid rgba(var(--ar-line-rgb), .42);
     }
 
-    .site-access-heading-meta {
-      margin-bottom: 16px;
-    }
-
-    .site-access-page-title {
-      font-size: clamp(34px, 9vw, 52px);
-    }
-
-    .site-access-capabilities {
-      gap: 11px 14px;
-      margin-top: 22px;
+    .site-access-manifesto {
+      font-size: clamp(32px, 9vw, 48px);
     }
 
     .site-access-action {
-      min-height: 235px;
-      gap: 20px;
-      padding: clamp(20px, 5vw, 28px);
+      min-height: 170px;
+      padding: 24px 4px 8px;
     }
 
-    .site-access-connect-title {
-      font-size: clamp(21px, 7vw, 24px);
-    }
-  }
-
-  @media (max-width: 380px) {
-    .site-access-description {
-      max-width: 32ch;
+    .site-access-wallet {
+      width: min(100%, 420px);
     }
   }
 
-  @media (max-height: 650px) and (min-width: 761px) {
+  @media (max-width: 360px) {
+    .site-access-manifesto {
+      font-size: clamp(29px, 8.6vw, 34px);
+      letter-spacing: -.04em;
+    }
+  }
+
+  @media (max-height: 650px) and (min-width: 861px) {
     .site-access-gate {
       padding-block: 12px;
     }
 
-    .site-access-overview {
-      padding-block: 14px;
-    }
-
-    .site-access-heading-meta {
-      margin-bottom: 12px;
-    }
-
-    .site-access-capabilities {
-      margin-top: 18px;
-    }
-
     .site-access-action {
-      min-height: 250px;
+      min-height: 220px;
     }
   }
 

@@ -464,7 +464,7 @@ html:not([data-maze-engine-ready="true"]) body:not([data-maze-bootstrap-error]) 
 }
 
 /* On narrow screens the guest content stacks and uses the shared vertical scroller. */
-@media (max-width: 760px) {
+@media (max-width: 860px) {
     .route-page>.feature-page-shell.feature-page-shell--access {
         overflow-x: hidden;
         overflow-y: auto;
@@ -498,7 +498,7 @@ html:not([data-maze-engine-ready="true"]) body:not([data-maze-bootstrap-error]) 
     align-content: stretch;
 }
 
-@media (max-width: 760px) {
+@media (max-width: 860px) {
     .route-page>.feature-page-shell>.route-view--access {
         height: auto;
         grid-template-rows: auto;
