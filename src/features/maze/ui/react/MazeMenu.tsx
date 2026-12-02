@@ -9,7 +9,6 @@ import {
 import type { CSSProperties, FormEvent, KeyboardEvent, PointerEvent as ReactPointerEvent, ReactNode } from 'react';
 import { DIFFICULTIES } from '@maze/shared';
 import { createGame } from '../create-game/create-game';
-import { startContentViewTransition } from '../../../../platform/transition-coordinator';
 import { MegaMenu } from '../../../../components/layout/MegaMenu';
 import { MazeStage } from '../create-game/maze-stage';
 import { iconUrl, STEP_ICONS } from '../create-game/icons';
@@ -143,8 +142,8 @@ export function MazeMenu({ hidden = false }: { hidden?: boolean }) {
     rootRef.current?.closest<HTMLElement>('#mazeApp')?.classList.remove('in-menu');
   }, []);
 
-  // Menu tab changes use the same route-content transition owner as every
-  // other platform view. The Engine remains outside this presentation contract.
+  // Menu tabs switch immediately. Local Wizard and gameplay animations remain
+  // owned by their components; the central route frame never moves.
   useEffect(() => {
     const transitionView = (
       next: MazeMenuView,
@@ -153,11 +152,8 @@ export function MazeMenu({ hidden = false }: { hidden?: boolean }) {
       instant: boolean,
     ) => {
       if (next === previous) return;
-      if (instant || !createGame.visible) {
-        update();
-        return;
-      }
-      if (!startContentViewTransition(update, { key: 'maze-menu' })) update();
+      // Tab changes are immediate; component-local Wizard motion is separate.
+      update();
     };
 
     createGame.onViewTransition = transitionView;

@@ -8,10 +8,8 @@ import {
   useState,
   type ReactNode,
 } from 'react';
-import { flushSync } from 'react-dom';
-import { getSiteRoutePath } from '../../app/routes';
+import { getSiteRoutePath, isGuestAllowedPath } from '../../app/routes';
 import { preloadSiteRoutePage } from '../../app/route-loaders';
-import { cancelPendingContentViewTransition, startContentViewTransition, waitForDocumentEntryToFinish } from '../transition-coordinator';
 import { navigateTo } from '../../app/navigation';
 import { ApiError } from '../../services/api/http';
 import { isSameSession, readIdentityBootstrap } from './identity-bootstrap';
@@ -75,24 +73,15 @@ export function IdentityProvider({ children }: { children: ReactNode }) {
     setUser(nextUser);
   }, []);
 
-  const commitWithContentTransition = useCallback((
+  const commitIdentityState = useCallback((
     nextStatus: IdentityStatus,
     nextUser: IdentityUser | null,
-    priority: 'normal' | 'urgent' = 'normal',
     expectedRequestVersion?: number,
   ) => {
-    if (priority === 'urgent') {
-      cancelPendingContentViewTransition('maze-menu');
-      cancelPendingContentViewTransition('maze-engine-ready');
-    }
-    const transitioned = startContentViewTransition(() => {
-      if (expectedRequestVersion !== undefined && expectedRequestVersion !== requestVersionRef.current) return;
-      flushSync(() => commit(nextStatus, nextUser));
-    }, {
-      key: 'identity',
-      priority,
-    });
-    if (!transitioned) commit(nextStatus, nextUser);
+    if (expectedRequestVersion !== undefined && expectedRequestVersion !== requestVersionRef.current) return;
+    // Authentication changes update the current surface in place; no route
+    // snapshot or content-frame transition is part of the identity lifecycle.
+    commit(nextStatus, nextUser);
   }, [commit]);
 
   const refreshSession = useCallback(async () => {
@@ -101,7 +90,7 @@ export function IdentityProvider({ children }: { children: ReactNode }) {
       const response = await getIdentitySession();
       if (requestVersion !== requestVersionRef.current) return;
       const nextStatus = response.authenticated && response.user ? 'authenticated' : 'anonymous';
-      commitWithContentTransition(nextStatus, response.user, nextStatus === 'anonymous' ? 'urgent' : 'normal', requestVersion);
+      commitIdentityState(nextStatus, response.user, requestVersion);
       setError(null);
     } catch (refreshError) {
       if (requestVersion !== requestVersionRef.current) return;
@@ -110,7 +99,7 @@ export function IdentityProvider({ children }: { children: ReactNode }) {
       setError(message);
       throw new Error(message, { cause: refreshError });
     }
-  }, [commitWithContentTransition]);
+  }, [commitIdentityState]);
 
   useEffect(() => {
     mountedRef.current = true;
@@ -127,8 +116,8 @@ export function IdentityProvider({ children }: { children: ReactNode }) {
         if (bootstrap && isSameSession(bootstrap, response)) return;
 
         // Every route, including Maze, is one same-document React surface.
-        // Preload authenticated page code without mounting it, then settle any
-        // cross-document entry marker before applying one shared content transition.
+        // Preload the authenticated destination without mounting it; identity
+        // restoration itself commits without animating the shared content frame.
         const nextStatus = response.authenticated && response.user ? 'authenticated' : 'anonymous';
 
         if (nextStatus === 'authenticated') {
@@ -138,15 +127,12 @@ export function IdentityProvider({ children }: { children: ReactNode }) {
             console.warn('[Identity] Could not prefetch the restored route:', preloadError);
           }
         }
-        if (!document.body.classList.contains('page-loading')) {
-          await waitForDocumentEntryToFinish();
-        }
         if (requestVersion !== requestVersionRef.current || controller.signal.aborted) return;
 
         if (document.body.classList.contains('page-loading')) {
           commit(nextStatus, response.user);
         } else {
-          commitWithContentTransition(nextStatus, response.user, nextStatus === 'anonymous' ? 'urgent' : 'normal', requestVersion);
+          commitIdentityState(nextStatus, response.user, requestVersion);
         }
       })
       .catch((loadError: unknown) => {
@@ -162,7 +148,7 @@ export function IdentityProvider({ children }: { children: ReactNode }) {
       mountedRef.current = false;
       controller.abort();
     };
-  }, [bootstrap, commit, commitWithContentTransition]);
+  }, [bootstrap, commit, commitIdentityState]);
 
   const login = useCallback(async ({ walletAddress, signIn, signMessage, isWalletConnected }: LoginInput) => {
     if (loginInFlightRef.current) throw new Error('A sign-in request is already in progress.');
@@ -178,8 +164,10 @@ export function IdentityProvider({ children }: { children: ReactNode }) {
     loginInFlightRef.current = true;
     // After server verification, return to the exact page the visitor tried to open.
     // The current path is same-origin by construction; never accept an external redirect.
-    const returnTo = `${window.location.pathname}${window.location.search}${window.location.hash}`
-      || getSiteRoutePath('profile');
+    const currentPath = window.location.pathname;
+    const returnTo = isGuestAllowedPath(currentPath)
+      ? `${currentPath}${window.location.search}${window.location.hash}`
+      : getSiteRoutePath('profile');
     const requestVersion = ++requestVersionRef.current;
     // Download only the destination UI chunk after the visitor explicitly starts
     // sign-in. It is not mounted and cannot run page effects while the user is a guest.
@@ -277,7 +265,7 @@ export function IdentityProvider({ children }: { children: ReactNode }) {
         }
         throw new Error('This sign-in attempt was superseded before the authenticated view could be shown.');
       }
-      commitWithContentTransition('authenticated', result.user, 'normal', requestVersion);
+      commitIdentityState('authenticated', result.user, requestVersion);
       navigateTo(returnTo);
       return result.user;
     } catch (loginError) {
@@ -291,7 +279,7 @@ export function IdentityProvider({ children }: { children: ReactNode }) {
     } finally {
       loginInFlightRef.current = false;
     }
-  }, [commit, commitWithContentTransition]);
+  }, [commit, commitIdentityState]);
 
   const logout = useCallback(async () => {
     const requestVersion = ++requestVersionRef.current;
@@ -302,7 +290,7 @@ export function IdentityProvider({ children }: { children: ReactNode }) {
         // Identity and the Maze Engine share the same route lifecycle. The
         // identity transition hides the authenticated Maze surface; MazePage's
         // cleanup then disposes its listeners, RAF loop and WebSocket in place.
-        commitWithContentTransition('anonymous', null, 'urgent', requestVersion);
+        commitIdentityState('anonymous', null, requestVersion);
       }
     } catch (logoutError) {
       if (requestVersion !== requestVersionRef.current) return;
@@ -310,7 +298,7 @@ export function IdentityProvider({ children }: { children: ReactNode }) {
       setError(message);
       throw new Error(message, { cause: logoutError });
     }
-  }, [commitWithContentTransition]);
+  }, [commitIdentityState]);
 
   const updateProfile = useCallback(async (input: UpdateProfileInput) => {
     if (stateRef.current.status !== 'authenticated' || !stateRef.current.user) {
@@ -325,11 +313,11 @@ export function IdentityProvider({ children }: { children: ReactNode }) {
       return response.user;
     } catch (profileError) {
       if (requestVersion === requestVersionRef.current && profileError instanceof ApiError && profileError.status === 401) {
-        commitWithContentTransition('anonymous', null, 'urgent', requestVersion);
+        commitIdentityState('anonymous', null, requestVersion);
       }
       throw profileError;
     }
-  }, [commit, commitWithContentTransition]);
+  }, [commit, commitIdentityState]);
 
   const clearError = useCallback(() => setError(null), []);
 

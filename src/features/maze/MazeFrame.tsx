@@ -1,8 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { flushSync } from 'react-dom';
 import { usePageLoading } from '../../components/layout/PageLoadingProvider';
 import { useIdentity } from '../../platform/identity/IdentityProvider';
-import { startContentViewTransition, waitForDocumentEntryToFinish } from '../../platform/transition-coordinator';
 
 /**
  * Persistent Maze route view inside the one shared site content surface.
@@ -26,9 +24,8 @@ export function MazeFrame({ active, children }: { active: boolean; children: Rea
     setEngineReady(document.documentElement.dataset.mazeEngineReady === 'true');
   }, [active, isAuthenticated]);
 
-  // Reveal the authenticated frame if the Engine takes time to download. The
-  // route transition has already presented the stable boot surface; its inner
-  // content is revealed by the engine-ready hand-off below.
+  // Reveal the authenticated frame if the Engine takes time to download.
+  // The hand-off is immediate; the shared content frame never animates.
   useEffect(() => {
     if (!active || !isAuthenticated || engineReady) return undefined;
     let firstFrame = 0;
@@ -45,26 +42,13 @@ export function MazeFrame({ active, children }: { active: boolean; children: Rea
   useEffect(() => {
     const revealEngineContent = () => {
       if (!active || !isAuthenticated) return;
-      void (async () => {
-        await waitForDocumentEntryToFinish();
-        const isCurrentEngineSurface = () => {
-          const frame = frameRef.current;
-          return Boolean(
-            frame?.isConnected &&
-            frame.dataset.mazeRouteActive === 'true' &&
-            document.documentElement.dataset.mazeEngineReady === 'true'
-          );
-        };
-        if (!isCurrentEngineSurface()) return;
-        const reveal = () => {
-          // View Transition callbacks may run after another state transition
-          // (for example Logout) has already disposed this Engine mount.
-          if (!isCurrentEngineSurface()) return;
-          flushSync(() => setEngineReady(true));
-        };
-        const transitioned = startContentViewTransition(reveal, { key: 'maze-engine-ready' });
-        if (!transitioned) reveal();
-      })();
+      const frame = frameRef.current;
+      const isCurrentEngineSurface = Boolean(
+        frame?.isConnected &&
+        frame.dataset.mazeRouteActive === 'true' &&
+        document.documentElement.dataset.mazeEngineReady === 'true'
+      );
+      if (isCurrentEngineSurface) setEngineReady(true);
     };
     const markEngineDisposed = () => setEngineReady(false);
     window.addEventListener('maze:engine-ready', revealEngineContent);

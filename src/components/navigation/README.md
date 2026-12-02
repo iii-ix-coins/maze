@@ -31,7 +31,7 @@ Square SVGs with a transparent background and `viewBox="0 0 24 24"` are recommen
 - Pointer hover styling and visible text labels/tooltips are removed. Semantic `aria-label` values and keyboard focus indicators remain.
 - The Notifications dock action is an ordinary route link, not a popover or dialog. The page is loaded by the shared SPA router at `/notifications` and uses the shared button-only `MegaMenu` inside the shared content surface.
 
-Existing navigation destinations, wallet sign-in behavior and theme storage contracts remain unchanged. Notifications adds one registered SPA destination at `/notifications`. The top-right Create / Rooms / Live switcher is retired; Live and Rooms are reached from Explore.
+Authenticated navigation destinations, wallet sign-in behavior and theme storage contracts remain unchanged. Notifications is a registered SPA destination at `/notifications`. The top-right Create / Rooms / Live switcher is retired; Live and Rooms are reached from Explore. Route changes commit without animating the central content surface. Theme changes update colour tokens directly without content movement or document fades.
 
 
 ## One shared route and content architecture
@@ -42,4 +42,4 @@ Maze is not a portal, a sibling application root or a second viewport. `MazeFram
 
 The only scroll owner is `.feature-page-shell`. The custom `RouteScrollbar` measures that same element for all pages. Gameplay temporarily locks that same scroller to protect board/camera input; it does not add a nested scroll container or a second frame. `fitLayout()` reads the board width from `#mazeApp` and the available height from the shared surface content box, so a long menu cannot inflate the gameplay viewport.
 
-All registered destinations, including `/maze.html` and `/play`, are soft routes in the same SPA document. The shared transition coordinator animates the active `.route-view` through native View Transitions where supported, with the existing WAAPI/CSS fallback and reduced-motion handling. Site chrome remains mounted throughout route changes.
+All registered destinations, including `/maze.html` and `/play`, are soft routes in the same SPA document. Route changes commit immediately without animating the active `.route-view`; persistent site chrome remains mounted. Feature-local Wizard, Lobby and Gameplay animations remain owned by their components.

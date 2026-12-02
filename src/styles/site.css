@@ -511,9 +511,11 @@ html:not([data-maze-engine-ready="true"]) body:not([data-maze-bootstrap-error]) 
 
 /* Maze is a regular .route-view. The only Site-owned scrolling surface is
    .feature-page-shell; no Maze-specific root geometry or overflow exception. */
-/* One named transition surface across all site pages, Maze menus and gameplay. */
+/* The central content frame is intentionally static across route changes. */
 .route-page>.feature-page-shell>.route-view:not([hidden]) {
-    view-transition-name: site-route-content;
+    view-transition-name: none;
+    animation: none !important;
+    translate: none !important;
 }
 
 /* A single custom rail keeps its track, thumb and position consistent across browsers. */
@@ -848,14 +850,9 @@ html:not([data-maze-engine-ready="true"]) body:not([data-maze-bootstrap-error]) 
     }
 }
 
-/* During cross-document exit, only the outgoing content loses pointer access. */
-html[data-ui-document-exiting="true"] .route-page>.feature-page-shell>.route-view:not([hidden]) {
+/* Guests retain the dock geometry, but only Profile is operable. */
+.nav-dock-link.nav-link--guest-disabled {
+    opacity: .18;
     pointer-events: none;
-}
-
-
-/* Same-document WAAPI fallback locks only the moving content surface. */
-html[data-ui-content-transition-fallback="true"] .route-page>.feature-page-shell>.route-view:not([hidden]),
-html[data-ui-document-entering="true"] .route-page>.feature-page-shell>.route-view:not([hidden]) {
-    pointer-events: none;
+    cursor: not-allowed;
 }

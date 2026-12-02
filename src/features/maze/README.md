@@ -33,16 +33,11 @@ Game-only presentation classes (`in-menu`, `wide`, `spectating`) and the board-s
 
 The shared SPA document applies only the saved theme before first paint. It does not pre-apply Maze route state. The Maze route enters through the normal React router and `MazeFrame` initializes its local menu state before the Engine makes its first restore/show-menu decision.
 
-## Menu tab motion ownership
+## Menu tab and route motion ownership
 
-The Create / Rooms / Live panel transition is coordinated by the React `MazeMenu` presentation layer. `CreateGameComponent` remains a DOM-free state adapter and publishes the selected view through its transition callback; `MazeMenu` applies a named View Transition when supported, or a short CSS exit/enter fallback otherwise. Only the active `.cg-view` receives the transition name. The active menu panel is the inner animated surface; the shared site frame, single route scroller, tabs rail, `CreateWizard` mount, preview Canvas, LobbyHub, room store and WebSocket lifecycle remain stable.
+Create / Rooms / Live selection updates the React `MazeMenu` state immediately. The site does not run a named View Transition or CSS exit/enter animation for these tab changes. `CreateGameComponent` remains a DOM-free state adapter and publishes the selected view through its existing callback; `MazeMenu` commits that state synchronously. This keeps the persistent wizard preview, canvas, LobbyHub, room store and WebSocket lifecycle mounted while changing only the active view.
 
-
-## Shared motion system
-
-All registered site routes, including Maze, use the same same-document transition coordinator. Native View Transitions animate the active content surface when the destination lazy chunk is already resolved; first visits to an unloaded route use a brief CSS exit/entry fallback so Suspense does not produce an empty transition snapshot. Persistent site chrome stays mounted. Maze's persistent route view is kept parked inside the same content surface while another route is active; its engine resources are disposed during that route transition.
-
-Create / Rooms / Live panel transitions are owned by the React `MazeMenu` presentation layer. `CreateGameComponent` remains a DOM-free state adapter and the panel switch does not unmount the persistent wizard preview or canvas. Reduced-motion preferences disable these transitions.
+All registered site routes, including Maze, commit without animating the central `.route-view` surface. Lazy route code is preloaded before the destination is committed, and the shared header, frame, dock and scroll owner remain stable. Theme selection updates `html[data-theme]` directly and is colour-only: it does not start a document or content View Transition. Local Wizard, Lobby, feedback and Gameplay animations remain component-owned and are independent of route and theme changes.
 
 
 ## Shared Mega Menu

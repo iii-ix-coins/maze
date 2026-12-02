@@ -1,10 +1,9 @@
-import { startThemeViewTransition } from '../../platform/transition-coordinator';
-
 export const SITE_THEMES = ['grass', 'dark', 'light'] as const;
 
 export type SiteTheme = (typeof SITE_THEMES)[number];
 
 const THEME_STORAGE_KEYS = ['maze-theme', 'hollld-theme'] as const;
+let themeCommitVersion = 0;
 
 export function normalizeSiteTheme(value: string | null | undefined): SiteTheme {
   return SITE_THEMES.includes(value as SiteTheme) ? (value as SiteTheme) : 'grass';
@@ -17,12 +16,23 @@ export function normalizeSiteTheme(value: string | null | undefined): SiteTheme 
  */
 export function applySiteTheme(theme: string, persist = true): SiteTheme {
   const selectedTheme = normalizeSiteTheme(theme);
-  const updateDocument = () => {
-    document.documentElement.dataset.theme = selectedTheme;
-    window.dispatchEvent(new CustomEvent('site:themechange', { detail: { theme: selectedTheme } }));
-  };
-  const transitioned = startThemeViewTransition(updateDocument);
-  if (!transitioned) updateDocument();
+  const root = document.documentElement;
+  const commitVersion = ++themeCommitVersion;
+
+  // Suppress CSS transitions only for the theme commit itself. This makes all
+  // theme-dependent colours switch in one paint without disabling component
+  // hover/game animations for the rest of the session.
+  root.classList.add('theme-change-static');
+  root.dataset.theme = selectedTheme;
+  window.dispatchEvent(new CustomEvent('site:themechange', { detail: { theme: selectedTheme } }));
+
+  if (typeof window.requestAnimationFrame === 'function') {
+    window.requestAnimationFrame(() => window.requestAnimationFrame(() => {
+      if (commitVersion === themeCommitVersion) root.classList.remove('theme-change-static');
+    }));
+  } else {
+    root.classList.remove('theme-change-static');
+  }
 
   if (persist) {
     try {

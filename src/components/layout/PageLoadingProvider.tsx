@@ -51,14 +51,14 @@ export function PageLoadingProvider({
         setLoading(false);
         document.body.classList.remove('page-loading');
         document.body.classList.add('page-loaded');
-        // Start any one-shot cross-document fallback only after the destination
-        // content and the persistent frame have been released from the loader.
+        // Consume any legacy document-entry marker only after the destination
+        // content and persistent frame have been released from the loader.
         void playPageEnter().catch((error) => {
-            console.warn('[PageLoading] optional entrance transition failed:', error);
+            console.warn('[PageLoading] legacy document-entry marker cleanup failed:', error);
         });
     }, []);
 
-    // Loader shown by soft page transitions, on top of the persistent background.
+    // Initial document/bootstrap loader, shown above the persistent site background.
     useEffect(() => {
         const show = () => setLoading(true);
         const hide = () => setLoading(false);
