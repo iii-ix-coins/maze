@@ -212,7 +212,7 @@
     }
   }
 
-  @media (max-width: 860px) {
+  @media (max-width: 720px) {
     .site-access-gate {
       min-height: 100%;
       align-content: start;
@@ -253,7 +253,7 @@
     }
   }
 
-  @media (max-height: 650px) and (min-width: 861px) {
+  @media (max-height: 650px) and (min-width: 721px) {
     .site-access-gate {
       padding-block: 12px;
     }
