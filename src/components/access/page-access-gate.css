@@ -243,8 +243,7 @@
 
   @media (max-width: 360px) {
     .site-access-manifesto {
-      font-size: clamp(29px, 8.6vw, 34px);
-      letter-spacing: -.04em;
+      font-size: 39px;
     }
   }
 
