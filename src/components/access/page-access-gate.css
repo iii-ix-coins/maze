@@ -211,7 +211,7 @@
     }
   }
 
-  @media (max-width: 360px) {
+  @media (max-width: 720px) {
     .site-access-manifesto {
       font-size: clamp(30px, 0.36vw, 36px);
     }
