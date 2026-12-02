@@ -21,6 +21,8 @@
     --ar-hot-rgb: 204, 204, 204;
 
     --access-wallet-glass-background: transparent;
+    --access-wallet-glass-border: rgba(var(--ar-line-rgb, 153, 153, 153), 0.34);
+    --access-wallet-glass-highlight: rgba(255, 255, 255, 0.2);
     --access-wallet-glass-shadow: 0 4px 30px rgba(0, 0, 0, 0.1);
     --access-wallet-glass-blur: 2.5px;
   }

@@ -601,18 +601,33 @@ const accessFrameUsesResponsiveManifestoLayout =
   /\.site-access-gate\s*\{[^}]*min-height:\s*100%;[^}]*align-content:\s*center/s.test(accessGateCss) &&
   accessGateCss.includes('.site-access-panel') &&
   accessGateCss.includes('.site-access-manifesto') &&
-  /grid-template-columns:\s*minmax\(0,\s*1\.08fr\)\s*minmax\(250px,\s*\.92fr\)/.test(accessGateCss) &&
+  /grid-template-columns:\s*repeat\(2,\s*minmax\(0,\s*1fr\)\)/.test(accessGateCss) &&
   accessGateCss.includes('.site-access-action') &&
-  /@media \(max-width: 860px\)[\s\S]*?grid-template-columns:\s*minmax\(0,\s*1fr\)/.test(accessGateCss) &&
+  /@media \(max-width: 720px\)[\s\S]*?grid-template-columns:\s*minmax\(0,\s*1fr\)/.test(accessGateCss) &&
   !accessGateCss.includes('.site-access-capabilities') &&
   !accessGateCss.includes('.site-access-page-title') &&
   !accessGateCss.includes('.site-access-description') &&
   !accessGateCss.includes('.site-access-feature-grid') &&
   !accessGateCss.includes('.site-access-feature-card');
+const accessWalletGlassTokens = fs.readFileSync(path.join(root, 'src/styles/theme-tokens.css'), 'utf8');
+const accessWalletGlassRule = accessWalletSiteStyles.match(
+  /\.site-access-wallet \.nav-wallet-button\.is-primary\s*\{([^}]*)\}/s,
+)?.[1] ?? '';
+const accessWalletGlassIsComplete =
+  ['--access-wallet-glass-background:', '--access-wallet-glass-border:', '--access-wallet-glass-highlight:', '--access-wallet-glass-shadow:', '--access-wallet-glass-blur:']
+    .every((token) => accessWalletGlassTokens.includes(token)) &&
+  accessWalletGlassRule.includes('background-color: var(--access-wallet-glass-background)') &&
+  accessWalletGlassRule.includes('background-image: linear-gradient') &&
+  accessWalletGlassRule.includes('border: 1px solid var(--access-wallet-glass-border)') &&
+  accessWalletGlassRule.includes('backdrop-filter: blur(var(--access-wallet-glass-blur))') &&
+  accessWalletSiteStyles.includes('.site-access-wallet .nav-wallet-button.is-primary:hover:not(:disabled)') &&
+  accessWalletSiteStyles.includes('.site-access-wallet .nav-wallet-button.is-primary:active:not(:disabled)') &&
+  accessWalletSiteStyles.includes('.site-access-wallet .nav-wallet-button.is-primary .nav-wallet-address');
 const accessSurfaceHasMinimalTheme =
   accessGateCss.includes('color: var(--ar-text)') &&
   accessGateCss.includes('color: var(--ar-hot)') &&
-  accessWalletSiteStyles.includes('.site-access-wallet .nav-wallet-button.is-primary');
+  accessWalletSiteStyles.includes('.site-access-wallet .nav-wallet-button.is-primary') &&
+  accessWalletGlassIsComplete;
 const authGateIsFailClosed =
   routerSource.includes('!isAuthenticated ? (') &&
   routerSource.includes('<Page key={pathname} />') &&
