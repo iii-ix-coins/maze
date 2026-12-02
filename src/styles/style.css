@@ -1760,7 +1760,15 @@ html[data-theme="grass"] .nav {
 .site-access-wallet .nav-wallet-button.is-primary {
     min-height: 54px;
     padding: 12px 18px;
-    font-size: clamp(14px, 1.1vw, 17px);
+    font-size: clamp(18px, 5.2vw, 22px);
+
+    background: var(--access-wallet-glass-background);
+    color: var(--ar-text);
+
+    box-shadow: var(--access-wallet-glass-shadow);
+
+    backdrop-filter: blur(var(--access-wallet-glass-blur));
+    -webkit-backdrop-filter: blur(var(--access-wallet-glass-blur));
 }
 
 .nav-wallet-button.is-primary>span,
@@ -1768,13 +1776,12 @@ html[data-theme="grass"] .nav {
     color: inherit;
 }
 
-.nav-wallet-button.is-primary:hover:not(:disabled) {
-    background: var(--ar-accent);
-    filter: none;
+.site-access-wallet .nav-wallet-button.is-primary:hover:not(:disabled) {
+    filter: brightness(1.04);
 }
 
 .nav-wallet-button.is-primary:focus-visible {
-    outline: 2px solid var(--ar-accent);
+    filter: brightness(1.08);
 }
 
 .nav-wallet-button.is-primary:disabled {

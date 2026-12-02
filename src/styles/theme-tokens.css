@@ -19,6 +19,10 @@
     --ar-line-rgb: 102, 102, 102;
     --ar-fill-rgb: 0, 0, 0;
     --ar-hot-rgb: 204, 204, 204;
+
+    --access-wallet-glass-background: transparent;
+    --access-wallet-glass-shadow: 0 4px 30px rgba(0, 0, 0, 0.1);
+    --access-wallet-glass-blur: 2.5px;
   }
 
   html[data-theme="light"] {
@@ -60,10 +64,20 @@
     --gain: #444444;
     --loss: #555555;
     --page-background: #ffffff;
-    --shadow-1: none; --shadow-2: none; --shadow-3: none; --ar-glow: none;
-    --nav-text: #333333; --nav-muted: #555555; --nav-accent: #333333;
-    --nav-active-text: #333333; --nav-disabled: #777777; --nav-panel: #ffffff;
-    --nav-border: #666666; --nav-hover-bg: #f2f2f2; --nav-active-bg: #e8e8e8; --nav-sub-bg: #f7f7f7;
+    --shadow-1: none;
+    --shadow-2: none;
+    --shadow-3: none;
+    --ar-glow: none;
+    --nav-text: #333333;
+    --nav-muted: #555555;
+    --nav-accent: #333333;
+    --nav-active-text: #333333;
+    --nav-disabled: #777777;
+    --nav-panel: #ffffff;
+    --nav-border: #666666;
+    --nav-hover-bg: #f2f2f2;
+    --nav-active-bg: #e8e8e8;
+    --nav-sub-bg: #f7f7f7;
     --svg-icon-primary: #333333;
     --svg-icon-secondary: #555555;
     --svg-icon-accent: #333333;
@@ -76,6 +90,9 @@
     --home-feed-panel-surface: var(--panel-bg);
     --home-feed-media-surface: var(--tile-bg);
     --home-feed-control-active-surface: var(--nav-active-bg);
+
+    --access-wallet-glass-background:
+      rgba(255, 255, 255, 0.3);
   }
 
   html[data-theme="dark"] {
@@ -108,14 +125,29 @@
     --text-soft: #c4c4c4;
     --text-mute: #999999;
     --text-dim: #999999;
-    --mint: #d8d8d8; --mint-deep: #bdbdbd; --azure: #c4c4c4;
-    --violet: #bdbdbd; --gold: #d0d0d0; --coral: #c4c4c4;
-    --gain: #d8d8d8; --loss: #bdbdbd;
+    --mint: #d8d8d8;
+    --mint-deep: #bdbdbd;
+    --azure: #c4c4c4;
+    --violet: #bdbdbd;
+    --gold: #d0d0d0;
+    --coral: #c4c4c4;
+    --gain: #d8d8d8;
+    --loss: #bdbdbd;
     --page-background: #000000;
-    --shadow-1: none; --shadow-2: none; --shadow-3: none; --ar-glow: none;
-    --nav-text: #e6e6e6; --nav-muted: #c4c4c4; --nav-accent: #e0e0e0;
-    --nav-active-text: #ffffff; --nav-disabled: #999999; --nav-panel: #000000;
-    --nav-border: #999999; --nav-hover-bg: #171717; --nav-active-bg: #242424; --nav-sub-bg: #101010;
+    --shadow-1: none;
+    --shadow-2: none;
+    --shadow-3: none;
+    --ar-glow: none;
+    --nav-text: #e6e6e6;
+    --nav-muted: #c4c4c4;
+    --nav-accent: #e0e0e0;
+    --nav-active-text: #ffffff;
+    --nav-disabled: #999999;
+    --nav-panel: #000000;
+    --nav-border: #999999;
+    --nav-hover-bg: #171717;
+    --nav-active-bg: #242424;
+    --nav-sub-bg: #101010;
     --svg-icon-primary: #ffffff;
     --svg-icon-secondary: #c4c4c4;
     --svg-icon-accent: #ffffff;
@@ -128,6 +160,9 @@
     --home-feed-panel-surface: var(--panel-bg);
     --home-feed-media-surface: var(--tile-bg);
     --home-feed-control-active-surface: var(--nav-active-bg);
+
+    --access-wallet-glass-background:
+      rgba(0, 0, 0, 0.3);
   }
 
   html[data-theme="grass"] {
@@ -217,6 +252,9 @@
     --home-feed-panel-surface: transparent;
     --home-feed-media-surface: transparent;
     --home-feed-control-active-surface: transparent;
+
+    --access-wallet-glass-background:
+      rgba(13, 40, 24, 0.3);
   }
 
   html[data-theme] {
@@ -228,16 +266,26 @@
     --text-soft: var(--ar-soft);
     --text-mute: var(--ar-mute);
     --text-dim: var(--ar-mute);
-    --mint: var(--ar-accent); --mint-deep: var(--ar-accent);
-    --azure: var(--ar-accent-2); --coral: var(--ar-hot);
-    --gain: var(--ar-accent); --loss: var(--ar-hot);
-    --page-background: var(--ar-bg); --maze-canvas: var(--ar-bg);
-    --stroke: var(--ar-line); --stroke-hi: var(--ar-line);
+    --mint: var(--ar-accent);
+    --mint-deep: var(--ar-accent);
+    --azure: var(--ar-accent-2);
+    --coral: var(--ar-hot);
+    --gain: var(--ar-accent);
+    --loss: var(--ar-hot);
+    --page-background: var(--ar-bg);
+    --maze-canvas: var(--ar-bg);
+    --stroke: var(--ar-line);
+    --stroke-hi: var(--ar-line);
     --field-bg: var(--surface-solid);
-    --hero-accent: var(--ar-accent); --hero-accent-rgb: var(--ar-rgb);
-    --hero-accent-2: var(--ar-accent-2); --hero-accent-2-rgb: var(--ar-accent-2-rgb);
-    --hero-focus-color: var(--ar-accent); --hero-on-accent: var(--ar-on-accent);
-    --shadow-1: none; --shadow-2: none; --shadow-3: none;
+    --hero-accent: var(--ar-accent);
+    --hero-accent-rgb: var(--ar-rgb);
+    --hero-accent-2: var(--ar-accent-2);
+    --hero-accent-2-rgb: var(--ar-accent-2-rgb);
+    --hero-focus-color: var(--ar-accent);
+    --hero-on-accent: var(--ar-on-accent);
+    --shadow-1: none;
+    --shadow-2: none;
+    --shadow-3: none;
   }
 }
 
@@ -248,14 +296,17 @@
     background-color: var(--ar-bg);
     background-image: none;
   }
-  html[data-theme] body :where(h1,h2,h3,h4,h5,h6,p,small,label,legend,dt,dd,th,td,
-    .text,.title,.subtitle,.description,.muted,.nav-item,.nav-link,.feature-page-title) {
+
+  html[data-theme] body :where(h1, h2, h3, h4, h5, h6, p, small, label, legend, dt, dd, th, td,
+    .text, .title, .subtitle, .description, .muted, .nav-item, .nav-link, .feature-page-title) {
     color: var(--ar-text);
   }
-  html[data-theme] body :where(input,textarea,select,button,[role="button"]) {
+
+  html[data-theme] body :where(input, textarea, select, button, [role="button"]) {
     border-color: var(--ar-line);
   }
-  html[data-theme] body :where(input,textarea,select) {
+
+  html[data-theme] body :where(input, textarea, select) {
     color: var(--ar-text);
     background-color: var(--surface-solid);
     background-image: none;
