@@ -81,6 +81,7 @@
     display: block;
     max-width: 100%;
     white-space: nowrap;
+    letter-spacing: 0.03em;
   }
 
   .site-access-manifesto-accent {
