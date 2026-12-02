@@ -21,10 +21,14 @@
     --ar-hot-rgb: 204, 204, 204;
 
     --access-wallet-glass-background: transparent;
-    --access-wallet-glass-border: rgba(var(--ar-line-rgb, 153, 153, 153), 0.34);
-    --access-wallet-glass-highlight: rgba(255, 255, 255, 0.2);
+    --access-wallet-glass-border: rgba(255, 255, 255, 0.38);
+    --access-wallet-glass-rim: rgba(255, 255, 255, 0.82);
+    --access-wallet-glass-rim-soft: rgba(255, 255, 255, 0.24);
+    --access-wallet-glass-inset-shadow: rgba(0, 0, 0, 0.24);
+    --access-wallet-glass-hover-border: rgba(255, 255, 255, 0.68);
+    --access-wallet-glass-highlight: rgba(255, 255, 255, 0.32);
     --access-wallet-glass-shadow: 0 4px 30px rgba(0, 0, 0, 0.1);
-    --access-wallet-glass-blur: 2.5px;
+    --access-wallet-glass-blur: 2px;
   }
 
   html[data-theme="light"] {
@@ -93,8 +97,13 @@
     --home-feed-media-surface: var(--tile-bg);
     --home-feed-control-active-surface: var(--nav-active-bg);
 
-    --access-wallet-glass-background:
-      rgba(255, 255, 255, 0.3);
+    --access-wallet-glass-background: rgba(255, 255, 255, 0.3);
+    --access-wallet-glass-border: rgba(48, 48, 48, 0.28);
+    --access-wallet-glass-rim: rgba(255, 255, 255, 0.94);
+    --access-wallet-glass-rim-soft: rgba(0, 0, 0, 0.08);
+    --access-wallet-glass-inset-shadow: rgba(0, 0, 0, 0.14);
+    --access-wallet-glass-hover-border: rgba(40, 40, 40, 0.46);
+    --access-wallet-glass-highlight: rgba(255, 255, 255, 0.58);
   }
 
   html[data-theme="dark"] {
@@ -163,8 +172,13 @@
     --home-feed-media-surface: var(--tile-bg);
     --home-feed-control-active-surface: var(--nav-active-bg);
 
-    --access-wallet-glass-background:
-      rgba(0, 0, 0, 0.3);
+    --access-wallet-glass-background: rgba(0, 0, 0, 0.3);
+    --access-wallet-glass-border: rgba(255, 255, 255, 0.4);
+    --access-wallet-glass-rim: rgba(255, 255, 255, 0.84);
+    --access-wallet-glass-rim-soft: rgba(255, 255, 255, 0.2);
+    --access-wallet-glass-inset-shadow: rgba(0, 0, 0, 0.34);
+    --access-wallet-glass-hover-border: rgba(255, 255, 255, 0.68);
+    --access-wallet-glass-highlight: rgba(255, 255, 255, 0.3);
   }
 
   html[data-theme="grass"] {
@@ -255,8 +269,13 @@
     --home-feed-media-surface: transparent;
     --home-feed-control-active-surface: transparent;
 
-    --access-wallet-glass-background:
-      rgba(13, 40, 24, 0.3);
+    --access-wallet-glass-background: rgba(13, 40, 24, 0.3);
+    --access-wallet-glass-border: rgba(255, 255, 255, 0.36);
+    --access-wallet-glass-rim: rgba(255, 255, 255, 0.82);
+    --access-wallet-glass-rim-soft: rgba(255, 255, 255, 0.18);
+    --access-wallet-glass-inset-shadow: rgba(0, 0, 0, 0.3);
+    --access-wallet-glass-hover-border: rgba(255, 255, 255, 0.64);
+    --access-wallet-glass-highlight: rgba(255, 255, 255, 0.3);
   }
 
   html[data-theme] {
