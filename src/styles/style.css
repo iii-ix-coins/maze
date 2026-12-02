@@ -20,7 +20,7 @@
 @layer reset, tokens, base, fx, layout, components, pages, utilities;
 
 :root {
-    --green: #006400ff;
+    --dark-spruce: #0d2818;
 }
 
 /* ==========================================================================
