@@ -205,9 +205,9 @@
     --nav-active-bg: var(--green-3);
     --nav-sub-bg: var(--dark-spruce);
     /* Root SVG pigment follows the bright foreground greens, not the dark canvas. */
-    --svg-icon-primary: var(--slime-lime);
+    --svg-icon-primary: var(--radioactive-grass);
     --svg-icon-secondary: var(--radioactive-grass);
-    --svg-icon-accent: var(--chartreuse);
+    --svg-icon-accent: var(--radioactive-grass);
     --svg-icon-on-accent: var(--dark-spruce);
 
     /* Transparent Home and site-chrome surfaces: the page canvas shows through. */
