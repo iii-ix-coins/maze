@@ -88,8 +88,8 @@ if (!gameFeedCss.includes('var(--home-feed-panel-surface)') || !gameFeedCss.incl
 if (!homeHeroCss.includes('background: var(--home-hero-surface)') || !homeHeroCss.includes('background: var(--home-hero-glow-surface)')) {
   errors.push('Home Hero and its glow must consume semantic Home surface tokens.');
 }
-if (!/--svg-icon-primary:\s*var\(--slime-lime\)/.test(themeTokens.match(/html\[data-theme=["']grass["']\]\s*\{([\s\S]*?)\n\s*\}/m)?.[1] ?? '')) {
-  errors.push('Grass primary SVG pigment must use the bright slime-lime foreground.');
+if (!/--svg-icon-primary:\s*var\(--radioactive-grass\)/.test(themeTokens.match(/html\[data-theme=["']grass["']\]\s*\{([\s\S]*?)\n\s*\}/m)?.[1] ?? '')) {
+  errors.push('Grass primary SVG pigment must use the radioactive-grass foreground.');
 }
 if (!hero.includes('<ThemedSvgIcon') || /<img[\s\S]{0,240}slide\.visualSrc/.test(hero)) {
   errors.push('Home hero SVG artwork must use ThemedSvgIcon rather than an untinted external img.');
@@ -159,6 +159,20 @@ for (const name of ['wallet-bg-grass.svg', 'wallet-bg-dark.svg', 'wallet-bg-ligh
   }
   if (!fs.existsSync(path.join(root, 'public/css/images', name))) {
     errors.push(`MazeBackground theme asset is missing: public/css/images/${name}.`);
+  }
+}
+
+// The full-page theme background artwork must obey the exact two-pigment contract.
+const themeSvgPalettes = {
+  light: new Set(['#000000', '#ffffff']),
+  dark: new Set(['#000000', '#ffffff']),
+  grass: new Set(['#0d2818', '#70e000']),
+};
+for (const [theme, allowed] of Object.entries(themeSvgPalettes)) {
+  const svg = read(`public/css/images/wallet-bg-${theme}.svg`).toLowerCase();
+  const pigments = new Set(svg.match(/#[0-9a-f]{6}\b/g) ?? []);
+  for (const pigment of pigments) {
+    if (!allowed.has(pigment)) errors.push(`${theme} background SVG contains a forbidden pigment: ${pigment}`);
   }
 }
 

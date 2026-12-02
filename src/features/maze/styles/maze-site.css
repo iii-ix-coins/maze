@@ -3752,97 +3752,61 @@
     }
 
 
-    /* MAZE TEXT THEME BRIDGE */
-
-    /* Grass — semantic values come from the global palette in theme-tokens.css. */
-    html[data-theme="grass"] .maze-app {
-        --ground: var(--green);
-        --ground-2: var(--green);
-        --haze: var(--ar-text);
-        --fog: var(--ar-soft);
-        --line: var(--ar-line);
-        --glass: var(--surface-solid);
-        --moss: var(--bright-fern);
-        --moss-rgb: 56, 176, 0;
-        --moss-highlight: var(--radioactive-grass);
-        --moss-depth: var(--dark-spruce);
-        --lantern: var(--slime-lime);
-        --lantern-rgb: 158, 240, 26;
-        --lantern-highlight: var(--chartreuse);
-        --lantern-depth: var(--green-2);
-        --sky: var(--radioactive-grass);
-        --sky-rgb: 112, 224, 0;
-        --sky-highlight: var(--slime-lime);
-        --sky-depth: var(--dark-spruce);
-        --coral: var(--chartreuse);
-        --coral-rgb: 204, 255, 51;
-        --coral-highlight: var(--slime-lime);
-        --coral-depth: var(--green-2);
-    }
-
-    /* Light */
-    html[data-theme="light"] .maze-app {
-        --haze: #111827;
-        --fog: #374151;
-        --moss: #166534;
-        --moss-rgb: 22, 101, 52;
-        --moss-highlight: #7FAA8F;
-        --moss-depth: #0B351B;
-        --lantern: #956000;
-        --lantern-rgb: 149, 96, 0;
-        --lantern-highlight: #C5A873;
-        --lantern-depth: #4D3200;
-    }
-
+    /* MAZE THEME BRIDGE — strictly inherits the two-colour global palette. */
+    html[data-theme="light"] .maze-app,
+    html[data-theme="dark"] .maze-app,
+    html[data-theme="grass"] .maze-app,
+    html[data-theme="light"] .maze-app .cg,
+    html[data-theme="dark"] .maze-app .cg,
     html[data-theme="grass"] .maze-app .cg {
-        --ground: var(--green);
-        --ground-2: var(--green);
-        --moss: var(--bright-fern);
-        --moss-rgb: 56, 176, 0;
-        --lantern: var(--slime-lime);
-        --lantern-rgb: 158, 240, 26;
+        --ground: var(--ar-bg);
+        --ground-2: var(--ar-bg);
         --haze: var(--ar-text);
-        --fog: var(--ar-soft);
+        --fog: var(--ar-text);
         --line: var(--ar-line);
         --glass: var(--surface-solid);
+        --moss: var(--ar-accent);
+        --moss-rgb: var(--ar-rgb);
+        --moss-highlight: var(--ar-accent);
+        --moss-depth: var(--ar-bg);
+        --lantern: var(--ar-accent);
+        --lantern-rgb: var(--ar-rgb);
+        --lantern-highlight: var(--ar-accent);
+        --lantern-depth: var(--ar-bg);
+        --sky: var(--ar-accent);
+        --sky-rgb: var(--ar-rgb);
+        --sky-highlight: var(--ar-accent);
+        --sky-depth: var(--ar-bg);
+        --coral: var(--ar-accent);
+        --coral-rgb: var(--ar-rgb);
+        --coral-highlight: var(--ar-accent);
+        --coral-depth: var(--ar-bg);
     }
 
-    html[data-theme="dark"] .maze-app .cg {
-        --ground: rgba(8, 12, 22, .9);
-        --ground-2: rgba(15, 22, 38, .94);
-        --moss: var(--azure, #8fb0ff);
-        --moss-rgb: 143, 176, 255;
-        --moss-highlight: #C1D4FF;
-        --moss-depth: #4A5C85;
-        --lantern: var(--gold, #f0cf76);
-        --lantern-rgb: 240, 207, 118;
-        --lantern-highlight: #F7E5B4;
-        --lantern-depth: #7D6C3D;
-        --haze: #edf2ff;
-        --fog: #a3aec2;
-        --line: rgba(190, 205, 235, .17);
-        --glass: rgba(190, 205, 235, .055);
+    html[data-theme] .maze-app .cg,
+    html[data-theme] .maze-app .lb,
+    html[data-theme] .maze-app .cg-panel,
+    html[data-theme] .maze-app .cg-card,
+    html[data-theme] .maze-app .lb-card,
+    html[data-theme] .maze-app .cg-step,
+    html[data-theme] .maze-app [class*="panel"],
+    html[data-theme] .maze-app [class*="card"],
+    html[data-theme] .maze-app [class*="tile"] {
+        color: var(--ar-text);
+        background-color: var(--surface-solid);
+        border-color: var(--ar-line);
+        box-shadow: none;
     }
 
-    html[data-theme="light"] .maze-app .cg {
-        --ground: rgba(247, 250, 248, .92);
-        --ground-2: rgba(255, 255, 255, .96);
-        --sky: #315fba;
-        --sky-rgb: 49, 95, 186;
-        --sky-highlight: #8EA7D9;
-        --sky-depth: #193161;
-        --coral: #bd4b42;
-        --coral-rgb: 189, 75, 66;
-        --coral-highlight: #DB9C97;
-        --coral-depth: #622722;
-        --haze: #111827;
-        --fog: #374151;
-        --moss: #166534;
-        --moss-rgb: 22, 101, 52;
-        --lantern: #956000;
-        --lantern-rgb: 149, 96, 0;
-        --line: rgba(26, 62, 43, .19);
-        --glass: rgba(255, 255, 255, .66);
+    html[data-theme] .maze-app :where(button, input, select, textarea, [role="button"]) {
+        color: var(--ar-text);
+        background-color: var(--surface-solid);
+        border-color: var(--ar-line);
+        box-shadow: none;
+    }
+
+    html[data-theme] .maze-app :where(p, small, .lb-sub, .lb-facts, .cg-rail-text b, input::placeholder) {
+        color: var(--ar-text);
     }
 
     .maze-app .cg {
@@ -3994,3 +3958,25 @@
 
 }
 
+
+/* Final palette guard: legacy Maze controls may not introduce third pigments. */
+html[data-theme] .maze-app :where(.cg, .lb, .cg-panel, .cg-card, .lb-card, .cg-step,
+  [class*="panel"], [class*="card"], [class*="tile"], button, input, select, textarea,
+  [role="button"], .cg-node, .cg-lens-dot, .cg-dial-knob) {
+  color: var(--ar-text) !important;
+  background-color: var(--surface-solid) !important;
+  border-color: var(--ar-line) !important;
+  box-shadow: none !important;
+  text-shadow: none !important;
+}
+
+html[data-theme] .maze-app :where(p, small, label, .lb-sub, .lb-facts, .cg-rail-text,
+  .cg-name input::placeholder) {
+  color: var(--ar-text) !important;
+}
+
+html[data-theme] .maze-app :where(button:hover, [role="button"]:hover, .btn[aria-pressed="true"]) {
+  color: var(--ar-bg) !important;
+  background-color: var(--ar-text) !important;
+  border-color: var(--ar-text) !important;
+}

@@ -1756,92 +1756,31 @@ html[data-theme="grass"] .nav {
             0 var(--site-frame-cut));
 }
 
-/* Liquid-glass lens treatment, scoped to wallet actions in the signed-out gate.
-   The existing angular MAZE clip-path is deliberately retained (no rounded corners). */
+/* Flat wallet actions: surfaces use only the active theme's two base pigments. */
 .site-access-wallet .nav-wallet-button.is-primary {
     position: relative;
-    isolation: isolate;
-    overflow: hidden;
     min-height: 54px;
     padding: 12px 18px;
-    border: 1px solid var(--access-wallet-glass-border);
+    border: 1px solid var(--ar-line);
     border-radius: 0;
-    background-color: var(--access-wallet-glass-background);
-    background-image:
-        linear-gradient(
-            135deg,
-            var(--access-wallet-glass-highlight) 0%,
-            rgba(255, 255, 255, 0.1) 18%,
-            transparent 43%,
-            rgba(255, 255, 255, 0.035) 68%,
-            var(--access-wallet-glass-rim-soft) 100%
-        ),
-        linear-gradient(
-            180deg,
-            rgba(255, 255, 255, 0.075) 0%,
-            rgba(0, 0, 0, 0.045) 100%
-        );
+    background: var(--surface-solid);
+    background-image: none;
     color: var(--ar-text);
     font-size: clamp(18px, 5.2vw, 22px);
     font-weight: 700;
     line-height: 1.2;
-    box-shadow:
-        inset 2px -2px 1px -1px var(--access-wallet-glass-rim),
-        inset -2px 2px 1px -1px var(--access-wallet-glass-rim),
-        inset 6px -6px 1px -6px var(--access-wallet-glass-rim-soft),
-        inset -6px 6px 1px -6px var(--access-wallet-glass-rim-soft),
-        inset 0 0 2px var(--access-wallet-glass-inset-shadow),
-        var(--access-wallet-glass-shadow);
-    -webkit-backdrop-filter: blur(var(--access-wallet-glass-blur)) saturate(1.08);
-    backdrop-filter: blur(var(--access-wallet-glass-blur)) saturate(1.08);
-    transition:
-        border-color 220ms ease,
-        box-shadow 220ms ease,
-        transform 220ms ease;
+    box-shadow: none;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    transition: background-color 160ms ease, color 160ms ease, transform 160ms ease;
 }
 
-/* Fine lens rim: a second, softly blurred bevel follows the MAZE chamfer. */
-.site-access-wallet .nav-wallet-button.is-primary::before {
-    content: "";
-    position: absolute;
-    z-index: 0;
-    inset: 1px;
-    border: 1px solid var(--access-wallet-glass-rim-soft);
-    box-shadow:
-        inset 1px 1px 0 var(--access-wallet-glass-rim),
-        inset -1px -1px 0 rgba(255, 255, 255, 0.08);
-    filter: blur(0.65px);
-    opacity: 0.86;
-    clip-path: inherit;
-    -webkit-clip-path: inherit;
-    pointer-events: none;
-    transition: opacity 220ms ease, filter 220ms ease;
-}
-
-/* Broad specular reflection replaces the capsule's circular lens highlight. */
+.site-access-wallet .nav-wallet-button.is-primary::before,
 .site-access-wallet .nav-wallet-button.is-primary::after {
-    content: "";
-    position: absolute;
-    z-index: 0;
-    inset: -8% -3%;
-    background: linear-gradient(
-        118deg,
-        transparent 13%,
-        rgba(255, 255, 255, 0.05) 27%,
-        rgba(255, 255, 255, 0.24) 43%,
-        rgba(255, 255, 255, 0.055) 54%,
-        transparent 72%
-    );
-    filter: blur(7px);
-    opacity: 0.72;
-    transform: translateX(-3%);
-    clip-path: inherit;
-    -webkit-clip-path: inherit;
-    pointer-events: none;
-    transition: opacity 220ms ease, transform 220ms ease;
+    content: none;
+    display: none;
 }
 
-/* Keep labels and wallet indicators above the optical layers. */
 .site-access-wallet .nav-wallet-button.is-primary > * {
     position: relative;
     z-index: 1;
@@ -1853,41 +1792,22 @@ html[data-theme="grass"] .nav {
 }
 
 .site-access-wallet .nav-wallet-button.is-primary:hover:not(:disabled) {
-    border-color: var(--access-wallet-glass-hover-border);
-    box-shadow:
-        inset 2px -2px 1px -1px var(--access-wallet-glass-rim),
-        inset -2px 2px 1px -1px var(--access-wallet-glass-rim),
-        inset 6px -6px 1px -6px var(--access-wallet-glass-rim-soft),
-        inset -6px 6px 1px -6px var(--access-wallet-glass-rim-soft),
-        inset 0 0 3px var(--access-wallet-glass-inset-shadow),
-        0 7px 24px rgba(0, 0, 0, 0.18);
-    transform: translateY(-2px);
-}
-
-.site-access-wallet .nav-wallet-button.is-primary:hover:not(:disabled)::before {
-    opacity: 1;
-    filter: blur(0.35px);
-}
-
-.site-access-wallet .nav-wallet-button.is-primary:hover:not(:disabled)::after {
-    opacity: 1;
-    transform: translateX(0);
+    background: var(--ar-text);
+    color: var(--ar-bg);
+    border-color: var(--ar-text);
+    box-shadow: none;
+    transform: translateY(-1px);
 }
 
 .site-access-wallet .nav-wallet-button.is-primary:active:not(:disabled) {
-    box-shadow:
-        inset 2px 2px 4px rgba(0, 0, 0, 0.18),
-        inset -1px -1px 0 var(--access-wallet-glass-rim-soft),
-        0 2px 8px rgba(0, 0, 0, 0.12);
-    transform: translateY(0) scale(0.985);
-}
-
-.site-access-wallet .nav-wallet-button.is-primary:active:not(:disabled)::after {
-    opacity: 0.42;
+    background: var(--ar-bg);
+    color: var(--ar-text);
+    transform: translateY(0);
+    box-shadow: none;
 }
 
 .site-access-wallet .nav-wallet-button.is-primary:disabled {
-    opacity: 0.68;
+    opacity: 1;
     cursor: not-allowed;
 }
 
@@ -2168,107 +2088,82 @@ html[data-theme="grass"] .nav {
 
 /* —— 1 · TOKENS ———————————————————————————————————————————————————————— */
 
-/* palette · DARK (default) */
+/* palette · DARK (default): pure black canvas and white ink. */
 .header {
-    --hdr-text: #f4f7f5;
-    --hdr-text-soft: #d3dcd7;
-    --hdr-label: #9ba8a0;
-    --hdr-dim: #8a968f;
-    /* placeholder dash, "Coming soon" */
-
-    --hdr-lift: 0 10px 26px -12px rgba(0, 0, 0, 0.85);
-    --hdr-focus: #b8ff5c;
-
-    --hdr-border: var(--stroke-hi);
-    --hdr-border-hover: oklch(0.87 0.17 170 / 0.6);
-
-    --hdr-gain: oklch(0.87 0.17 170);
-    --hdr-loss: oklch(0.73 0.185 20);
-
-    --hdr-spot-ring: oklch(0.87 0.17 170 / 0.95);
-    /* hover ring that follows the cursor */
-    --hdr-spot-ring-2: oklch(0.79 0.12 225 / 0.4);
-    --hdr-spot-glow: oklch(1 0 0 / 0.07);
-
-    --hdr-skel-lo: oklch(1 0 0 / 0.05);
-    /* loading shimmer */
-    --hdr-skel-hi: oklch(1 0 0 / 0.14);
-
-    --hdr-icon-filter: brightness(2.8) saturate(1.2);
-    /* copy-logo.svg is navy #3e5274 */
-    --hdr-copied-bg: oklch(0.87 0.17 170);
-    --hdr-copied-icon: brightness(0.25);
-    --hdr-copied-glow: 0 0 0 1px oklch(0.87 0.17 170 / 0.4), 0 0 44px -8px oklch(0.87 0.17 170 / 0.5);
-
-    --hdr-brand-sol: #00e8b5;
-    --hdr-brand-pump: #5fcb88;
-    --hdr-brand-jup: #14bad6;
+    --hdr-text: #ffffff;
+    --hdr-text-soft: #ffffff;
+    --hdr-label: #ffffff;
+    --hdr-dim: #ffffff;
+    --hdr-lift: none;
+    --hdr-focus: #ffffff;
+    --hdr-border: #ffffff;
+    --hdr-border-hover: #ffffff;
+    --hdr-gain: #ffffff;
+    --hdr-loss: #ffffff;
+    --hdr-spot-ring: #ffffff;
+    --hdr-spot-ring-2: #ffffff;
+    --hdr-spot-glow: none;
+    --hdr-skel-lo: #000000;
+    --hdr-skel-hi: #ffffff;
+    --hdr-icon-filter: none;
+    --hdr-copied-bg: #ffffff;
+    --hdr-copied-icon: brightness(0);
+    --hdr-copied-glow: none;
+    --hdr-brand-sol: #ffffff;
+    --hdr-brand-pump: #ffffff;
+    --hdr-brand-jup: #ffffff;
 }
 
 /* palette · LIGHT — dark ink on white: deep green / red, blue for interaction */
 html[data-theme="light"] .header {
-    --hdr-text: #111827;
-    --hdr-text-soft: #374151;
-    --hdr-label: #475569;
-    --hdr-dim: #64748b;
-
-    --hdr-lift: 0 10px 24px -12px rgba(26, 34, 48, 0.4);
-    --hdr-focus: #1d4ed8;
-
-    --hdr-border: rgba(26, 34, 48, 0.22);
-    --hdr-border-hover: rgba(29, 78, 216, 0.6);
-
-    --hdr-gain: #0a6b1f;
-    --hdr-loss: #b3261e;
-
-    --hdr-spot-ring: rgba(29, 78, 216, 0.9);
-    --hdr-spot-ring-2: rgba(10, 107, 31, 0.35);
-    --hdr-spot-glow: rgba(26, 34, 48, 0.06);
-
-    --hdr-skel-lo: rgba(26, 34, 48, 0.06);
-    --hdr-skel-hi: rgba(26, 34, 48, 0.16);
-
-    --hdr-icon-filter: brightness(0.6) saturate(1.1);
-    --hdr-copied-bg: #0a6b1f;
+    --hdr-text: #000000;
+    --hdr-text-soft: #000000;
+    --hdr-label: #000000;
+    --hdr-dim: #000000;
+    --hdr-lift: none;
+    --hdr-focus: #000000;
+    --hdr-border: #000000;
+    --hdr-border-hover: #000000;
+    --hdr-gain: #000000;
+    --hdr-loss: #000000;
+    --hdr-spot-ring: #000000;
+    --hdr-spot-ring-2: #000000;
+    --hdr-spot-glow: none;
+    --hdr-skel-lo: #ffffff;
+    --hdr-skel-hi: #000000;
+    --hdr-icon-filter: none;
+    --hdr-copied-bg: #000000;
     --hdr-copied-icon: brightness(0) invert(1);
-    --hdr-copied-glow: 0 0 0 1px rgba(10, 107, 31, 0.5), 0 8px 20px -8px rgba(10, 107, 31, 0.55);
-
-    --hdr-brand-sol: #067a62;
-    --hdr-brand-pump: #17803f;
-    --hdr-brand-jup: #0a7389;
+    --hdr-copied-glow: none;
+    --hdr-brand-sol: #000000;
+    --hdr-brand-pump: #000000;
+    --hdr-brand-jup: #000000;
 }
 
 /* palette · GRASS — exact supplied green palette on a deep-green canvas */
 html[data-theme="grass"] .header {
     --hdr-text: var(--radioactive-grass);
-    --hdr-text-soft: var(--slime-lime);
+    --hdr-text-soft: var(--radioactive-grass);
     --hdr-label: var(--radioactive-grass);
     --hdr-dim: var(--radioactive-grass);
-
     --hdr-lift: none;
-    --hdr-focus: var(--chartreuse);
-
+    --hdr-focus: var(--radioactive-grass);
     --hdr-border: var(--radioactive-grass);
     --hdr-border-hover: var(--radioactive-grass);
-
     --hdr-gain: var(--radioactive-grass);
-    --hdr-loss: var(--chartreuse);
-
-    --hdr-spot-ring: var(--slime-lime);
-    --hdr-spot-ring-2: var(--bright-fern);
+    --hdr-loss: var(--radioactive-grass);
+    --hdr-spot-ring: var(--radioactive-grass);
+    --hdr-spot-ring-2: var(--radioactive-grass);
     --hdr-spot-glow: none;
-
-    --hdr-skel-lo: rgba(56, 176, 0, 0.14);
-    --hdr-skel-hi: rgba(112, 224, 0, 0.24);
-
+    --hdr-skel-lo: var(--dark-spruce);
+    --hdr-skel-hi: var(--radioactive-grass);
     --hdr-icon-filter: none;
-    --hdr-copied-bg: var(--chartreuse);
-    --hdr-copied-icon: brightness(0.25);
+    --hdr-copied-bg: var(--radioactive-grass);
+    --hdr-copied-icon: none;
     --hdr-copied-glow: none;
-
-    --hdr-brand-sol: var(--chartreuse);
+    --hdr-brand-sol: var(--radioactive-grass);
     --hdr-brand-pump: var(--radioactive-grass);
-    --hdr-brand-jup: var(--slime-lime);
+    --hdr-brand-jup: var(--radioactive-grass);
 }
 
 /* —— 2 · INK  (text colour follows the theme) ————————————————————————— */

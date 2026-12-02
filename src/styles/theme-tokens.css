@@ -12,27 +12,26 @@
     --shadow-3: none;
     --ar-brk: none;
     --ar-glow: none;
-    --svg-icon-primary: #333333;
-    --svg-icon-secondary: #555555;
-    --svg-icon-accent: #333333;
+    --svg-icon-primary: #000000;
+    --svg-icon-secondary: #000000;
+    --svg-icon-accent: #000000;
     --svg-icon-on-accent: #ffffff;
-    --ar-line-rgb: 102, 102, 102;
+    --ar-line-rgb: 0, 0, 0;
     --ar-fill-rgb: 0, 0, 0;
-    --ar-hot-rgb: 204, 204, 204;
-
-    --access-wallet-glass-background: transparent;
-    --access-wallet-glass-border: rgba(255, 255, 255, 0.38);
-    --access-wallet-glass-rim: rgba(255, 255, 255, 0.82);
-    --access-wallet-glass-rim-soft: rgba(255, 255, 255, 0.24);
-    --access-wallet-glass-inset-shadow: rgba(0, 0, 0, 0.24);
-    --access-wallet-glass-hover-border: rgba(255, 255, 255, 0.68);
-    --access-wallet-glass-highlight: rgba(255, 255, 255, 0.32);
-    --access-wallet-glass-shadow: 0 4px 30px rgba(0, 0, 0, 0.1);
-    --access-wallet-glass-blur: 2px;
+    --ar-hot-rgb: 0, 0, 0;
   }
 
   html[data-theme="light"] {
     color-scheme: light;
+    --dark-spruce: #ffffff;
+    --radioactive-grass: #000000;
+    --green: #ffffff;
+    --green-2: #ffffff;
+    --green-3: #ffffff;
+    --bright-fern: #000000;
+    --slime-lime: #000000;
+    --chartreuse: #000000;
+
     --ar-bg: #ffffff;
     --ar-fill: #ffffff;
     --ar-fill-2: #ffffff;
@@ -41,52 +40,53 @@
     --panel-bg: #ffffff;
     --tile-bg: #ffffff;
     --field-bg: #ffffff;
-    --veil: #f2f2f2;
-    --ar-text: #333333;
-    --ar-soft: #555555;
-    --ar-mute: #777777;
-    --ar-line: #666666;
-    --ar-line-rgb: 102, 102, 102;
+    --veil: #ffffff;
+    --ar-text: #000000;
+    --ar-soft: #000000;
+    --ar-mute: #000000;
+    --ar-line: #000000;
+    --ar-line-rgb: 0, 0, 0;
     --ar-fill-rgb: 255, 255, 255;
-    --ar-hot-rgb: 68, 68, 68;
-    --ar-accent: #333333;
-    --ar-rgb: 51, 51, 51;
-    --ar-accent-2: #555555;
-    --ar-accent-2-rgb: 85, 85, 85;
-    --ar-hot: #444444;
+    --ar-hot-rgb: 0, 0, 0;
+    --ar-accent: #000000;
+    --ar-rgb: 0, 0, 0;
+    --ar-accent-2: #000000;
+    --ar-accent-2-rgb: 0, 0, 0;
+    --ar-hot: #000000;
     --ar-on-accent: #ffffff;
-    --stroke: #666666;
-    --stroke-hi: #333333;
-    --text: #333333;
-    --text-soft: #555555;
-    --text-mute: #777777;
-    --text-dim: #777777;
-    --mint: #444444;
-    --mint-deep: #555555;
-    --azure: #555555;
-    --violet: #444444;
-    --gold: #555555;
-    --coral: #444444;
-    --gain: #444444;
-    --loss: #555555;
+    --stroke: #000000;
+    --stroke-hi: #000000;
+    --text: #000000;
+    --text-soft: #000000;
+    --text-mute: #000000;
+    --text-dim: #000000;
+    --mint: #000000;
+    --mint-deep: #000000;
+    --azure: #000000;
+    --violet: #000000;
+    --gold: #000000;
+    --coral: #000000;
+    --gain: #000000;
+    --loss: #000000;
     --page-background: #ffffff;
+    --site-header-theme-active-border: #000000;
     --shadow-1: none;
     --shadow-2: none;
     --shadow-3: none;
     --ar-glow: none;
-    --nav-text: #333333;
-    --nav-muted: #555555;
-    --nav-accent: #333333;
-    --nav-active-text: #333333;
-    --nav-disabled: #777777;
+    --nav-text: #000000;
+    --nav-muted: #000000;
+    --nav-accent: #000000;
+    --nav-active-text: #000000;
+    --nav-disabled: #000000;
     --nav-panel: #ffffff;
-    --nav-border: #666666;
-    --nav-hover-bg: #f2f2f2;
-    --nav-active-bg: #e8e8e8;
-    --nav-sub-bg: #f7f7f7;
-    --svg-icon-primary: #333333;
-    --svg-icon-secondary: #555555;
-    --svg-icon-accent: #333333;
+    --nav-border: #000000;
+    --nav-hover-bg: #ffffff;
+    --nav-active-bg: #000000;
+    --nav-sub-bg: #ffffff;
+    --svg-icon-primary: #000000;
+    --svg-icon-secondary: #000000;
+    --svg-icon-accent: #000000;
     --svg-icon-on-accent: #ffffff;
 
     /* Home and navigation keep their established Light surfaces. */
@@ -96,18 +96,19 @@
     --home-feed-panel-surface: var(--panel-bg);
     --home-feed-media-surface: var(--tile-bg);
     --home-feed-control-active-surface: var(--nav-active-bg);
-
-    --access-wallet-glass-background: rgba(255, 255, 255, 0.3);
-    --access-wallet-glass-border: rgba(48, 48, 48, 0.28);
-    --access-wallet-glass-rim: rgba(255, 255, 255, 0.94);
-    --access-wallet-glass-rim-soft: rgba(0, 0, 0, 0.08);
-    --access-wallet-glass-inset-shadow: rgba(0, 0, 0, 0.14);
-    --access-wallet-glass-hover-border: rgba(40, 40, 40, 0.46);
-    --access-wallet-glass-highlight: rgba(255, 255, 255, 0.58);
   }
 
   html[data-theme="dark"] {
     color-scheme: dark;
+    --dark-spruce: #000000;
+    --radioactive-grass: #ffffff;
+    --green: #000000;
+    --green-2: #000000;
+    --green-3: #000000;
+    --bright-fern: #ffffff;
+    --slime-lime: #ffffff;
+    --chartreuse: #ffffff;
+
     --ar-bg: #000000;
     --ar-fill: #000000;
     --ar-fill-2: #000000;
@@ -116,51 +117,52 @@
     --panel-bg: #000000;
     --tile-bg: #000000;
     --field-bg: #000000;
-    --veil: #171717;
-    --ar-text: #e6e6e6;
-    --ar-soft: #c4c4c4;
-    --ar-mute: #999999;
-    --ar-line: #999999;
-    --ar-line-rgb: 153, 153, 153;
+    --veil: #000000;
+    --ar-text: #ffffff;
+    --ar-soft: #ffffff;
+    --ar-mute: #ffffff;
+    --ar-line: #ffffff;
+    --ar-line-rgb: 255, 255, 255;
     --ar-fill-rgb: 0, 0, 0;
-    --ar-hot-rgb: 204, 204, 204;
-    --ar-accent: #e0e0e0;
-    --ar-rgb: 224, 224, 224;
-    --ar-accent-2: #bdbdbd;
-    --ar-accent-2-rgb: 189, 189, 189;
-    --ar-hot: #cccccc;
+    --ar-hot-rgb: 255, 255, 255;
+    --ar-accent: #ffffff;
+    --ar-rgb: 255, 255, 255;
+    --ar-accent-2: #ffffff;
+    --ar-accent-2-rgb: 255, 255, 255;
+    --ar-hot: #ffffff;
     --ar-on-accent: #000000;
-    --stroke: #999999;
-    --stroke-hi: #d0d0d0;
-    --text: #e6e6e6;
-    --text-soft: #c4c4c4;
-    --text-mute: #999999;
-    --text-dim: #999999;
-    --mint: #d8d8d8;
-    --mint-deep: #bdbdbd;
-    --azure: #c4c4c4;
-    --violet: #bdbdbd;
-    --gold: #d0d0d0;
-    --coral: #c4c4c4;
-    --gain: #d8d8d8;
-    --loss: #bdbdbd;
+    --stroke: #ffffff;
+    --stroke-hi: #ffffff;
+    --text: #ffffff;
+    --text-soft: #ffffff;
+    --text-mute: #ffffff;
+    --text-dim: #ffffff;
+    --mint: #ffffff;
+    --mint-deep: #ffffff;
+    --azure: #ffffff;
+    --violet: #ffffff;
+    --gold: #ffffff;
+    --coral: #ffffff;
+    --gain: #ffffff;
+    --loss: #ffffff;
     --page-background: #000000;
+    --site-header-theme-active-border: #ffffff;
     --shadow-1: none;
     --shadow-2: none;
     --shadow-3: none;
     --ar-glow: none;
-    --nav-text: #e6e6e6;
-    --nav-muted: #c4c4c4;
-    --nav-accent: #e0e0e0;
-    --nav-active-text: #ffffff;
-    --nav-disabled: #999999;
+    --nav-text: #ffffff;
+    --nav-muted: #ffffff;
+    --nav-accent: #ffffff;
+    --nav-active-text: #000000;
+    --nav-disabled: #ffffff;
     --nav-panel: #000000;
-    --nav-border: #999999;
-    --nav-hover-bg: #171717;
-    --nav-active-bg: #242424;
-    --nav-sub-bg: #101010;
+    --nav-border: #ffffff;
+    --nav-hover-bg: #000000;
+    --nav-active-bg: #ffffff;
+    --nav-sub-bg: #000000;
     --svg-icon-primary: #ffffff;
-    --svg-icon-secondary: #c4c4c4;
+    --svg-icon-secondary: #ffffff;
     --svg-icon-accent: #ffffff;
     --svg-icon-on-accent: #000000;
 
@@ -171,89 +173,79 @@
     --home-feed-panel-surface: var(--panel-bg);
     --home-feed-media-surface: var(--tile-bg);
     --home-feed-control-active-surface: var(--nav-active-bg);
-
-    --access-wallet-glass-background: rgba(0, 0, 0, 0.3);
-    --access-wallet-glass-border: rgba(255, 255, 255, 0.4);
-    --access-wallet-glass-rim: rgba(255, 255, 255, 0.84);
-    --access-wallet-glass-rim-soft: rgba(255, 255, 255, 0.2);
-    --access-wallet-glass-inset-shadow: rgba(0, 0, 0, 0.34);
-    --access-wallet-glass-hover-border: rgba(255, 255, 255, 0.68);
-    --access-wallet-glass-highlight: rgba(255, 255, 255, 0.3);
   }
 
   html[data-theme="grass"] {
     color-scheme: dark;
-
-    /* Exact Grass palette supplied for the site theme. */
-    --dark-spruce: #0d2818;
-    --green: #04471c;
-    --green-2: #007200ff;
-    --green-3: #008000ff;
-    --bright-fern: #38b000ff;
+    /* The only permitted Grass pigments are dark spruce and radioactive grass. */
+--dark-spruce: #0d2818;
+    --green: var(--dark-spruce);
+    --green-2: var(--dark-spruce);
+    --green-3: var(--dark-spruce);
+    --bright-fern: var(--radioactive-grass);
     --radioactive-grass: #70e000ff;
-    --slime-lime: #9ef01aff;
-    --chartreuse: #ccff33ff;
+    --slime-lime: var(--radioactive-grass);
+    --chartreuse: var(--radioactive-grass);
 
     /* The page canvas is always the requested deep green. */
     --ar-bg: var(--dark-spruce);
     --page-background: var(--dark-spruce);
+    --site-header-theme-active-border: var(--radioactive-grass);
     --maze-canvas: var(--dark-spruce);
 
     /* General site/game surfaces stay solid; the Create Dock action uses the shared icon treatment. */
-    --ar-fill: var(--green-2);
+    --ar-fill: var(--dark-spruce);
     --ar-fill-2: var(--dark-spruce);
     --surface-solid: var(--dark-spruce);
     --surface-glass: var(--dark-spruce);
     --panel-bg: var(--dark-spruce);
-    --tile-bg: var(--green-2);
+    --tile-bg: var(--dark-spruce);
     --field-bg: var(--dark-spruce);
-    --veil: var(--green-2);
-
-    /* Foreground, borders and accents use only the four bright palette greens. */
-    --ar-text: var(--slime-lime);
+    --veil: var(--dark-spruce);
+    --ar-text: var(--radioactive-grass);
     --ar-soft: var(--radioactive-grass);
     --ar-mute: var(--radioactive-grass);
     --ar-line: var(--radioactive-grass);
     --ar-line-rgb: 112, 224, 0;
-    --ar-fill-rgb: 0, 114, 0;
-    --ar-hot-rgb: 204, 255, 51;
+    --ar-fill-rgb: 13, 40, 24;
+    --ar-hot-rgb: 112, 224, 0;
     --ar-accent: var(--radioactive-grass);
     --ar-rgb: 112, 224, 0;
-    --ar-accent-2: var(--slime-lime);
-    --ar-accent-2-rgb: 158, 240, 26;
-    --ar-hot: var(--chartreuse);
+    --ar-accent-2: var(--radioactive-grass);
+    --ar-accent-2-rgb: 112, 224, 0;
+    --ar-hot: var(--radioactive-grass);
     --ar-on-accent: var(--dark-spruce);
 
     --stroke: var(--radioactive-grass);
-    --stroke-hi: var(--slime-lime);
-    --text: var(--slime-lime);
+    --stroke-hi: var(--radioactive-grass);
+    --text: var(--radioactive-grass);
     --text-soft: var(--radioactive-grass);
     --text-mute: var(--radioactive-grass);
     --text-dim: var(--radioactive-grass);
 
     --mint: var(--radioactive-grass);
-    --mint-deep: var(--bright-fern);
-    --azure: var(--slime-lime);
+    --mint-deep: var(--radioactive-grass);
+    --azure: var(--radioactive-grass);
     --violet: var(--radioactive-grass);
-    --gold: var(--chartreuse);
-    --coral: var(--chartreuse);
+    --gold: var(--radioactive-grass);
+    --coral: var(--radioactive-grass);
     --gain: var(--radioactive-grass);
-    --loss: var(--bright-fern);
+    --loss: var(--radioactive-grass);
 
     --shadow-1: none;
     --shadow-2: none;
     --shadow-3: none;
     --ar-glow: none;
 
-    --nav-text: var(--slime-lime);
+    --nav-text: var(--radioactive-grass);
     --nav-muted: var(--radioactive-grass);
-    --nav-accent: var(--chartreuse);
-    --nav-active-text: var(--chartreuse);
-    --nav-disabled: var(--bright-fern);
+    --nav-accent: var(--radioactive-grass);
+    --nav-active-text: var(--dark-spruce);
+    --nav-disabled: var(--radioactive-grass);
     --nav-panel: var(--dark-spruce);
     --nav-border: var(--radioactive-grass);
-    --nav-hover-bg: var(--green-2);
-    --nav-active-bg: var(--green-3);
+    --nav-hover-bg: var(--dark-spruce);
+    --nav-active-bg: var(--radioactive-grass);
     --nav-sub-bg: var(--dark-spruce);
     /* Root SVG pigment follows the bright foreground greens, not the dark canvas. */
     --svg-icon-primary: var(--radioactive-grass);
@@ -268,14 +260,6 @@
     --home-feed-panel-surface: transparent;
     --home-feed-media-surface: transparent;
     --home-feed-control-active-surface: transparent;
-
-    --access-wallet-glass-background: rgba(13, 40, 24, 0.3);
-    --access-wallet-glass-border: rgba(255, 255, 255, 0.36);
-    --access-wallet-glass-rim: rgba(255, 255, 255, 0.82);
-    --access-wallet-glass-rim-soft: rgba(255, 255, 255, 0.18);
-    --access-wallet-glass-inset-shadow: rgba(0, 0, 0, 0.3);
-    --access-wallet-glass-hover-border: rgba(255, 255, 255, 0.64);
-    --access-wallet-glass-highlight: rgba(255, 255, 255, 0.3);
   }
 
   html[data-theme] {
