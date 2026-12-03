@@ -7,22 +7,7 @@ import {
   normalizePath,
   resolveSiteRoute,
   getSiteRoutePathByNavKey,
-  isGuestAllowedPath,
-  GUEST_DEFAULT_ROUTE_ID,
 } from './routes';
-
-describe('guest route access policy', () => {
-  it('keeps Profile as the only guest destination and default landing route', () => {
-    expect(GUEST_DEFAULT_ROUTE_ID).toBe('profile');
-    expect(isGuestAllowedPath('/profile')).toBe(true);
-    expect(isGuestAllowedPath('/profile/')).toBe(true);
-    expect(isGuestAllowedPath('/')).toBe(false);
-    expect(isGuestAllowedPath('/explore')).toBe(false);
-    expect(isGuestAllowedPath('/maze')).toBe(false);
-    expect(isGuestAllowedPath('/maze.html')).toBe(false);
-    expect(isGuestAllowedPath('/notifications')).toBe(false);
-  });
-});
 
 describe('shared site route manifest', () => {
   it('defines every client path exactly once', () => {
@@ -63,7 +48,7 @@ describe('shared site route manifest', () => {
     expect(SOFT_NAVIGATION_PATHS.has('/profile')).toBe(true);
   });
 
-  it('keeps all registered site routes inside the same SPA document', () => {
+  it('allows all registered site routes to share same-document transitions', () => {
     expect(canSoftNavigateBetween('/', '/profile')).toBe(true);
     expect(canSoftNavigateBetween('/maze.html', '/')).toBe(true);
     expect(canSoftNavigateBetween('/play', '/explore')).toBe(true);

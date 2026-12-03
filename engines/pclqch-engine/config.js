@@ -11,7 +11,10 @@ const solanaTrackerKeysArray = rawSolanaTrackerKeys.split(',').map(k => k.trim()
 const config = Object.freeze({
   mintAddress: process.env.MINT_ADDRESS || '',
   intervalMs: Number(process.env.INTERVAL_MS) > 0 ? Number(process.env.INTERVAL_MS) : 1000,
-  dbFile: path.join(__dirname, 'data', 'prices.db'),
+  dbFile: path.resolve(process.env.PCLQCH_DB_PATH || path.join(__dirname, 'data', 'prices.db')),
+  historyRetentionDays: Number.isInteger(Number(process.env.PRICE_HISTORY_RETENTION_DAYS)) && Number(process.env.PRICE_HISTORY_RETENTION_DAYS) >= 1
+    ? Number(process.env.PRICE_HISTORY_RETENTION_DAYS)
+    : 15,
   priceEngineConfig: Object.freeze({
     engine: {
       timeoutMs: Number(process.env.PRICE_TIMEOUT_MS) > 0 ? Number(process.env.PRICE_TIMEOUT_MS) : 3000,

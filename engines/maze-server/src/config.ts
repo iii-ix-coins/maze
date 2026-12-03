@@ -47,6 +47,16 @@ export const envFlag = (name, auto) => {
 export const ON_RAILWAY = Boolean(process.env.RAILWAY_PROJECT_ID || process.env.RAILWAY_PUBLIC_DOMAIN);
 export const PLATFORM = ON_RAILWAY ? 'railway' : (process.env.NODE_ENV === 'production' ? 'production' : 'local');
 export const TRUST_PROXY = envFlag('MAZE_TRUST_PROXY', ON_RAILWAY);
+// Deployment identity is observability metadata only. It does not make the current
+// in-memory room registry shared or safe for horizontal replicas.
+export const REGION_ID = String(process.env.MAZE_REGION_ID || 'local').trim();
+export const CELL_ID = String(process.env.MAZE_CELL_ID || 'local-01').trim();
+export const INSTANCE_ID = String(process.env.MAZE_INSTANCE_ID || process.env.HOSTNAME || `pid-${process.pid}`).trim();
+export const STATE_BACKEND = 'process-memory';
+export const REQUESTED_STATE_BACKEND = String(process.env.MAZE_STATE_BACKEND || 'process-memory').trim().toLowerCase();
+export const TOPOLOGY_MODE = String(process.env.MAZE_TOPOLOGY_MODE || 'single-instance').trim().toLowerCase();
+// No shared-state adapter exists in this source version. Never infer readiness from an env label.
+export const MULTI_INSTANCE_READY = false;
 export const ALLOWED_ORIGINS = new Set((process.env.MAZE_ALLOWED_ORIGINS || '')
     .split(',').map(v => v.trim().replace(/\/+$/, '').toLowerCase()).filter(Boolean));
 export const LOOPBACK_HOSTS = new Set(['localhost', '127.0.0.1', '[::1]']);

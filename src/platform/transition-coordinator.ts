@@ -564,9 +564,25 @@ function waitForDocumentTransitionSurface(timeoutMs = 2_500): Promise<HTMLElemen
 
 /** Entry half of the WAAPI document-boundary fallback. */
 export async function animatePendingDocumentEntry(): Promise<void> {
-  // Legacy document-entry markers are consumed for compatibility, but page
-  // content no longer receives an entrance animation.
-  finishDocumentEntrySession();
+  try {
+    if (prefersReducedMotion()) return;
+    const surface = await waitForDocumentTransitionSurface();
+    if (!surface || typeof surface.animate !== 'function') return;
+
+    await waitForAnimationFrames();
+    if (!surface.isConnected) return;
+
+    document.documentElement.dataset.uiDocumentEntering = 'true';
+    const { distance } = getRouteMotionTokens();
+    await animateSurface(surface, [
+      { opacity: 0, transform: `translate3d(0, ${distance}, 0)` },
+      { opacity: 1, transform: 'translate3d(0, 0, 0)' },
+    ]);
+  } catch (animationError) {
+    console.warn('[transition] document entrance animation was skipped:', animationError);
+  } finally {
+    finishDocumentEntrySession();
+  }
 }
 
 function clearNavigationRecovery(): void {
@@ -604,10 +620,32 @@ export async function navigateDocument(
     return;
   }
 
-  // Cross-document navigation has no content-frame fade/slide either. Keep a
-  // short recovery lock only in case beforeunload cancels the navigation.
   documentNavigationInFlight = true;
+  await waitForTransitionQueueIdle();
   const sourceHref = window.location.href;
+  const root = document.documentElement;
+
+  const surface = prefersReducedMotion() ? null : getDocumentTransitionSurface();
+  let animation: Animation | null = null;
+  if (surface && typeof surface.animate === 'function') {
+    root.dataset.uiDocumentExiting = 'true';
+    try {
+      const { exitDistance, duration, easing } = getRouteMotionTokens();
+      animation = surface.animate([
+        { opacity: 1, transform: 'translate3d(0, 0, 0)' },
+        { opacity: 0, transform: `translate3d(0, -${exitDistance}, 0)` },
+      ], { duration, easing, fill: 'both' });
+      activeDocumentExitAnimation = animation;
+      // A cancelled animation must not cancel navigation; it only removes the visual enhancement.
+      try { await animation.finished; } catch { /* continue with the document navigation */ }
+      writePendingEntry(url);
+    } catch {
+      delete root.dataset.uiDocumentExiting;
+      animation = null;
+      activeDocumentExitAnimation = null;
+    }
+  }
+
   let didLeaveDocument = false;
   const onPageHide = () => {
     didLeaveDocument = true;
@@ -620,14 +658,16 @@ export async function navigateDocument(
     else window.location.assign(url.href);
   } catch {
     window.removeEventListener('pagehide', onPageHide);
-    restoreAfterCancelledNavigation();
+    restoreAfterCancelledNavigation(animation);
     return;
   }
 
+  // beforeunload may ask the user to confirm an unfinished race. If navigation
+  // is cancelled, restore the content and allow another navigation attempt.
   pendingRecoveryTimer = window.setTimeout(() => {
     pendingRecoveryTimer = null;
     if (didLeaveDocument || window.location.href !== sourceHref) return;
     window.removeEventListener('pagehide', onPageHide);
-    restoreAfterCancelledNavigation();
+    restoreAfterCancelledNavigation(animation);
   }, NAVIGATION_RECOVERY_DELAY_MS);
 }

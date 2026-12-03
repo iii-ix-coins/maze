@@ -17,13 +17,6 @@ export function resolveSiteRoute(pathname: string): SiteRoute | undefined {
   return SITE_ROUTES.find((route) => route.paths.includes(normalized));
 }
 
-/** Guests may access only their Profile page; all other registered routes redirect there. */
-export const GUEST_DEFAULT_ROUTE_ID = 'profile';
-
-export function isGuestAllowedPath(pathname: string): boolean {
-  return resolveSiteRoute(pathname)?.id === GUEST_DEFAULT_ROUTE_ID;
-}
-
 export const CLIENT_ROUTE_PATHS = new Set(
   SITE_ROUTES.flatMap((route) => route.paths),
 );

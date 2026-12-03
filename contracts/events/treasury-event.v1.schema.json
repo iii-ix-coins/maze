@@ -1,0 +1,18 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://maze.example/contracts/events/treasury-event.v1.schema.json",
+  "title": "MAZE Treasury Event v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["eventId", "eventType", "schemaVersion", "aggregateType", "aggregateId", "idempotencyKey", "occurredAt", "payload"],
+  "properties": {
+    "eventId": { "type": "string", "format": "uuid" },
+    "eventType": { "enum": ["treasury.deposit.created", "treasury.deposit.submitted", "treasury.deposit.confirmed", "treasury.deposit.finalized", "treasury.deposit.reconciled", "treasury.withdrawal.created", "treasury.withdrawal.submitted", "treasury.withdrawal.finalized", "treasury.payout.created", "treasury.payout.finalized", "treasury.operation.failed", "treasury.operation.reversed"] },
+    "schemaVersion": { "const": 1 },
+    "aggregateType": { "const": "treasury_operation" },
+    "aggregateId": { "type": "string", "minLength": 1, "maxLength": 160 },
+    "idempotencyKey": { "type": "string", "minLength": 16, "maxLength": 200 },
+    "occurredAt": { "type": "string", "format": "date-time" },
+    "payload": { "type": "object" }
+  }
+}

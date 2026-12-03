@@ -11,9 +11,8 @@
      → components → pages → utilities.  Page files simply add to `pages`.
    • Colour is OKLCH.  Brand navy #242f42 / steel #3e5274 anchor the ink ramp,
      mint = "hold / live", gold = "reward", azure+violet = depth (aurora only).
-   • Progressive enhancement: scroll-driven animation, corner-shape
-     (squircle), @property — all guarded, all optional. Route/theme changes
-     remain static; local component and gameplay motion stays independent.
+   • Progressive enhancement: scroll-driven animation, view transitions,
+     corner-shape (squircle), @property — all guarded, all optional.
    • JS hooks are untouched: every class / id the existing scripts toggle
      (is-active, is-copied, active, beat-anim, flash-*, text-gain/loss …) is styled.
    ========================================================================== */
@@ -90,8 +89,11 @@
     font-display: swap;
 }
 
-/* Disable browser-managed document navigation snapshots. Route and theme
-   changes are committed directly; local component/game motion is independent. */
+/* Keep cross-document transitions under the coordinator's WAAPI lifecycle.
+   This is deliberate: the app is client-rendered and Maze content is gated on
+   server identity + asynchronous engine readiness, so auto MPA snapshots could
+   capture the loader instead of the final destination surface. Same-document
+   View Transitions remain enabled through startViewTransition(). */
 @view-transition {
     navigation: none;
 }
@@ -533,38 +535,110 @@
     }
 
     /* =========================================================
-       SITE — STATIC CONTENT FRAME
-       Route and theme changes never animate the central content surface.
-       Local component/game animations remain defined in their own stylesheets.
+       SITE — SINGLE CONTENT MOTION SYSTEM
+       Persistent chrome and the outer content frame never animate.
+       Every route and same-route view uses this one transition owner.
        ========================================================= */
+
     :root {
-        --motion-route-duration: 0ms;
-        --motion-route-easing: linear;
-        --motion-route-distance: 0px;
-        --motion-route-exit-distance: 0px;
-        --motion-theme-duration: 0ms;
-        --site-route-enter-duration: 0ms;
-        --site-route-enter-easing: linear;
-        --site-route-enter-distance: 0px;
+        /* Canonical timing contract for every route/auth/engine content swap.
+           WAAPI reads these exact computed values; CSS and native snapshots use them directly. */
+        --motion-route-duration: 220ms;
+        --motion-route-easing: cubic-bezier(.22, 1, .36, 1);
+        --motion-route-distance: 7px;
+        --motion-route-exit-distance: 5px;
+        --motion-theme-duration: 160ms;
+
+        /* Backward-compatible aliases for the initial document entrance. */
+        --site-route-enter-duration: var(--motion-route-duration);
+        --site-route-enter-easing: var(--motion-route-easing);
+        --site-route-enter-distance: var(--motion-route-distance);
     }
 
-    html.theme-change-static,
-    html.theme-change-static *,
-    html.theme-change-static *::before,
-    html.theme-change-static *::after {
-        transition: none !important;
+    @keyframes site-route-content-enter {
+        from {
+            opacity: 0;
+            translate: 0 var(--site-route-enter-distance);
+        }
+
+        to {
+            opacity: 1;
+            translate: 0 0;
+        }
     }
 
-    .route-page > .feature-page-shell > .route-view:not([hidden]),
-    ::view-transition-group(site-route-content),
-    ::view-transition-old(site-route-content),
-    ::view-transition-new(site-route-content),
+    @keyframes site-route-content-exit {
+        to {
+            opacity: 0;
+            translate: 0 calc(-1 * var(--motion-route-exit-distance));
+        }
+    }
+
+
+    /* Initial document entrance only; soft route swaps are owned by the coordinator. */
+    html:not([data-ui-view-transition-support="true"]):not([data-ui-content-transition-fallback="true"]) body.page-loaded .route-page>.feature-page-shell>.route-view:not([hidden]) {
+        width: 100%;
+        min-width: 0;
+        animation: site-route-content-enter var(--motion-route-duration) var(--motion-route-easing) both;
+    }
+
+    /* Scoped snapshots ensure the fixed header, dock and frame stay visually still. */
+    html[data-ui-view-transition="scoped"]::view-transition-old(root),
+    html[data-ui-view-transition="scoped"]::view-transition-new(root) {
+        animation: none !important;
+    }
+
+    ::view-transition-group(site-route-content) {
+        animation: none;
+    }
+
+    ::view-transition-old(site-route-content) {
+        animation: site-route-content-exit var(--motion-route-duration) var(--motion-route-easing) both;
+    }
+
+    ::view-transition-new(site-route-content) {
+        animation: site-route-content-enter var(--motion-route-duration) var(--motion-route-easing) both;
+    }
+
+
+    @media (prefers-reduced-motion: reduce) {
+
+        body.page-loaded .route-page>.feature-page-shell>.route-view:not([hidden]),
+        ::view-transition-group(site-route-content),
+        ::view-transition-old(site-route-content),
+        ::view-transition-new(site-route-content) {
+            animation: none !important;
+            translate: none !important;
+            filter: none !important;
+        }
+    }
+
+    /* Root snapshots are deliberately static: only the named inner content
+       surface moves. Theme changes opt into a short root fade explicitly below. */
     ::view-transition-old(root),
     ::view-transition-new(root) {
         animation: none !important;
-        translate: none !important;
     }
 
+    html[data-ui-theme-transition="true"]::view-transition-old(root) {
+        animation: var(--motion-theme-duration) var(--ease-out) both vt-out !important;
+    }
+
+    html[data-ui-theme-transition="true"]::view-transition-new(root) {
+        animation: var(--motion-theme-duration) var(--ease-out) both vt-in !important;
+    }
+
+    @keyframes vt-out {
+        to {
+            opacity: 0;
+        }
+    }
+
+    @keyframes vt-in {
+        from {
+            opacity: 0;
+        }
+    }
 }
 
 /* ==========================================================================
@@ -2213,12 +2287,13 @@ html[data-theme="grass"] .header {
     outline-offset: 3px;
 }
 
-/* Theme changes are colour-only; never animate document snapshots. */
-::view-transition-group(root),
-::view-transition-old(root),
-::view-transition-new(root) {
-    animation: none !important;
-    translate: none !important;
+/* Short, low-cost theme transition; avoid animating the entire document background. */
+@media (prefers-reduced-motion: no-preference) {
+
+    ::view-transition-old(root),
+    ::view-transition-new(root) {
+        animation-duration: 160ms;
+    }
 }
 
 /* Flat monochrome theme canvas: no grid, vignette, aurora or gradient layers. */

@@ -3,13 +3,8 @@ const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
 const { readJsonCached } = require('./readJsonCached');
-const STATE_DIR =
-    __dirname;
-const STATE_FILE =
-    path.join(
-        STATE_DIR,
-        'price-state.json'
-    );
+const STATE_FILE = path.resolve(process.env.PRICE_STATE_PATH || path.join(__dirname, 'price-state.json'));
+const STATE_DIR = path.dirname(STATE_FILE);
 const SCHEMA_VERSION = 1;
 const REPLACE_RETRIES =
     Math.max(

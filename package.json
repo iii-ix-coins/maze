@@ -17,16 +17,19 @@
     "typecheck": "tsc --project tsconfig.json",
     "test": "vitest run --config vitest.config.mts --pool=threads",
     "test:maze": "npm run build:maze-server && npm run test:maze:run",
-    "test:all": "npm run test && npm run test:identity && npm run test:token-balance && npm run test:maze",
+    "test:all": "npm run test && npm run test:identity && npm run test:token-balance && npm run test:maze && npm run test:platform",
     "check:layout": "node scripts/check-layout.mjs",
-    "check": "npm run check:layout && npm run check:css:duplicates && npm run check:svg-theme && npm run typecheck && npm run build:all && npm run test && npm run test:identity && npm run test:token-balance && npm run test:maze:run",
+    "check": "npm run check:layout && npm run check:css:duplicates && npm run check:svg-theme && npm run typecheck && npm run build:all && npm run test && npm run test:identity && npm run test:token-balance && npm run test:maze:run && npm run check:platform-contracts",
     "test:maze:run": "node scripts/run-maze-tests.mjs",
     "test:maze:e2e": "node --import tsx tests/maze/e2e/parity.mjs",
     "test:maze:e2e:self": "node --import tsx tests/maze/e2e/parity.mjs --self",
     "check:css:duplicates": "node scripts/check-css-duplicates.mjs",
     "test:identity": "node --test tests/identity/identity-routes.test.cjs tests/identity/identity-bootstrap.test.cjs",
     "test:token-balance": "node --test tests/solana/token-balance-service.test.cjs",
-    "check:svg-theme": "node scripts/check-svg-theme.mjs"
+    "check:svg-theme": "node scripts/check-svg-theme.mjs",
+    "db:migrate": "node scripts/run-database-migrations.mjs",
+    "check:platform-contracts": "node scripts/check-platform-contracts.mjs",
+    "test:platform": "node --test tests/platform/event-envelope.test.cjs tests/platform/runtime-storage-paths.test.cjs tests/platform/outbox-repository.test.cjs"
   },
   "dependencies": {
     "@solana/spl-token": "^0.4.15",

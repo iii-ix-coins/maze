@@ -48,20 +48,8 @@ const AtomicStatePublisher =
  * -------------------------------------------------------------
  */
 
-const DB_PATH = path.join(
-    __dirname,
-    'data',
-    'jupiter-market.db'
-);
-
-const STATE_PATH = path.join(
-    __dirname,
-    '..',
-    '..',
-    'shared',
-    'state',
-    'jupiter-market-state.json'
-);
+const DB_PATH = config.dbPath;
+const STATE_PATH = config.statePath;
 
 /*
  * -------------------------------------------------------------

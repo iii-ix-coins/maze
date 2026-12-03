@@ -21,7 +21,7 @@ export function initWindowEvents(signal: AbortSignal) {
     const onBeforeUnload = (event: BeforeUnloadEvent) => {
         // This guard applies only to real document unloads (external navigation
         // or closing the tab). In-app Maze exits are confirmed by the SPA router
-        // and dispose this listener before committing the route change.
+        // and dispose this listener before committing the route transition.
         if (!S.isGameOver) { event.preventDefault(); event.returnValue = ''; }
     };
     const onResize = () => {

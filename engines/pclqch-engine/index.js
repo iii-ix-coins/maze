@@ -94,7 +94,7 @@ async function startEngine() {
             consecutiveFailures = 0;
 
             if (tickCount >= 100) {
-                db.cleanOldRecords(15);
+                db.cleanOldRecords(config.historyRetentionDays);
                 tickCount = 0;
             }
 

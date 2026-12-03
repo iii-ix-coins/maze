@@ -4,11 +4,7 @@ const fs = require('fs');
 const path = require('path');
 const { readJsonCached } = require('./readJsonCached');
 
-const STATE_PATH =
-    path.join(
-        __dirname,
-        'jupiter-market-state.json'
-    );
+const STATE_PATH = path.resolve(process.env.JUPITER_MARKET_STATE_PATH || path.join(__dirname, 'jupiter-market-state.json'));
 
 function getJupiterMarketState() {
     const state = readJsonCached(STATE_PATH);

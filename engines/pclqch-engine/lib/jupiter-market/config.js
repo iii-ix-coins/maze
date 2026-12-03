@@ -1,5 +1,7 @@
 'use strict';
 
+const path = require('node:path');
+
 function envBoolean(name, fallback) {
     const value = String(process.env[name] ?? '').trim().toLowerCase();
 
@@ -26,6 +28,10 @@ function envInteger(name, fallback, min) {
 }
 
 const config = {
+    dbPath: path.resolve(process.env.JUPITER_MARKET_DB_PATH || path.join(__dirname, '..', '..', 'data', 'jupiter-market.db')),
+
+    statePath: path.resolve(process.env.JUPITER_MARKET_STATE_PATH || path.join(__dirname, '..', '..', '..', '..', 'shared', 'state', 'jupiter-market-state.json')),
+
     enabled: envBoolean(
         'JUPITER_MARKET_DATA_ENABLED',
         false

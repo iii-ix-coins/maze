@@ -149,11 +149,11 @@ if (
   !chromeSource.includes('memo(function SiteChromeHosts') ||
   /body\.page-loaded[^{}]*#site-header|body\.page-loaded[^{}]*#site-topbar/.test(motionStyles) ||
   /maze-header-entered|maze-site-brand-entered|maze-brand-entered/.test(chromeSource + motionStyles) ||
-  !siteCssEntry.includes('view-transition-name: none;') ||
+  !siteCssEntry.includes('view-transition-name: site-route-content;') ||
   !motionStyles.includes('::view-transition-old(site-route-content)') ||
   !motionStyles.includes('::view-transition-new(site-route-content)') ||
-  !motionStyles.includes('animation: none !important') ||
-  !motionStyles.includes('--motion-route-duration: 0ms')
+  !motionStyles.includes('data-ui-view-transition=\"scoped\"') ||
+  !motionStyles.includes('--motion-route-duration')
 ) {
   console.error('[layout] Header, dock and outer content frame must persist; route motion must be scoped to the inner page surface.');
   process.exit(1);
@@ -248,26 +248,12 @@ const mobileHeaderRule = siteChromeCss.match(/@media \(max-width: 720px\)\s*\{[\
 const routeFrameOpening = routerSource.match(/<div\s+className="route-page"[^>]*>/s)?.[0] ?? '';
 const routeMainUsesSharedClass = routerSource.includes("className={`feature-page-shell${isAccessView ? ' feature-page-shell--access' : ''}`}");
 const routeScrollbarIsDisabledForAccess = routerSource.includes('{!isAccessView && (') && /<RouteScrollbar contentSelector=":scope > \.feature-page-shell" \/>/.test(routerSource);
-const routeFrameIsPersistent = routeFrameOpening.includes("data-route-page={isAuthenticated ? pathname : getSiteRoutePath('profile')}") && !routeFrameOpening.includes('key=') && /<Page key=\{pathname\} \/>/.test(routerSource) && routeMainUsesSharedClass && routeScrollbarIsDisabledForAccess && /<MazeFrame active=\{isMazePage && isAuthenticated\}>/.test(routerSource);
+const routeFrameIsPersistent = routeFrameOpening.includes('data-route-page={pathname}') && !routeFrameOpening.includes('key=') && /<Page key=\{pathname\} \/>/.test(routerSource) && routeMainUsesSharedClass && routeScrollbarIsDisabledForAccess && /<MazeFrame active=\{isMazePage && isAuthenticated\}>/.test(routerSource);
 if (!routeFrameIsPersistent) {
   console.error('[layout] the outer content frame must remain unkeyed while only the inner route component is keyed.');
   process.exit(1);
 }
 const routeDefinitionsSource = fs.readFileSync(path.join(root, 'src/app/routes.ts'), 'utf8');
-const guestNavigationSource = fs.readFileSync(path.join(root, 'src/components/navigation/SiteNavigation.tsx'), 'utf8');
-const guestChromeSource = fs.readFileSync(path.join(root, 'src/components/layout/SiteChromeHosts.tsx'), 'utf8');
-if (
-  !routeDefinitionsSource.includes("export const GUEST_DEFAULT_ROUTE_ID = 'profile'") ||
-  !routeDefinitionsSource.includes('export function isGuestAllowedPath') ||
-  !routerSource.includes('replaceTo(getSiteRoutePath(\'profile\'))') ||
-  !routerSource.includes('page="profile"') ||
-  !guestNavigationSource.includes("guestMode && item.key !== 'profile'") ||
-  !guestNavigationSource.includes('nav-link--guest-disabled') ||
-  !guestChromeSource.includes("isAuthenticated ? 'home' : 'profile'")
-) {
-  console.error('[layout] guests must be restricted to Profile and redirected there as their default route.');
-  process.exit(1);
-}
 if (
   !routeDefinitionsSource.includes('export function canSoftNavigateBetween') ||
   !navigationSourceHasBidirectionalBoundary()
@@ -285,8 +271,7 @@ function navigationSourceHasBidirectionalBoundary() {
     navigation.includes('window.location.reload()') &&
     navigation.includes('confirmMazeRouteExit') &&
     navigation.includes('preloadSiteRoutePage(url.pathname)') &&
-    navigation.includes('applyRouteSwap(url, push)') &&
-    !navigation.includes('startContentViewTransition') &&
+    navigation.includes("key: 'navigation'") &&
     maze?.soft === true && maze?.server === 'spa';
 }
 const navigationSource = fs.readFileSync(path.join(root, 'src/app/navigation.ts'), 'utf8');
@@ -295,25 +280,29 @@ const transitionCoordinatorSource = fs.readFileSync(path.join(root, 'src/platfor
 const foundationStyles = fs.readFileSync(path.join(root, 'src/styles/style.css'), 'utf8');
 const transitionCoordinatorTests = fs.readFileSync(path.join(root, 'src/platform/transition-coordinator.test.ts'), 'utf8');
 if (
+  !transitionCoordinatorSource.includes('--motion-route-duration') ||
   !transitionCoordinatorSource.includes('pendingTransitions') ||
-  !transitionCoordinatorSource.includes('cancelPendingContentViewTransition') ||
-  !foundationStyles.includes('--motion-route-duration: 0ms') ||
-  !foundationStyles.includes('--motion-theme-duration: 0ms') ||
-  !foundationStyles.includes('::view-transition-old(site-route-content)') ||
-  !foundationStyles.includes('::view-transition-group(root)') ||
-  !foundationStyles.includes('animation: none !important') ||
-  foundationStyles.includes('animation-duration: 160ms') ||
-  foundationStyles.includes('animation: site-route-content-exit var(--motion-route-duration)') ||
-  foundationStyles.includes('animation: site-route-content-enter var(--motion-route-duration)')
+  !transitionCoordinatorSource.includes("priority === 'urgent'") ||
+  !transitionCoordinatorSource.includes('updateApplied') ||
+  !transitionCoordinatorTests.includes('coalesces queued navigation') ||
+  !transitionCoordinatorTests.includes('queue-idle waiters') ||
+  !transitionCoordinatorTests.includes('urgent identity changes') ||
+  !transitionCoordinatorTests.includes('serializes theme and content transitions through the same browser lock') ||
+  !transitionCoordinatorTests.includes('keeps the queue moving when a consumer update throws') ||
+  !transitionCoordinatorTests.includes('splits the canonical route duration across sequential WAAPI phases') ||
+  !transitionCoordinatorSource.includes('duration / 2') ||
+  !transitionCoordinatorSource.includes('await waitForTransitionQueueIdle()') ||
+  !foundationStyles.includes('--motion-theme-duration') ||
+  !foundationStyles.includes('animation: site-route-content-exit var(--motion-route-duration)') ||
+  !foundationStyles.includes('animation: site-route-content-enter var(--motion-route-duration)')
 ) {
-  console.error('[layout] route and theme changes must be immediate and must not animate the central content surface.');
+  console.error('[layout] route transitions must have one CSS timing source, serialized/coalesced scheduling, urgent identity handling and regression tests.');
   process.exit(1);
 }
 if (
+  !navigationSource.includes('startContentViewTransition') ||
   !navigationSource.includes('preloadSiteRoutePage(url.pathname)') ||
-  navigationSource.includes('startContentViewTransition') ||
-  !navigationSource.includes('export function replaceTo') ||
-  navigationSource.includes("key: 'navigation'") ||
+  !navigationSource.includes("key: 'navigation'") ||
   navigationSource.includes('ROUTE_EXIT_DURATION_MS') ||
   navigationSource.includes('cancelPendingRouteSwap') ||
   !routeLoadersSource.includes('loadedRoutePages.add(\'home\')') ||
@@ -321,38 +310,38 @@ if (
   routerSource.includes('dataset.siteRouteFallback') ||
   foundationStyles.includes('data-site-route-fallback') ||
   foundationStyles.includes('data-site-route-exiting') ||
+  !transitionCoordinatorSource.includes('pendingTransitions') ||
+  !transitionCoordinatorSource.includes('requestActivePreemption') ||
+  !transitionCoordinatorSource.includes('cancelPendingContentViewTransition') ||
+  !transitionCoordinatorSource.includes('prefersReducedMotion') ||
+  !transitionCoordinatorSource.includes("root.dataset.uiViewTransition = 'scoped'") ||
+  transitionCoordinatorSource.includes('startMazeMenuViewTransition') ||
+  !transitionCoordinatorSource.includes('startThemeViewTransition') ||
   !transitionCoordinatorSource.includes('NAVIGATION_RECOVERY_DELAY_MS') ||
   !transitionCoordinatorSource.includes('animatePendingDocumentEntry') ||
   !foundationStyles.includes('navigation: none;')
 ) {
-  console.error('[layout] navigation must preload route code but commit destinations without route animation.');
+  console.error('[layout] route motion must use the serialized shared coordinator, common timing tokens and reduced-motion handling.');
   process.exit(1);
 }
 const identitySource = fs.readFileSync(path.join(root, 'src/platform/identity/IdentityProvider.tsx'), 'utf8');
 const mazeBootSourceForTransitions = fs.readFileSync(path.join(root, 'src/features/maze/engine/boot.ts'), 'utf8');
 const transitionPageLoadingSource = fs.readFileSync(path.join(root, 'src/components/layout/PageLoadingProvider.tsx'), 'utf8');
-const themeImplementationSource = fs.readFileSync(path.join(root, 'src/features/theme/theme.ts'), 'utf8');
 const transitionMazeFrameSource = fs.readFileSync(path.join(root, 'src/features/maze/MazeFrame.tsx'), 'utf8');
 if (
   !transitionCoordinatorSource.includes('documentNavigationInFlight') ||
   !transitionCoordinatorSource.includes('restoreAfterCancelledNavigation') ||
   !transitionCoordinatorSource.includes('sessionStorage') ||
   !transitionCoordinatorSource.includes('prefersReducedMotion()') ||
-  !identitySource.includes('commitIdentityState') ||
-  identitySource.includes('startContentViewTransition') ||
+  !identitySource.includes('commitWithContentTransition') ||
   !transitionMazeFrameSource.includes('finishPageLoading') ||
-  transitionMazeFrameSource.includes('startContentViewTransition') ||
-  transitionMazeFrameSource.includes('waitForDocumentEntryToFinish') ||
-  identitySource.includes('waitForDocumentEntryToFinish') ||
+  !transitionMazeFrameSource.includes('startContentViewTransition') ||
+  !transitionMazeFrameSource.includes('waitForDocumentEntryToFinish') ||
+  !identitySource.includes('waitForDocumentEntryToFinish') ||
   !/if \(!S\.isGameOver\)\s*\{ event\.preventDefault\(\); event\.returnValue = ''; \}/.test(mazeBootSourceForTransitions) ||
   transitionCoordinatorSource.includes('allowMazeUnload') ||
   !transitionPageLoadingSource.includes('playPageEnter()') ||
-  !siteCssEntry.includes('view-transition-name: none;') ||
-  themeImplementationSource.includes('startThemeViewTransition') ||
-  !themeImplementationSource.includes("root.classList.add('theme-change-static')") ||
-  !foundationStyles.includes('html.theme-change-static *::before') ||
-  !themeImplementationSource.includes("root.classList.remove('theme-change-static')") ||
-  !themeImplementationSource.includes("root.dataset.theme = selectedTheme;") ||
+  !siteCssEntry.includes('view-transition-name: site-route-content;') ||
   !fs.readFileSync(path.join(root, 'src/features/maze/styles/maze-unify.css'), 'utf8').includes('.maze-authenticated-boot')
 ) {
   console.error('[layout] Site/Maze transitions must share a single coordinator, reveal the authenticated boot surface before engine-ready, and keep the real document-unload guard without a Maze-only bypass.');
@@ -462,8 +451,7 @@ const sharedMegaMenuCss = fs.readFileSync(path.join(root, 'src/components/layout
 if (
   !createGameControllerSource.includes('onViewTransition') ||
   /(document|window|HTMLElement|Element|querySelector|addEventListener)/.test(createGameControllerSource) ||
-  mazeMenuPresentationSource.includes('startContentViewTransition') ||
-  !mazeMenuPresentationSource.includes('update();') ||
+  !mazeMenuPresentationSource.includes("startContentViewTransition(update, { key: 'maze-menu' })") ||
   mazeMenuPresentationSource.includes('dataset.mazeTabExiting') ||
   mazeMenuPresentationSource.includes('dataset.mazeTabEntering') ||
   legacyMazeCss.includes('view-transition-name: maze-menu-content;') ||
@@ -621,30 +609,31 @@ const accessFrameUsesResponsiveManifestoLayout =
   !accessGateCss.includes('.site-access-description') &&
   !accessGateCss.includes('.site-access-feature-grid') &&
   !accessGateCss.includes('.site-access-feature-card');
-const accessWalletFlatRule = accessWalletSiteStyles.match(
+const accessWalletGlassTokens = fs.readFileSync(path.join(root, 'src/styles/theme-tokens.css'), 'utf8');
+const accessWalletGlassRule = accessWalletSiteStyles.match(
   /\.site-access-wallet \.nav-wallet-button\.is-primary\s*\{([^}]*)\}/s,
 )?.[1] ?? '';
-const accessWalletFlatIsComplete =
-  accessWalletFlatRule.includes('background: var(--surface-solid)') &&
-  accessWalletFlatRule.includes('background-image: none') &&
-  accessWalletFlatRule.includes('border: 1px solid var(--ar-line)') &&
-  accessWalletFlatRule.includes('color: var(--ar-text)') &&
-  accessWalletFlatRule.includes('backdrop-filter: none') &&
-  accessWalletFlatRule.includes('box-shadow: none') &&
+const accessWalletGlassIsComplete =
+  ['--access-wallet-glass-background:', '--access-wallet-glass-border:', '--access-wallet-glass-highlight:', '--access-wallet-glass-shadow:', '--access-wallet-glass-blur:']
+    .every((token) => accessWalletGlassTokens.includes(token)) &&
+  accessWalletGlassRule.includes('background-color: var(--access-wallet-glass-background)') &&
+  accessWalletGlassRule.includes('background-image: linear-gradient') &&
+  accessWalletGlassRule.includes('border: 1px solid var(--access-wallet-glass-border)') &&
+  accessWalletGlassRule.includes('backdrop-filter: blur(var(--access-wallet-glass-blur))') &&
   accessWalletSiteStyles.includes('.site-access-wallet .nav-wallet-button.is-primary:hover:not(:disabled)') &&
   accessWalletSiteStyles.includes('.site-access-wallet .nav-wallet-button.is-primary:active:not(:disabled)') &&
-  !accessWalletSiteStyles.includes('access-wallet-glass-');
+  accessWalletSiteStyles.includes('.site-access-wallet .nav-wallet-button.is-primary .nav-wallet-address');
 const accessSurfaceHasMinimalTheme =
   accessGateCss.includes('color: var(--ar-text)') &&
   accessGateCss.includes('color: var(--ar-hot)') &&
   accessWalletSiteStyles.includes('.site-access-wallet .nav-wallet-button.is-primary') &&
-  accessWalletFlatIsComplete;
+  accessWalletGlassIsComplete;
 const authGateIsFailClosed =
   routerSource.includes('!isAuthenticated ? (') &&
   routerSource.includes('<Page key={pathname} />') &&
   routerSource.includes('<PageAccessGate') &&
   !mazeFrameSource.includes('PageAccessGate') &&
-  routerSource.includes('page="profile"') && routerSource.includes('isGuestAllowedPath(pathname)') &&
+  routerSource.includes('isMazePage ? getRequestedMazeAccessPage() : ACCESS_PAGE_BY_ROUTE[route.id]') &&
   accessGateSource.includes("status === 'authenticating'") &&
   accessGateSource.includes('site-access-panel') &&
   accessGateSource.includes("const PLATFORM_WORDMARK = 'Play. Mine. Invest. Watch. Connect.'") &&
@@ -991,7 +980,7 @@ if (
   !navigationComponent.includes("getSiteRoutePath('maze-hub')") ||
   navigationComponent.includes("label: 'Market'") ||
   navigationComponent.includes("label: 'Token'") ||
-  !navigationComponent.includes('href={guestMode ? undefined : MAZE_VIEW_URLS.create}') ||
+  !navigationComponent.includes('href={MAZE_VIEW_URLS.create}') ||
   !exploreComponent.includes('MAZE_VIEW_URLS.live') ||
   !exploreComponent.includes("label: 'Waiting rooms'") ||
   !exploreComponent.includes('MAZE_DOCUMENT_URL')
@@ -1011,7 +1000,7 @@ if (
 const notificationsIndex = navigationComponent.indexOf("label: 'Notifications'");
 const headerThemeIndex = chromeComponent.indexOf('<ThemeSwitcher />');
 const headerBalanceIndex = chromeComponent.indexOf('<HeaderCoinBalance />');
-const createIndex = navigationComponent.indexOf('href={guestMode ? undefined : MAZE_VIEW_URLS.create}');
+const createIndex = navigationComponent.indexOf('href={MAZE_VIEW_URLS.create}');
 if (
   !chromeComponent.includes('id="site-brand"') ||
   chromeComponent.includes('id="site-controls"') ||
@@ -1028,6 +1017,7 @@ if (
   notificationsIndex <= createIndex ||
   !navigationComponent.includes("getSiteRoutePath('notifications')") ||
   !appRouterSource.includes('notifications: NotificationsPage') ||
+  !appRouterSource.includes("notifications: 'notifications'") ||
   !navigationComponent.includes("notifications: '/css/images/nav/nav-notifications.svg'") ||
   !notificationsPage.includes('<MegaMenu') ||
   !notificationsPage.includes('notifications yet') ||
@@ -1258,9 +1248,9 @@ if (
   !headerThemeRule.includes('display: flex;') ||
   !sharedSiteStyles.includes('.theme-toggle__option[data-select-theme="light"] {\n    background: #ffffff;') ||
   !sharedSiteStyles.includes('.theme-toggle__option[data-select-theme="dark"] {\n    background: #000000;') ||
-  !sharedSiteStyles.includes('.theme-toggle__option[data-select-theme="grass"] {\n    background: #0d2818;') ||
+  !sharedSiteStyles.includes('.theme-toggle__option[data-select-theme="grass"] {\n    background: #006400;') ||
   !headerThemeOptionRule.includes('width: var(--site-header-theme-button-size);') ||
-  !sharedSiteStyles.includes('--site-header-theme-active-border: var(--ar-line);') ||
+  !sharedSiteStyles.includes('--site-header-theme-active-border: #ff0000;') ||
   !headerThemeActiveRule.includes('border: 3px solid var(--site-header-theme-active-border);') ||
   !headerBalanceRule.includes('right: 3px;') ||
   !headerBalanceRule.includes('font-variant-numeric: tabular-nums;') ||
@@ -1356,7 +1346,7 @@ if (!viteConfig.includes("main: path.resolve(root, 'index.html')")) {
   process.exit(1);
 }
 
-console.log('[layout] Profile-only guest access, immediate static route/theme changes, shared Maze SPA frame, Engine lifecycle, header theme, wallet teardown and navigation verified.');
+console.log('[layout] React routes, shared Maze SPA frame, explicit Engine lifecycle, unified identity transitions, header theme, wallet teardown and navigation verified.');
 
 // Retired transaction/verification engines and buyer feed must stay removed.
 for (const retiredPath of [

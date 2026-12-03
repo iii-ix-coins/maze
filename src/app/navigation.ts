@@ -9,6 +9,7 @@ import {
     animatePendingDocumentEntry,
     consumePendingDocumentEntry,
     navigateDocument,
+    startContentViewTransition,
     cancelPendingContentViewTransition,
 } from '../platform/transition-coordinator';
 import { preloadSiteRoutePage } from './route-loaders';
@@ -59,7 +60,8 @@ function resetRouteScroll() {
 }
 
 export async function playPageEnter(): Promise<void> {
-    // Consume a legacy entry marker once; the content surface no longer animates.
+    // Only cross-document fallbacks need a JS entrance; native View Transitions
+    // already animate the named content surface. The marker is consumed once.
     if (consumePendingDocumentEntry()) await animatePendingDocumentEntry();
 }
 
@@ -80,8 +82,8 @@ function swapTo(url: URL, push: boolean): void {
     const intentVersion = ++navigationIntentVersion;
     cancelPendingContentViewTransition('navigation');
 
-    // Prepare lazy code before committing the destination. The route surface
-    // itself remains static; loading code does not trigger a frame animation.
+    // Prepare the lazy destination before taking the outgoing snapshot. This
+    // keeps first-visit routes on the exact same transition path as cached routes.
     void (async () => {
         try {
             await preloadSiteRoutePage(url.pathname);
@@ -92,9 +94,10 @@ function swapTo(url: URL, push: boolean): void {
         }
 
         if (intentVersion !== navigationIntentVersion) return;
-        // Route changes are intentionally immediate: the shared content frame
-        // must never slide or fade while the destination changes.
-        applyRouteSwap(url, push);
+        startContentViewTransition(() => {
+            if (intentVersion !== navigationIntentVersion) return;
+            applyRouteSwap(url, push);
+        }, { key: 'navigation' });
     })();
 }
 
@@ -105,23 +108,6 @@ function confirmMazeRouteExit(nextPath: string): boolean {
     if (document.documentElement.dataset.mazeEngineReady !== 'true'
         || document.documentElement.dataset.mazeActiveRun !== 'true') return true;
     return window.confirm('You have an unfinished Maze run. Leaving now will stop this run. Continue?');
-}
-
-/** Replace the current route without creating a Back-stack entry or playing motion. */
-export function replaceTo(href: string): void {
-    const url = new URL(href, window.location.href);
-    if (url.origin !== window.location.origin) {
-        cancelPendingNavigation();
-        window.location.replace(url.href);
-        return;
-    }
-    if (normalizePath(url.pathname) === normalizePath(window.location.pathname)
-        && url.search === window.location.search
-        && url.hash === window.location.hash) return;
-    cancelPendingNavigation();
-    window.history.replaceState(null, '', url.href);
-    resetRouteScroll();
-    emitPath();
 }
 
 export function navigateTo(href: string) {
@@ -142,7 +128,8 @@ export function navigateTo(href: string) {
         return;
     }
 
-    // Every same-document route commits without a content-frame transition.
+    // Every same-document route, including the first lazy visit, goes through
+    // the same serialized content transition after its code is ready.
     swapTo(url, true);
 }
 

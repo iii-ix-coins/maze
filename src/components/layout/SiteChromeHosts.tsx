@@ -16,7 +16,7 @@ export const SiteChromeHosts = memo(function SiteChromeHosts() {
   return (
     <>
       <header id="site-topbar" className="site-topbar" aria-label="Maze site header">
-        <a id="site-brand" className="site-brand" href={getSiteRoutePath(isAuthenticated ? 'home' : 'profile')} aria-label="Maze home">
+        <a id="site-brand" className="site-brand" href={getSiteRoutePath('home')} aria-label="Maze home">
           <span className="nav-brand-mark" aria-hidden="true">
             <ThemedSvgIcon className="nav-brand-logo" src="/css/images/maze-logo.svg" />
           </span>

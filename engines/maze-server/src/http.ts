@@ -1,5 +1,5 @@
 // Moved verbatim from legacy/mazeV3/server/server.js (statements 68, 69, 70, 71, 72, 73, 145, 146, 147, 148, 149, 156). Only imports/exports and `S.` state access were added.
-import { ALLOWED_ORIGINS, PLATFORM, LOOPBACK_HOSTS, TRUST_PROXY, BACKPRESSURE_BYTES, PROTOCOL_VERSION, FRONTEND_ROOT, MIME_TYPES, MAX_CONNECTIONS, MAX_CONNECTIONS_PER_IP, PORT, HOST } from './config';
+import { ALLOWED_ORIGINS, PLATFORM, LOOPBACK_HOSTS, TRUST_PROXY, BACKPRESSURE_BYTES, PROTOCOL_VERSION, FRONTEND_ROOT, MIME_TYPES, MAX_CONNECTIONS, MAX_CONNECTIONS_PER_IP, PORT, HOST, REGION_ID, CELL_ID, INSTANCE_ID, STATE_BACKEND, REQUESTED_STATE_BACKEND, TOPOLOGY_MODE, MULTI_INSTANCE_READY } from './config';
 import http from 'node:http';
 import { activeHttpResponses, S, clients, rooms, connectionsByIp } from './state';
 import { currentCounts, listableRooms, roomSummary, recentList } from './registry';
@@ -78,7 +78,17 @@ export const httpServer = http.createServer((req, res) => {
             // Outgoing backlog across all sockets: stays small unless a client has stopped reading.
             bufferedMaxBytes,
             backloggedPeers,
-            frontendServed: Boolean(FRONTEND_ROOT)
+            frontendServed: Boolean(FRONTEND_ROOT),
+            topology: {
+                regionId: REGION_ID,
+                cellId: CELL_ID,
+                instanceId: INSTANCE_ID,
+                mode: TOPOLOGY_MODE,
+                stateBackend: STATE_BACKEND,
+                requestedStateBackend: REQUESTED_STATE_BACKEND,
+                multiInstanceReady: MULTI_INSTANCE_READY,
+                warning: MULTI_INSTANCE_READY ? null : 'Room and connection state is process-local; do not scale this service to multiple independent replicas yet.'
+            }
         });
         return;
     }
@@ -166,7 +176,10 @@ httpServer.listen(PORT, HOST, () => {
         console.log(`Health check: http://127.0.0.1:${port}/health`);
         console.log('Frontend files are not beside server.js; deploy the web client separately.');
     }
-    console.log(`[env] platform=${PLATFORM}; publicDomain=${process.env.RAILWAY_PUBLIC_DOMAIN || '-'}`);
+    console.log(`[env] platform=${PLATFORM}; region=${REGION_ID}; cell=${CELL_ID}; instance=${INSTANCE_ID}; topology=${TOPOLOGY_MODE}; stateBackend=${STATE_BACKEND}; requestedStateBackend=${REQUESTED_STATE_BACKEND}; publicDomain=${process.env.RAILWAY_PUBLIC_DOMAIN || '-'}`);
+    if (!MULTI_INSTANCE_READY || STATE_BACKEND === 'process-memory' || STATE_BACKEND === 'memory') {
+        console.warn('[topology] This Maze Server uses process-local rooms and connections. Run one replica per state domain until a shared coordinator/state adapter is implemented.');
+    }
     console.log(`[security] maxConnections=${MAX_CONNECTIONS}; maxPerIp=${MAX_CONNECTIONS_PER_IP}; originCheck=${ALLOWED_ORIGINS.size ? 'allowlist' : 'same-host'}; trustProxy=${TRUST_PROXY}`);
 });
 }

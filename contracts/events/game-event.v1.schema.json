@@ -1,0 +1,21 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://maze.example/contracts/events/game-event.v1.schema.json",
+  "title": "MAZE Game Event v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["eventId", "eventType", "schemaVersion", "aggregateType", "aggregateId", "sequence", "occurredAt", "regionId", "cellId", "payload"],
+  "properties": {
+    "eventId": { "type": "string", "format": "uuid" },
+    "eventType": { "enum": ["game.created", "game.waiting", "game.started", "game.player_joined", "game.player_left", "game.player_moved", "game.goal_collected", "game.player_finished", "game.finished", "game.aborted", "game.spectator_joined", "game.spectator_left", "game.checkpoint.created", "game.replay.finalized"] },
+    "schemaVersion": { "const": 1 },
+    "aggregateType": { "const": "game" },
+    "aggregateId": { "type": "string", "minLength": 1, "maxLength": 160 },
+    "sequence": { "type": "integer", "minimum": 1 },
+    "occurredAt": { "type": "string", "format": "date-time" },
+    "regionId": { "type": "string", "minLength": 1, "maxLength": 80 },
+    "cellId": { "type": "string", "minLength": 1, "maxLength": 80 },
+    "actorId": { "type": ["string", "null"], "maxLength": 160 },
+    "payload": { "type": "object" }
+  }
+}
