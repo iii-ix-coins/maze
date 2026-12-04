@@ -343,6 +343,43 @@ body {
     padding: 0;
     overflow: hidden;
     overscroll-behavior: none;
+
+    isolation: isolate;
+    background-color: var(--page-background);
+}
+
+body::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    z-index: 0;
+    pointer-events: none;
+
+    background-color: var(--site-maze-pattern-color);
+
+    opacity: 0.1;
+
+    transform: scale(1.05);
+    transform-origin: center center;
+
+    -webkit-mask-image: url("/css/images/backgrounds/horizontal-maze-bg.svg");
+    mask-image: url("/css/images/backgrounds/horizontal-maze-bg.svg");
+
+    -webkit-mask-repeat: no-repeat;
+    mask-repeat: no-repeat;
+
+    -webkit-mask-position: center center;
+    mask-position: center center;
+
+    -webkit-mask-size: cover;
+    mask-size: cover;
+}
+
+@media (orientation: portrait) {
+    body::before {
+        -webkit-mask-image: url("/css/images/backgrounds/vertical-maze-bg.svg");
+        mask-image: url("/css/images/backgrounds/vertical-maze-bg.svg");
+    }
 }
 
 #root {
@@ -353,6 +390,9 @@ body {
     min-height: 0;
     max-height: 100%;
     overflow: hidden;
+
+    z-index: 1;
+    background: transparent;
 }
 
 @supports (height: 100dvh) {

@@ -178,7 +178,7 @@
   html[data-theme="grass"] {
     color-scheme: dark;
     /* The only permitted Grass pigments are dark spruce and radioactive grass. */
---dark-spruce: #0d2818;
+    --dark-spruce: #0d2818;
     --green: var(--dark-spruce);
     --green-2: var(--dark-spruce);
     --green-3: var(--dark-spruce);
@@ -278,6 +278,7 @@
     --gain: var(--ar-accent);
     --loss: var(--ar-hot);
     --page-background: var(--ar-bg);
+    --site-maze-pattern-color: var(--ar-accent);
     --maze-canvas: var(--ar-bg);
     --stroke: var(--ar-line);
     --stroke-hi: var(--ar-line);
