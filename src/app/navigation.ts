@@ -101,6 +101,27 @@ function swapTo(url: URL, push: boolean): void {
     })();
 }
 
+/** Replace the current route without adding a Back-stack entry or starting a view transition. */
+export function replaceTo(href: string): void {
+    const url = new URL(href, window.location.href);
+    if (url.origin !== window.location.origin) {
+        cancelPendingNavigation();
+        window.location.replace(url.href);
+        return;
+    }
+
+    if (
+        normalizePath(url.pathname) === normalizePath(window.location.pathname) &&
+        url.search === window.location.search &&
+        url.hash === window.location.hash
+    ) return;
+
+    cancelPendingNavigation();
+    window.history.replaceState(null, '', url.href);
+    resetRouteScroll();
+    emitPath();
+}
+
 function confirmMazeRouteExit(nextPath: string): boolean {
     const currentIsMaze = resolveSiteRoute(currentPath)?.id === 'maze';
     const nextIsMaze = resolveSiteRoute(nextPath)?.id === 'maze';

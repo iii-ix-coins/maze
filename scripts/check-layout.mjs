@@ -248,12 +248,38 @@ const mobileHeaderRule = siteChromeCss.match(/@media \(max-width: 720px\)\s*\{[\
 const routeFrameOpening = routerSource.match(/<div\s+className="route-page"[^>]*>/s)?.[0] ?? '';
 const routeMainUsesSharedClass = routerSource.includes("className={`feature-page-shell${isAccessView ? ' feature-page-shell--access' : ''}`}");
 const routeScrollbarIsDisabledForAccess = routerSource.includes('{!isAccessView && (') && /<RouteScrollbar contentSelector=":scope > \.feature-page-shell" \/>/.test(routerSource);
-const routeFrameIsPersistent = routeFrameOpening.includes('data-route-page={pathname}') && !routeFrameOpening.includes('key=') && /<Page key=\{pathname\} \/>/.test(routerSource) && routeMainUsesSharedClass && routeScrollbarIsDisabledForAccess && /<MazeFrame active=\{isMazePage && isAuthenticated\}>/.test(routerSource);
+const routeFrameIsPersistent = routeFrameOpening.includes('data-route-page={isAuthenticated ? pathname : getSiteRoutePath(GUEST_DEFAULT_ROUTE_ID)}') && !routeFrameOpening.includes('key=') && /<Page key=\{pathname\} \/>/.test(routerSource) && routeMainUsesSharedClass && routeScrollbarIsDisabledForAccess && /<MazeFrame active=\{isMazePage && isAuthenticated\}>/.test(routerSource);
 if (!routeFrameIsPersistent) {
   console.error('[layout] the outer content frame must remain unkeyed while only the inner route component is keyed.');
   process.exit(1);
 }
 const routeDefinitionsSource = fs.readFileSync(path.join(root, 'src/app/routes.ts'), 'utf8');
+const guestProfileRoutePolicy =
+  routeDefinitionsSource.includes("export const GUEST_DEFAULT_ROUTE_ID = 'profile'") &&
+  routeDefinitionsSource.includes('export function isGuestAllowedPath(pathname: string)') &&
+  routeDefinitionsSource.includes("resolveSiteRoute(pathname)?.id === GUEST_DEFAULT_ROUTE_ID");
+const guestProfileRouteGuard =
+  routerSource.includes("const identityResolved = status === 'anonymous' || status === 'error'") &&
+  routerSource.includes('!isAuthenticated && identityResolved && !isGuestAllowedPath(pathname)') &&
+  routerSource.includes('replaceTo(getSiteRoutePath(GUEST_DEFAULT_ROUTE_ID))') &&
+  routerSource.includes('<PageAccessGate') &&
+  routerSource.includes('page="profile"');
+const appGuestRouteIsolation =
+  appSource.includes('const { status, isAuthenticated } = useIdentity()') &&
+  appSource.includes('const requestedRoute = resolveSiteRoute(pathname)') &&
+  appSource.includes('resolveSiteRoute(getSiteRoutePath(GUEST_DEFAULT_ROUTE_ID))') &&
+  appSource.includes('<PageLoadingProvider waitForMazeEngine={isMazePage}');
+const guestProfileNavigationGuard =
+  navigationSourceForGuestGuard().includes('export function replaceTo(href: string)') &&
+  navigationSourceForGuestGuard().includes("window.history.replaceState(null, '', url.href)") &&
+  !navigationSourceForGuestGuard().slice(navigationSourceForGuestGuard().indexOf('export function replaceTo'), navigationSourceForGuestGuard().indexOf('export function navigateTo')).includes('startContentViewTransition');
+function navigationSourceForGuestGuard() {
+  return fs.readFileSync(path.join(root, 'src/app/navigation.ts'), 'utf8');
+}
+if (!guestProfileRoutePolicy || !guestProfileRouteGuard || !appGuestRouteIsolation || !guestProfileNavigationGuard) {
+  console.error('[layout] guests must be restricted to Profile after identity resolution, using a non-animated history replacement.');
+  process.exit(1);
+}
 if (
   !routeDefinitionsSource.includes('export function canSoftNavigateBetween') ||
   !navigationSourceHasBidirectionalBoundary()
@@ -609,17 +635,16 @@ const accessFrameUsesResponsiveManifestoLayout =
   !accessGateCss.includes('.site-access-description') &&
   !accessGateCss.includes('.site-access-feature-grid') &&
   !accessGateCss.includes('.site-access-feature-card');
-const accessWalletGlassTokens = fs.readFileSync(path.join(root, 'src/styles/theme-tokens.css'), 'utf8');
-const accessWalletGlassRule = accessWalletSiteStyles.match(
+const accessWalletFlatRule = accessWalletSiteStyles.match(
   /\.site-access-wallet \.nav-wallet-button\.is-primary\s*\{([^}]*)\}/s,
 )?.[1] ?? '';
-const accessWalletGlassIsComplete =
-  ['--access-wallet-glass-background:', '--access-wallet-glass-border:', '--access-wallet-glass-highlight:', '--access-wallet-glass-shadow:', '--access-wallet-glass-blur:']
-    .every((token) => accessWalletGlassTokens.includes(token)) &&
-  accessWalletGlassRule.includes('background-color: var(--access-wallet-glass-background)') &&
-  accessWalletGlassRule.includes('background-image: linear-gradient') &&
-  accessWalletGlassRule.includes('border: 1px solid var(--access-wallet-glass-border)') &&
-  accessWalletGlassRule.includes('backdrop-filter: blur(var(--access-wallet-glass-blur))') &&
+const accessWalletFlatIsComplete =
+  accessWalletFlatRule.includes('background: var(--surface-solid)') &&
+  accessWalletFlatRule.includes('background-image: none') &&
+  accessWalletFlatRule.includes('border: 1px solid var(--ar-line)') &&
+  accessWalletFlatRule.includes('color: var(--ar-text)') &&
+  accessWalletFlatRule.includes('backdrop-filter: none') &&
+  accessWalletFlatRule.includes('box-shadow: none') &&
   accessWalletSiteStyles.includes('.site-access-wallet .nav-wallet-button.is-primary:hover:not(:disabled)') &&
   accessWalletSiteStyles.includes('.site-access-wallet .nav-wallet-button.is-primary:active:not(:disabled)') &&
   accessWalletSiteStyles.includes('.site-access-wallet .nav-wallet-button.is-primary .nav-wallet-address');
@@ -627,13 +652,13 @@ const accessSurfaceHasMinimalTheme =
   accessGateCss.includes('color: var(--ar-text)') &&
   accessGateCss.includes('color: var(--ar-hot)') &&
   accessWalletSiteStyles.includes('.site-access-wallet .nav-wallet-button.is-primary') &&
-  accessWalletGlassIsComplete;
+  accessWalletFlatIsComplete;
 const authGateIsFailClosed =
   routerSource.includes('!isAuthenticated ? (') &&
   routerSource.includes('<Page key={pathname} />') &&
   routerSource.includes('<PageAccessGate') &&
   !mazeFrameSource.includes('PageAccessGate') &&
-  routerSource.includes('isMazePage ? getRequestedMazeAccessPage() : ACCESS_PAGE_BY_ROUTE[route.id]') &&
+  routerSource.includes('page="profile"') && routerSource.includes('isGuestAllowedPath(pathname)') &&
   accessGateSource.includes("status === 'authenticating'") &&
   accessGateSource.includes('site-access-panel') &&
   accessGateSource.includes("const PLATFORM_WORDMARK = 'Play. Mine. Invest. Watch. Connect.'") &&
@@ -980,7 +1005,7 @@ if (
   !navigationComponent.includes("getSiteRoutePath('maze-hub')") ||
   navigationComponent.includes("label: 'Market'") ||
   navigationComponent.includes("label: 'Token'") ||
-  !navigationComponent.includes('href={MAZE_VIEW_URLS.create}') ||
+  !navigationComponent.includes('href={guestMode ? undefined : MAZE_VIEW_URLS.create}') ||
   !exploreComponent.includes('MAZE_VIEW_URLS.live') ||
   !exploreComponent.includes("label: 'Waiting rooms'") ||
   !exploreComponent.includes('MAZE_DOCUMENT_URL')
@@ -997,10 +1022,30 @@ if (
   console.error('[layout] Bottom navigation must expose a Profile destination and must not own the wallet connection button.');
   process.exit(1);
 }
+const identitySourceForGuestGuard = fs.readFileSync(path.join(root, 'src/platform/identity/IdentityProvider.tsx'), 'utf8');
+const guestDockDisabled =
+  navigationComponent.includes('const guestMode = !isAuthenticated') &&
+  navigationComponent.includes("const disabled = guestMode && item.key !== 'profile'") &&
+  navigationComponent.includes('href={disabled ? undefined : item.href}') &&
+  navigationComponent.includes('aria-disabled={disabled || undefined}') &&
+  navigationComponent.includes('tabIndex={disabled ? -1 : undefined}') &&
+  navigationComponent.includes('guestMode={guestMode}') &&
+  navigationComponent.includes('href={guestMode ? undefined : MAZE_VIEW_URLS.create}') &&
+  navigationComponent.includes('aria-disabled={guestMode || undefined}') &&
+  navigationComponent.includes('nav-link--guest-disabled');
+const guestBrandAndLoginReturn =
+  chromeComponent.includes("getSiteRoutePath(isAuthenticated ? 'home' : 'profile')") &&
+  identitySourceForGuestGuard.includes('isGuestAllowedPath(currentPath)') &&
+  identitySourceForGuestGuard.includes('getSiteRoutePath(GUEST_DEFAULT_ROUTE_ID)');
+const guestDockStyles = fs.readFileSync(path.join(root, 'src/styles/site.css'), 'utf8');
+if (!guestDockDisabled || !guestBrandAndLoginReturn || !guestDockStyles.includes('.site-bottom-nav .nav-link.nav-link--guest-disabled')) {
+  console.error('[layout] guest Dock must disable all destinations except Profile, Create subroute and brand/login return must resolve to Profile.');
+  process.exit(1);
+}
 const notificationsIndex = navigationComponent.indexOf("label: 'Notifications'");
 const headerThemeIndex = chromeComponent.indexOf('<ThemeSwitcher />');
 const headerBalanceIndex = chromeComponent.indexOf('<HeaderCoinBalance />');
-const createIndex = navigationComponent.indexOf('href={MAZE_VIEW_URLS.create}');
+const createIndex = navigationComponent.indexOf('href={guestMode ? undefined : MAZE_VIEW_URLS.create}');
 if (
   !chromeComponent.includes('id="site-brand"') ||
   chromeComponent.includes('id="site-controls"') ||
@@ -1017,7 +1062,6 @@ if (
   notificationsIndex <= createIndex ||
   !navigationComponent.includes("getSiteRoutePath('notifications')") ||
   !appRouterSource.includes('notifications: NotificationsPage') ||
-  !appRouterSource.includes("notifications: 'notifications'") ||
   !navigationComponent.includes("notifications: '/css/images/nav/nav-notifications.svg'") ||
   !notificationsPage.includes('<MegaMenu') ||
   !notificationsPage.includes('notifications yet') ||
@@ -1248,9 +1292,9 @@ if (
   !headerThemeRule.includes('display: flex;') ||
   !sharedSiteStyles.includes('.theme-toggle__option[data-select-theme="light"] {\n    background: #ffffff;') ||
   !sharedSiteStyles.includes('.theme-toggle__option[data-select-theme="dark"] {\n    background: #000000;') ||
-  !sharedSiteStyles.includes('.theme-toggle__option[data-select-theme="grass"] {\n    background: #006400;') ||
+  !sharedSiteStyles.includes('.theme-toggle__option[data-select-theme="grass"] {\n    background: #0d2818;') ||
   !headerThemeOptionRule.includes('width: var(--site-header-theme-button-size);') ||
-  !sharedSiteStyles.includes('--site-header-theme-active-border: #ff0000;') ||
+  !sharedSiteStyles.includes('--site-header-theme-active-border: var(--ar-line);') ||
   !headerThemeActiveRule.includes('border: 3px solid var(--site-header-theme-active-border);') ||
   !headerBalanceRule.includes('right: 3px;') ||
   !headerBalanceRule.includes('font-variant-numeric: tabular-nums;') ||

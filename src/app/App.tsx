@@ -3,7 +3,7 @@ import { AppProviders } from './providers/AppProviders';
 import { AppRouter } from './router';
 import { AppErrorBoundary } from './error-boundary';
 import { initNavigation, usePathname } from './navigation';
-import { resolveSiteRoute, SITE_DEFAULT_TITLE } from './routes';
+import { GUEST_DEFAULT_ROUTE_ID, getSiteRoutePath, resolveSiteRoute, SITE_DEFAULT_TITLE } from './routes';
 import { PageLoadingProvider } from '../components/layout/PageLoadingProvider';
 import { SiteChromeHosts } from '../components/layout/SiteChromeHosts';
 import { useIdentity } from '../platform/identity/IdentityProvider';
@@ -21,8 +21,11 @@ export function App() {
 
 function AppContent() {
   const pathname = usePathname();
-  const route = resolveSiteRoute(pathname);
-  const { status } = useIdentity();
+  const { status, isAuthenticated } = useIdentity();
+  const requestedRoute = resolveSiteRoute(pathname);
+  const route = isAuthenticated
+    ? requestedRoute
+    : resolveSiteRoute(getSiteRoutePath(GUEST_DEFAULT_ROUTE_ID));
   const isMazePage = route?.id === 'maze';
 
   useEffect(() => initNavigation(), []);

@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import {
   CLIENT_ROUTE_PATHS,
+  GUEST_DEFAULT_ROUTE_ID,
+  isGuestAllowedPath,
   SITE_ROUTES,
   SOFT_NAVIGATION_PATHS,
   canSoftNavigateBetween,
@@ -61,5 +63,15 @@ describe('shared site route manifest', () => {
   it('normalizes slash and index aliases consistently', () => {
     expect(normalizePath('/index.html')).toBe('/');
     expect(normalizePath('/profile/')).toBe('/profile');
+  });
+
+  it('allows guests to access only Profile, including no Maze subroutes', () => {
+    expect(GUEST_DEFAULT_ROUTE_ID).toBe('profile');
+    expect(isGuestAllowedPath('/profile')).toBe(true);
+    expect(isGuestAllowedPath('/profile/')).toBe(true);
+
+    for (const path of ['/', '/explore', '/maze', '/maze.html', '/play', '/notifications', '/not-a-route']) {
+      expect(isGuestAllowedPath(path)).toBe(false);
+    }
   });
 });

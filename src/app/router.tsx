@@ -2,13 +2,13 @@ import { lazy, Suspense, useEffect, useState } from 'react';
 
 import { NotFoundPage } from '../components/layout/NotFoundPage';
 import { RouteScrollbar } from '../components/layout/RouteScrollbar';
-import { PageAccessGate, type AccessPage } from '../components/access/PageAccessGate';
+import { PageAccessGate } from '../components/access/PageAccessGate';
 import { useIdentity } from '../platform/identity/IdentityProvider';
 import { MazeFrame } from '../features/maze/MazeFrame';
 
-import { usePathname } from './navigation';
+import { replaceTo, usePathname } from './navigation';
 import { loadExplorePage, loadHomePage, loadMazeHubPage, loadMazePage, loadNotificationsPage, loadProfilePage } from './route-loaders';
-import { resolveSiteRoute } from './routes';
+import { GUEST_DEFAULT_ROUTE_ID, getSiteRoutePath, isGuestAllowedPath, resolveSiteRoute } from './routes';
 
 const HomePage = lazy(loadHomePage);
 const ExplorePage = lazy(loadExplorePage);
@@ -26,29 +26,23 @@ const PAGE_COMPONENTS = {
 };
 
 /** Every route writes into the same content surface and the same scroll owner. */
-const ACCESS_PAGE_BY_ROUTE: Record<string, AccessPage> = {
-  home: 'home',
-  explore: 'explore',
-  'maze-hub': 'maze-hub',
-  profile: 'profile',
-  notifications: 'notifications',
-};
-
-function getRequestedMazeAccessPage(): AccessPage {
-  const view = new URLSearchParams(window.location.search).get('view');
-  if (view === 'rooms') return 'rooms';
-  if (view === 'live') return 'live';
-  if (view === 'waiting') return 'waiting-room';
-  return 'create';
-}
-
 export function AppRouter() {
   const pathname = usePathname();
   const { status, isAuthenticated, error, refreshSession } = useIdentity();
   const route = resolveSiteRoute(pathname);
-  const isAccessView = Boolean(route && !isAuthenticated);
+  const isAccessView = !isAuthenticated;
   const isMazePage = route?.id === 'maze';
   const [hasMountedMaze, setHasMountedMaze] = useState(isMazePage && isAuthenticated);
+
+  // Profile is the only guest destination. Wait until session restoration has
+  // resolved before redirecting, so a valid returning session is never bounced.
+  // replaceState keeps restricted URLs out of the signed-out Back history.
+  useEffect(() => {
+    const identityResolved = status === 'anonymous' || status === 'error';
+    if (!isAuthenticated && identityResolved && !isGuestAllowedPath(pathname)) {
+      replaceTo(getSiteRoutePath(GUEST_DEFAULT_ROUTE_ID));
+    }
+  }, [isAuthenticated, pathname, status]);
 
   // Keep the Engine's DOM contract mounted after first authenticated activation.
   // It is parked inside the shared scroll surface on every other route.
@@ -63,24 +57,24 @@ export function AppRouter() {
   return (
     <div
       className="route-page"
-      data-route-page={pathname}
-      data-route-kind={isMazePage ? 'maze' : 'site'}
+      data-route-page={isAuthenticated ? pathname : getSiteRoutePath(GUEST_DEFAULT_ROUTE_ID)}
+      data-route-kind={isAuthenticated && isMazePage ? 'maze' : 'site'}
     >
       <main
         className={`feature-page-shell${isAccessView ? ' feature-page-shell--access' : ''}`}
-        aria-label={route ? `${route.title} content` : 'Not found page'}
+        aria-label={isAuthenticated && route ? `${route.title} content` : 'Profile access'}
       >
-        {!route ? (
-          <NotFoundPage />
-        ) : !isAuthenticated ? (
+        {!isAuthenticated ? (
           <section className="route-view route-view--access">
             <PageAccessGate
-              page={isMazePage ? getRequestedMazeAccessPage() : ACCESS_PAGE_BY_ROUTE[route.id] ?? 'home'}
+              page="profile"
               status={status}
               error={error}
               onRetry={refreshSession}
             />
           </section>
+        ) : !route ? (
+          <NotFoundPage />
         ) : !isMazePage ? (
           <Suspense fallback={null}>
             {Page ? <Page key={pathname} /> : <NotFoundPage />}

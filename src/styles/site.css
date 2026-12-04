@@ -773,6 +773,19 @@ html:not([data-maze-engine-ready="true"]) body:not([data-maze-bootstrap-error]) 
     opacity: .58;
 }
 
+/* Guest mode: preserve the six-slot dock geometry, but only Profile is actionable. */
+.site-bottom-nav .nav-link.nav-link--guest-disabled {
+    opacity: 0.14;
+    cursor: not-allowed;
+    pointer-events: none;
+}
+
+.site-bottom-nav .nav-link.nav-link--guest-disabled:hover,
+.site-bottom-nav .nav-link.nav-link--guest-disabled:active {
+    opacity: 0.14;
+    transform: none;
+}
+
 .nav-dock-icon {
     display: grid;
     place-items: center;

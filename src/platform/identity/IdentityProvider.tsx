@@ -9,7 +9,7 @@ import {
   type ReactNode,
 } from 'react';
 import { flushSync } from 'react-dom';
-import { getSiteRoutePath } from '../../app/routes';
+import { GUEST_DEFAULT_ROUTE_ID, getSiteRoutePath, isGuestAllowedPath } from '../../app/routes';
 import { preloadSiteRoutePage } from '../../app/route-loaders';
 import { cancelPendingContentViewTransition, startContentViewTransition, waitForDocumentEntryToFinish } from '../transition-coordinator';
 import { navigateTo } from '../../app/navigation';
@@ -176,10 +176,13 @@ export function IdentityProvider({ children }: { children: ReactNode }) {
     }
 
     loginInFlightRef.current = true;
-    // After server verification, return to the exact page the visitor tried to open.
-    // The current path is same-origin by construction; never accept an external redirect.
-    const returnTo = `${window.location.pathname}${window.location.search}${window.location.hash}`
-      || getSiteRoutePath('profile');
+    // Guests may only sign in from Profile. If an old/deep link is still in the
+    // address bar while session restoration settles, never carry that restricted
+    // destination through authentication.
+    const currentPath = window.location.pathname;
+    const returnTo = isGuestAllowedPath(currentPath)
+      ? `${currentPath}${window.location.search}${window.location.hash}`
+      : getSiteRoutePath(GUEST_DEFAULT_ROUTE_ID);
     const requestVersion = ++requestVersionRef.current;
     // Download only the destination UI chunk after the visitor explicitly starts
     // sign-in. It is not mounted and cannot run page effects while the user is a guest.
