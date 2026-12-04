@@ -1,6 +1,6 @@
 # Solana wallet platform
 
-The wallet platform owns wallet connection and account-state integration. It must not depend on Maze Game Loop, simulation state, room state, or the multiplayer protocol.
+The wallet platform owns one active Solana wallet connection per Maze account and the account-state integration. It must not depend on Maze Game Loop, simulation state, room state, or the multiplayer protocol.
 
 ## Connection implementation
 
@@ -13,7 +13,7 @@ The wallet platform owns wallet connection and account-state integration. It mus
 - **Theme:** AppKit uses its defaults, including system color-scheme behavior.
 - **Existing Solana SDK:** `@solana/web3.js` remains installed and unchanged for current SPL-token and engine consumers.
 
-The AppKit runtime is loaded on demand or during browser idle time only when an existing wallet session is detected. It is intentionally kept out of the initial route bundle.
+The AppKit runtime is loaded on demand or during browser idle time only when an existing wallet session is detected. It is intentionally kept out of the initial route bundle. Maze does not use AppKit multi-wallet connection-list or wallet-switching APIs.
 
 ## Setup
 
@@ -52,3 +52,13 @@ The AppKit state subscription sets `data-wallet-modal="open"` on the document ro
 ## Future wallet coverage
 
 If device testing identifies Android wallets that are only reachable through Solana Mobile Wallet Adapter (MWA), add MWA as a separate transport adapter inside this boundary. Do not change the Maze engine to add it.
+
+## Single-wallet policy
+
+Maze enforces **one verified Solana wallet address = one Maze account = one user**. A wallet address can belong to only one `identity_users` record, and a Maze user can own only one row in `identity_wallets`. A different wallet authenticates as a different Maze account; it is never linked to an existing account from the client.
+
+- The UI exposes one `Connect Wallet` action and no `Connect another wallet`, connected-wallet list, wallet switcher, or separate Reown Account view. The authenticated Maze menu offers Profile and the unified disconnect/logout action only. If a connected provider cannot sign the Maze challenge, Maze disconnects it directly before the user chooses a compatible wallet through the single Connect flow.
+- `WalletConnectRuntime` uses only the active-account and active-provider hooks. It deliberately does not call `useAppKitConnections`, `useAppKitConnection`, `switchConnection`, or other AppKit multi-wallet APIs. Those APIs are feature-gated in Reown and can produce the `Multi-Wallet Not Enabled` informational alert when the project feature is disabled.
+- Keep **Multiwallet Linking disabled** for the same Project ID in the Reown Dashboard. Reown's remote feature setting controls whether the SDK retains previous connections; when it is disabled, AppKit disconnects the previous connection when a different connector becomes active. The local application does not attempt to override this remote entitlement.
+- When the active wallet address changes while a Maze session is authenticated, Maze revokes the old session first. The new address must complete its own explicit SIWS authentication and receives a separate Maze user ID.
+- The Identity store refuses to open if legacy data contains a Maze user with multiple wallet rows. It reports the affected user IDs and does not delete or merge any wallet records automatically.

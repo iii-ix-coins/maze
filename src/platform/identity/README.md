@@ -10,7 +10,7 @@ Identity is the single React-level source of truth for Maze account authenticati
 - `WalletConnectButton.tsx` starts authentication only after an explicit connect/sign-in action. A connected address alone is never treated as an authenticated account. It also owns the single user-facing account teardown action.
 - `ProfilePage.tsx` reads and updates the account through `useIdentity()`. It keeps a single wallet control mounted through anonymous, authenticating and authenticated states; after sign-in it exposes the unified account menu beside the account identity.
 - `shared/identity/identity-routes.js` issues short-lived SIWS challenges, verifies Ed25519 signatures on the server, and manages HttpOnly sessions.
-- `shared/identity/identity-store.js` persists users, wallet identities, challenges and sessions in a dedicated SQLite database. Server handlers expose reusable `requireSession` middleware and `getSessionUser(req)` for future same-origin HTTP and WebSocket handshake authorization.
+- `shared/identity/identity-store.js` persists users, one-to-one wallet identities, challenges and sessions in a dedicated SQLite database. A unique index enforces one wallet per user; the non-null wallet address primary key enforces one user per wallet. Database triggers make wallet ownership immutable and reject any session whose wallet address does not belong to that same user. Legacy accounts without exactly one valid wallet are rejected during the preflight without deleting or merging records. Server handlers expose reusable `requireSession` middleware and `getSessionUser(req)` for future same-origin HTTP and WebSocket handshake authorization.
 
 ## Authentication flow
 
@@ -61,4 +61,9 @@ npm run build:all
 npm run test:all
 ```
 
-Also test the full login flow with at least one injected browser wallet and one WalletConnect mobile wallet. Confirm signature rejection, wallet switching, session restoration, logout and profile update. The automated code checks cannot substitute for real wallet-provider testing.
+Also test the full login flow with at least one injected browser wallet and one WalletConnect mobile wallet. Confirm signature rejection, wallet account replacement, session restoration, logout and profile update. The automated code checks cannot substitute for real wallet-provider testing.
+
+
+## One wallet per account
+
+Identity has a strict one-to-one relationship between Maze users and Solana wallet addresses. A new wallet address that successfully signs a fresh SIWS challenge creates its own Maze user. There is no wallet-linking endpoint and no supported path to attach a second wallet to an existing user. When the SQLite store first opens, it performs a legacy-data preflight and installs the unique `identity_wallets(user_id)` index; if existing rows violate the rule, the store refuses to open with an actionable error instead of silently merging or deleting user data.

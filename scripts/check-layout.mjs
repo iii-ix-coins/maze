@@ -1097,15 +1097,17 @@ if (
   process.exit(1);
 }
 const walletRuntimeSource = fs.readFileSync(path.join(root, 'src/platform/wallet/WalletConnectRuntime.tsx'), 'utf8');
-const walletConnectionsSource = fs.readFileSync(path.join(root, 'src/platform/wallet/wallet-connections.ts'), 'utf8');
 const walletAppKitSource = fs.readFileSync(path.join(root, 'src/platform/wallet/appkit.ts'), 'utf8');
 const walletAccessStyles = fs.readFileSync(path.join(root, 'src/components/access/page-access-gate.css'), 'utf8');
 const walletSiteStyles = fs.readFileSync(path.join(root, 'src/styles/style.css'), 'utf8');
 const headerWalletRuntimeSource = fs.readFileSync(path.join(root, 'src/components/layout/HeaderCoinBalance.tsx'), 'utf8');
 if (
   !walletComponent.includes("import('./WalletConnectRuntime')")
-  || !walletComponent.includes("view: 'Account'")
+  || walletComponent.includes("view: 'Account'")
   || !walletComponent.includes("view: 'Connect'")
+  || walletComponent.includes("'wallet-menu'")
+  || walletComponent.includes('>Wallet</span>')
+  || !walletComponent.includes('handleUnsupportedWalletDisconnect')
   || !walletComponent.includes('const signerMatchesActiveWallet = Boolean(')
   || !walletComponent.includes('const [loginRequested, setLoginRequested] = useState(false)')
   || !walletComponent.includes('if (!loginRequested) return;')
@@ -1115,38 +1117,53 @@ if (
   || !walletComponent.includes('onSignMessageReady={handleSignMessageReady}')
   || !walletComponent.includes('onModalOpenChange={handleModalOpenChange}')
   || !walletComponent.includes('onSigningStatusChange={handleSigningStatusChange}')
-  || !walletComponent.includes('onConnections={handleConnections}')
-  || !walletComponent.includes('onSwitchConnectionReady={handleSwitchConnectionReady}')
-  || !walletComponent.includes('walletOptions.map((option, index) =>')
-  || !walletComponent.includes('handleConnectAnotherWallet')
-  || !walletComponent.includes('connectAnotherStartIdentityRef')
-  || !walletComponent.includes('isDifferentWalletConnection(connectAnotherBaseline')
-  || !walletComponent.includes('AppKit has already made the replacement wallet active')
-  || walletComponent.includes('Multiple connected wallets require Multiwallet Linking')
-  || !walletComponent.includes('isWalletSignerForActiveConnection')
-  || !walletComponent.includes('data-nav-action="connect-another-wallet"')
-  || !walletComponent.includes("signingStatus === 'unsupported'")
-  || !walletComponent.includes('connectModalExpectedRef.current')
-  || walletComponent.includes('loginAfterConnectRef')
-  || walletComponent.includes('nav-wallet-options-button')
-  || walletComponent.includes('nav-wallet-menu-label">Sign in to Maze')
-  || !walletRuntimeSource.includes("useAppKitConnections('solana')")
-  || !walletRuntimeSource.includes("useAppKitConnection({ namespace: 'solana' })")
-  || walletRuntimeSource.includes('multiWalletEnabled: multiWallet === true')
-  || !walletConnectionsSource.includes('export function isDifferentWalletConnection')
+  || walletComponent.includes('Connect another wallet')
+  || walletComponent.includes('connect-another-wallet')
+  || walletComponent.includes('walletOptions')
+  || walletComponent.includes('handleSelectConnectedWallet')
+  || walletComponent.includes('handleConnectAnotherWallet')
+  || walletComponent.includes('onConnections={')
+  || walletComponent.includes('onSwitchConnectionReady={')
+  || walletComponent.includes('useAppKitConnections')
+  || walletComponent.includes('useAppKitConnection')
+  || walletComponent.includes('switchConnection')
+  || walletComponent.includes('connectorId')
+  || walletComponent.includes('wallet-connections')
+  || walletRuntimeSource.includes('useAppKitConnections')
+  || walletRuntimeSource.includes('useAppKitConnection')
+  || walletRuntimeSource.includes('switchConnection')
+  || walletRuntimeSource.includes('onConnections')
+  || walletRuntimeSource.includes('onSwitchConnectionReady')
   || !walletRuntimeSource.includes('isSignerStillActive')
-  || !walletConnectionsSource.includes('findNewWalletConnectionOption')
-  || !walletAppKitSource.includes('multiWallet: true')
-  || !walletAccessStyles.includes('.site-access-wallet-options')
-  || !walletAccessStyles.includes('.site-access-wallet-add')
+  || walletAppKitSource.includes('multiWallet: true')
+  || walletAppKitSource.includes('multiWallet:')
+  || walletAccessStyles.includes('.site-access-wallet-options')
+  || walletAccessStyles.includes('.site-access-wallet-add')
   || !walletSiteStyles.includes('.site-access-wallet .nav-wallet-wrap--access')
   || !walletSiteStyles.includes('flex-direction: column')
-  || !headerWalletRuntimeSource.includes('onConnections={ignoreRuntimeCallback}')
-  || !headerWalletRuntimeSource.includes('onSwitchConnectionReady={ignoreRuntimeCallback}')
+  || headerWalletRuntimeSource.includes('onConnections={')
+  || headerWalletRuntimeSource.includes('onSwitchConnectionReady={')
 ) {
-  console.error('[layout] Wallet UI must preserve lazy Reown routing and explicit signer-bound login while supporting all active multiwallet connections and the Connect another wallet flow.');
+  console.error('[layout] Wallet UI must enforce one active wallet per Maze account and must not expose Reown multi-wallet APIs or secondary wallet actions.');
   process.exit(1);
 }
+const identityStoreSourceForWalletPolicy = fs.readFileSync(path.join(root, 'shared/identity/identity-store.js'), 'utf8');
+if (
+  !identityStoreSourceForWalletPolicy.includes('idx_identity_wallets_one_wallet_per_user')
+  || !identityStoreSourceForWalletPolicy.includes('CREATE UNIQUE INDEX')
+  || !identityStoreSourceForWalletPolicy.includes('address TEXT PRIMARY KEY NOT NULL')
+  || !identityStoreSourceForWalletPolicy.includes('REFERENCES identity_users(id) ON DELETE CASCADE')
+  || !identityStoreSourceForWalletPolicy.includes('HAVING COUNT(*) > 1')
+  || !identityStoreSourceForWalletPolicy.includes('identity_wallets_identity_is_immutable')
+  || !identityStoreSourceForWalletPolicy.includes('identity_sessions_wallet_match_insert')
+  || !identityStoreSourceForWalletPolicy.includes('identity_sessions_wallet_match_update')
+  || !identityStoreSourceForWalletPolicy.includes('Resolve the affected records explicitly')
+  || !walletComponent.includes('snapshotRef.current.address === address')
+) {
+  console.error('[layout] Identity storage must enforce a one-to-one wallet/account relationship and preflight legacy multi-wallet accounts.');
+  process.exit(1);
+}
+
 const walletStyles = [
   fs.readFileSync(path.join(root, 'src/styles/style.css'), 'utf8'),
   fs.readFileSync(path.join(root, 'src/styles/theme-tokens.css'), 'utf8'),

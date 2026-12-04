@@ -34,9 +34,9 @@ function initWalletModal() {
       analytics: false,
       email: false,
       socials: [],
-      // Local fallback; Reown Cloud must also have Multiwallet Linking enabled
-      // on a Pro / Enterprise project for multiple simultaneous connections.
-      multiWallet: true,
+      // Maze intentionally uses one Solana wallet per Maze account.
+      // Do not enable or consume Reown's Multiwallet Linking feature.
+      // Keep Multiwallet Linking disabled for this Project ID in Reown Cloud.
     },
     // Reown's theme mode remains at its default: follow the user's system.
     // Only the base font is overridden; all other AppKit theme values remain default.

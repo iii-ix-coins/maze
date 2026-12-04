@@ -48,14 +48,11 @@ class IdentityStore {
             );
 
             CREATE TABLE IF NOT EXISTS identity_wallets (
-                address TEXT PRIMARY KEY,
+                address TEXT PRIMARY KEY NOT NULL CHECK (length(trim(address)) > 0),
                 user_id TEXT NOT NULL REFERENCES identity_users(id) ON DELETE CASCADE,
                 chain TEXT NOT NULL DEFAULT 'solana:mainnet',
                 verified_at INTEGER NOT NULL
             );
-
-            CREATE INDEX IF NOT EXISTS idx_identity_wallets_user
-                ON identity_wallets(user_id);
 
             CREATE TABLE IF NOT EXISTS identity_challenges (
                 nonce TEXT PRIMARY KEY,
@@ -86,6 +83,116 @@ class IdentityStore {
             CREATE INDEX IF NOT EXISTS idx_identity_sessions_revoked
                 ON identity_sessions(revoked_at);
         `);
+
+        // Enforce the product invariant atomically: one verified wallet address
+        // belongs to one Maze account, and one Maze account owns exactly one wallet.
+        // A session must always authenticate that exact wallet for that exact user.
+        // Never silently merge or delete existing identities if legacy data violates it.
+        const enforceSingleWalletPolicy = this.db.transaction(() => {
+            const multiWalletAccounts = this.db.prepare(`
+                SELECT user_id, COUNT(*) AS wallet_count
+                FROM identity_wallets
+                GROUP BY user_id
+                HAVING COUNT(*) > 1
+            `).all();
+            const invalidWalletRows = this.db.prepare(`
+                SELECT rowid AS row_id, user_id
+                FROM identity_wallets
+                WHERE address IS NULL OR length(trim(address)) = 0
+            `).all();
+            const orphanAccounts = this.db.prepare(`
+                SELECT users.id
+                FROM identity_users AS users
+                LEFT JOIN identity_wallets AS wallets ON wallets.user_id = users.id
+                WHERE wallets.address IS NULL
+            `).all();
+            const orphanWallets = this.db.prepare(`
+                SELECT wallets.address, wallets.user_id
+                FROM identity_wallets AS wallets
+                LEFT JOIN identity_users AS users ON users.id = wallets.user_id
+                WHERE users.id IS NULL
+            `).all();
+            const mismatchedSessions = this.db.prepare(`
+                SELECT sessions.token_hash, sessions.user_id
+                FROM identity_sessions AS sessions
+                LEFT JOIN identity_wallets AS wallets
+                  ON wallets.user_id = sessions.user_id
+                 AND wallets.address = sessions.wallet_address
+                WHERE wallets.address IS NULL
+            `).all();
+
+            if (multiWalletAccounts.length || invalidWalletRows.length || orphanAccounts.length || orphanWallets.length || mismatchedSessions.length) {
+                const problems = [];
+                if (multiWalletAccounts.length) {
+                    const summary = multiWalletAccounts
+                        .map((row) => `${row.user_id} (${row.wallet_count} wallets)`)
+                        .join(', ');
+                    problems.push(`${multiWalletAccounts.length} account(s) with multiple wallets: ${summary}`);
+                }
+                if (invalidWalletRows.length) problems.push(`${invalidWalletRows.length} wallet row(s) with an empty address`);
+                if (orphanAccounts.length) problems.push(`${orphanAccounts.length} account(s) without a wallet: ${orphanAccounts.map((row) => row.id).join(', ')}`);
+                if (orphanWallets.length) problems.push(`${orphanWallets.length} wallet row(s) without a valid account`);
+                if (mismatchedSessions.length) problems.push(`${mismatchedSessions.length} session(s) whose wallet does not belong to the recorded account`);
+                throw new Error(
+                    `Identity database violates the one-wallet-per-account policy: ${problems.join('; ')}. ` +
+                    'Resolve the affected records explicitly before starting the server; no wallet, account or session data was deleted.'
+                );
+            }
+
+            this.db.exec(`
+                DROP INDEX IF EXISTS idx_identity_wallets_user;
+                CREATE UNIQUE INDEX IF NOT EXISTS idx_identity_wallets_one_wallet_per_user
+                    ON identity_wallets(user_id);
+
+                CREATE TRIGGER IF NOT EXISTS identity_wallets_reject_empty_address_insert
+                BEFORE INSERT ON identity_wallets
+                WHEN NEW.address IS NULL OR length(trim(NEW.address)) = 0
+                BEGIN
+                    SELECT RAISE(ABORT, 'wallet address is required');
+                END;
+
+                CREATE TRIGGER IF NOT EXISTS identity_wallets_reject_empty_address_update
+                BEFORE UPDATE OF address ON identity_wallets
+                WHEN NEW.address IS NULL OR length(trim(NEW.address)) = 0
+                BEGIN
+                    SELECT RAISE(ABORT, 'wallet address is required');
+                END;
+
+                CREATE TRIGGER IF NOT EXISTS identity_wallets_identity_is_immutable
+                BEFORE UPDATE OF address, user_id ON identity_wallets
+                WHEN NEW.address IS NOT OLD.address OR NEW.user_id IS NOT OLD.user_id
+                BEGIN
+                    SELECT RAISE(ABORT, 'wallet identity is immutable; use a separate Maze account for a different wallet');
+                END;
+
+                CREATE TRIGGER IF NOT EXISTS identity_sessions_wallet_match_insert
+                BEFORE INSERT ON identity_sessions
+                WHEN NOT EXISTS (
+                    SELECT 1 FROM identity_wallets
+                    WHERE user_id = NEW.user_id AND address = NEW.wallet_address
+                )
+                BEGIN
+                    SELECT RAISE(ABORT, 'session wallet must belong to the same Maze account');
+                END;
+
+                CREATE TRIGGER IF NOT EXISTS identity_sessions_wallet_match_update
+                BEFORE UPDATE OF user_id, wallet_address ON identity_sessions
+                WHEN NOT EXISTS (
+                    SELECT 1 FROM identity_wallets
+                    WHERE user_id = NEW.user_id AND address = NEW.wallet_address
+                )
+                BEGIN
+                    SELECT RAISE(ABORT, 'session wallet must belong to the same Maze account');
+                END;
+            `);
+        });
+        try {
+            enforceSingleWalletPolicy();
+        } catch (error) {
+            this.db.close();
+            this.db = null;
+            throw error;
+        }
 
         this.statements = {
             insertChallenge: this.db.prepare(`

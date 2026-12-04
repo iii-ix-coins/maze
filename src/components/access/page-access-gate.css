@@ -117,37 +117,9 @@
     gap: 9px;
   }
 
-  .site-access-wallet-options {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr);
-    gap: 8px;
-    width: 100%;
-    min-width: 0;
-  }
-
   .site-access-wallet .nav-wallet-button {
     width: 100%;
     min-width: 0;
-  }
-
-  .site-access-wallet-choice {
-    justify-content: center;
-    gap: 8px;
-  }
-
-  .site-access-wallet-choice .nav-wallet-address {
-    min-width: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
-  }
-
-  /* The active wallet remains available to assistive technology through aria-current. */
-  .site-access-wallet-current {
-    display: none;
-  }
-
-  .site-access-wallet-add {
-    margin-top: 1px;
   }
 
   .site-access-progress {

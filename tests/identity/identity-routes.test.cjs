@@ -2,6 +2,7 @@
 
 const assert = require('node:assert/strict');
 const crypto = require('node:crypto');
+const Database = require('better-sqlite3');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
@@ -200,8 +201,71 @@ test('SIWS issues a one-time challenge, creates a durable session, updates profi
   assert.equal(verifyResponse.body.authenticated, true);
   assert.equal(verifyResponse.body.user.walletAddress, wallet.address);
   cookie = cookiePair(verifyResponse);
+  const firstUserId = verifyResponse.body.user.id;
   assert.match(verifyResponse.getHeader('set-cookie'), /HttpOnly/);
   assert.match(verifyResponse.getHeader('set-cookie'), /SameSite=Lax/);
+
+  // A second wallet creates a distinct Maze account; it is never linked to
+  // the first user's identity. The database constraint also rejects manual linking.
+  const secondWalletChallenge = createResponse();
+  invokeWithOrigin(
+    handlers.requireTrustedOrigin,
+    handlers.issueChallenge,
+    createRequest({ body: { address: wrongWallet.address }, ip: '127.0.0.14' }),
+    secondWalletChallenge,
+  );
+  assert.equal(secondWalletChallenge.statusCode, 200);
+  const secondWalletVerify = createResponse();
+  invokeWithOrigin(
+    handlers.requireTrustedOrigin,
+    handlers.verifyChallenge,
+    createRequest({
+      body: {
+        nonce: secondWalletChallenge.body.nonce,
+        address: wrongWallet.address,
+        signedMessage: Buffer.from(secondWalletChallenge.body.message, 'utf8').toString('base64'),
+        signature: signedMessage(wrongWallet, secondWalletChallenge.body.message),
+        signatureType: 'ed25519',
+      },
+      ip: '127.0.0.14',
+    }),
+    secondWalletVerify,
+  );
+  assert.equal(secondWalletVerify.statusCode, 200);
+  assert.notEqual(secondWalletVerify.body.user.id, firstUserId);
+  assert.equal(secondWalletVerify.body.user.walletAddress, wrongWallet.address);
+  assert.deepEqual(
+    store.db.prepare(`SELECT user_id FROM identity_wallets WHERE address = ?`).get(wallet.address),
+    { user_id: firstUserId },
+  );
+  assert.deepEqual(
+    store.db.prepare(`SELECT user_id FROM identity_wallets WHERE address = ?`).get(wrongWallet.address),
+    { user_id: secondWalletVerify.body.user.id },
+  );
+  assert.equal(
+    store.db.prepare(`SELECT COUNT(*) AS count FROM identity_wallets WHERE user_id = ?`).get(firstUserId).count,
+    1,
+  );
+  assert.throws(() => {
+    store.db.prepare(`INSERT INTO identity_wallets (address, user_id, verified_at) VALUES (?, ?, ?)`)
+      .run(createWallet().address, firstUserId, Date.now());
+  }, /UNIQUE constraint failed: identity_wallets.user_id/);
+  assert.throws(() => {
+    store.db.prepare(`INSERT INTO identity_wallets (address, user_id, verified_at) VALUES (?, ?, ?)`)
+      .run(wrongWallet.address, 'another-user', Date.now());
+  }, /UNIQUE constraint failed: identity_wallets.address/);
+  assert.throws(() => {
+    store.db.prepare(`UPDATE identity_wallets SET address = ? WHERE address = ?`)
+      .run(createWallet().address, wallet.address);
+  }, /wallet identity is immutable/);
+  assert.throws(() => {
+    store.db.prepare(`INSERT INTO identity_sessions (token_hash, user_id, wallet_address, created_at, expires_at) VALUES (?, ?, ?, ?, ?)`)
+      .run('mismatched-session', firstUserId, wrongWallet.address, Date.now(), Date.now() + 60_000);
+  }, /session wallet must belong to the same Maze account/);
+  assert.throws(() => {
+    store.db.prepare(`INSERT INTO identity_wallets (address, user_id, verified_at) VALUES (?, ?, ?)`)
+      .run('', 'empty-wallet-user', Date.now());
+  }, /wallet address is required|CHECK constraint failed/);
 
   // Session reads are server-backed, and remain available through a second
   // SQLite connection (the same persistence behaviour after a process restart).
@@ -309,4 +373,47 @@ test('SIWS verification rejects a different Origin and an unapproved browser ori
   );
   assert.equal(reachedHandler, false);
   assert.equal(unapprovedResponse.statusCode, 403);
+});
+
+
+test('IdentityStore refuses legacy accounts with multiple wallets without deleting identity data', (t) => {
+  const tempDir = fs.mkdtempSync(path.join(os.tmpdir(), 'maze-identity-multi-wallet-guard-'));
+  const dbPath = path.join(tempDir, 'identity.sqlite3');
+  const seedDb = new Database(dbPath);
+  seedDb.exec(`
+    CREATE TABLE identity_users (
+      id TEXT PRIMARY KEY, username TEXT COLLATE NOCASE UNIQUE, avatar_url TEXT,
+      created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL
+    );
+    CREATE TABLE identity_wallets (
+      address TEXT PRIMARY KEY, user_id TEXT NOT NULL REFERENCES identity_users(id) ON DELETE CASCADE,
+      chain TEXT NOT NULL DEFAULT 'solana:mainnet', verified_at INTEGER NOT NULL
+    );
+    INSERT INTO identity_users (id, created_at, updated_at) VALUES ('legacy-user', 1, 1);
+    INSERT INTO identity_wallets (address, user_id, verified_at) VALUES
+      ('legacy-wallet-one', 'legacy-user', 1),
+      ('legacy-wallet-two', 'legacy-user', 2);
+  `);
+  seedDb.close();
+
+  const store = new IdentityStore({ dbPath });
+  t.after(() => {
+    store.close();
+    fs.rmSync(tempDir, { recursive: true, force: true });
+  });
+
+  assert.throws(
+    () => store.getChallenge('not-present'),
+    /violates the single-wallet policy.*legacy-user.*2 wallets/i,
+  );
+
+  const verificationDb = new Database(dbPath, { readonly: true });
+  const retainedWallets = verificationDb.prepare(
+    `SELECT address FROM identity_wallets WHERE user_id = ? ORDER BY address`,
+  ).all('legacy-user');
+  verificationDb.close();
+  assert.deepEqual(retainedWallets, [
+    { address: 'legacy-wallet-one' },
+    { address: 'legacy-wallet-two' },
+  ]);
 });
