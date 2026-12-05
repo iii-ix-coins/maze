@@ -279,6 +279,7 @@
     background: red;
     color: var(--profile-ink);
     align-items: center;
+    text-align: center;
     font: inherit;
     font-size: 18px;
     font-weight: 800;
