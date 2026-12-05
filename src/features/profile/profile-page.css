@@ -246,9 +246,9 @@
 
   .profile-tools-panel {
     display: grid;
-    gap: 18px;
+    gap: 9px;
     min-width: 0;
-    padding: clamp(14px, 2.5vw, 24px);
+    padding: clamp(6px, 2.5vw, 12px);
     border: 1px solid var(--profile-line);
     background: var(--profile-surface);
   }
@@ -258,30 +258,30 @@
     align-items: center;
     justify-content: space-between;
     gap: 12px;
-    padding-bottom: 12px;
+    padding-bottom: 6px;
     border-bottom: 1px solid var(--profile-line);
   }
 
   .profile-panel-heading h2 {
-    margin: 4px 0 0;
+    margin: 0 0 0;
     color: var(--profile-ink);
-    font-size: 18px;
-    font-weight: 800;
+    font-size: 21px;
+    font-weight: 900;
     text-transform: uppercase;
   }
 
   .profile-text-button {
-    width: 21px;
-    height: 21px;
+    width: fit-content;
+    height: fit-content;
     padding: 0;
     border: 0;
     border-radius: 0;
-    background: red;
-    color: var(--profile-ink);
+    background: transparent;
+    color: red;
     align-items: center;
     text-align: center;
     font: inherit;
-    font-size: 18px;
+    font-size: 21px;
     font-weight: 800;
     cursor: pointer;
   }
