@@ -1510,12 +1510,7 @@ html[data-theme="grass"] .nav {
     color: var(--nav-text);
 
     /* Navigation occupies the former interaction dock position. */
-    background: var(--ar-fill-2);
     border: 1px solid var(--ar-line);
-    border-radius: var(--r-lg);
-    box-shadow: var(--ar-glow);
-    -webkit-backdrop-filter: blur(14px);
-    backdrop-filter: blur(14px);
 }
 
 .nav *,
