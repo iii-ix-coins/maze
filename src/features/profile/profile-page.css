@@ -271,13 +271,14 @@
   }
 
   .profile-text-button {
-    padding: 7px 10px;
+    padding: 3px 6px;
     border: 1px solid var(--profile-line);
     border-radius: 0;
     background: transparent;
     color: var(--profile-ink);
     font: inherit;
-    font-size: 11px;
+    font-size: 15px;
+    font-weight: 800;
     cursor: pointer;
   }
 

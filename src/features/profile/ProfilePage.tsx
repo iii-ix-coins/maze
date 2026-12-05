@@ -259,7 +259,7 @@ export function ProfilePage() {
                 <div>
                   <h2 id="profile-settings-heading">Profile settings</h2>
                 </div>
-                <button className="profile-text-button" type="button" onClick={() => setOwnerPanel('content')}>Close</button>
+                <button className="profile-text-button" type="button" onClick={() => setOwnerPanel('content')}>×</button>
               </div>
               <div className="profile-setting-row"><div><strong>Profile link</strong><span>Share your public MAZE profile.</span></div><button className="profile-button profile-button--small" type="button" onClick={() => { void copyProfileLink(); }}>Copy link</button></div>
               <div className="profile-setting-row"><div><strong>Connected wallet</strong><span>{shortenAddress(user?.walletAddress ?? '')}</span></div><span className="profile-setting-status">Verified</span></div>
