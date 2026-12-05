@@ -190,7 +190,7 @@
 
     .site-access-gate {
       min-height: 100%;
-      align-content: start;
+      align-content: center;
       padding-block: clamp(20px, 4vh, 30px);
     }
 
