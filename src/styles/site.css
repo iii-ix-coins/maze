@@ -665,6 +665,7 @@ html:not([data-maze-engine-ready="true"]) body:not([data-maze-bootstrap-error]) 
     z-index: 0;
     inset: 0;
     border: 2px solid var(--ar-line);
+
     box-shadow: var(--ar-glow);
 
     clip-path: polygon(var(--dock-cut) 0,
