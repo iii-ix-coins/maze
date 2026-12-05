@@ -993,6 +993,7 @@ const themeSwitcherComponent = fs.readFileSync(path.join(root, 'src/components/n
 const exploreComponent = fs.readFileSync(path.join(root, 'src/features/explore/ExplorePage.tsx'), 'utf8');
 const chromeComponent = fs.readFileSync(path.join(root, 'src/components/layout/SiteChromeHosts.tsx'), 'utf8');
 const profileComponent = fs.readFileSync(path.join(root, 'src/features/profile/ProfilePage.tsx'), 'utf8');
+const profileCss = fs.readFileSync(path.join(root, 'src/features/profile/profile-page.css'), 'utf8');
 const walletComponent = fs.readFileSync(path.join(root, 'src/platform/wallet/WalletConnectButton.tsx'), 'utf8');
 const megaMenuComponent = fs.readFileSync(path.join(root, 'src/components/layout/MegaMenu.tsx'), 'utf8');
 const megaMenuCss = fs.readFileSync(path.join(root, 'src/components/layout/mega-menu.css'), 'utf8');
@@ -1082,18 +1083,25 @@ if (
   process.exit(1);
 }
 if (
-  !profileComponent.includes("status === 'anonymous' || status === 'authenticating' || isAuthenticated") ||
-  !profileComponent.includes('<WalletConnectButton compactAuthenticated />') ||
-  (profileComponent.match(/<WalletConnectButton\b/g) ?? []).length !== 1 ||
-  !profileComponent.includes('profile-connect-stage') ||
-  !profileComponent.includes('profile-account-actions') ||
+  profileComponent.includes('<MegaMenu') ||
+  !profileComponent.includes('profile-heading-card') ||
+  !profileComponent.includes('profile-primary-tabs') ||
+  !profileComponent.includes('profile-filter-tabs') ||
+  !profileComponent.includes('getPublicProfile') ||
+  !profileComponent.includes('setProfileFollow') ||
+  !profileComponent.includes('Edit Profile') ||
+  !profileComponent.includes('Following') ||
+  !profileComponent.includes('Maze Treasuries') ||
+  !profileCss.includes('.profile-heading-card') ||
+  !profileCss.includes('@media (max-width: 680px)') ||
+  !profileCss.includes('@media (max-width: 420px)') ||
   !walletComponent.includes('compactAuthenticated ?') ||
   !walletComponent.includes('is-compact-account') ||
   !walletComponent.includes("'[role=\"menuitem\"]:not(:disabled)'") ||
   !walletComponent.includes("event.key === 'ArrowDown'") ||
   !walletComponent.includes("event.key === 'ArrowUp'")
 ) {
-  console.error('[layout] Profile must keep one wallet control mounted across anonymous/sign-in/authenticated states and expose an accessible authenticated account menu.');
+  console.error('[layout] Profile must use the social profile layout, owner/visitor actions, content tabs and responsive profile surfaces.');
   process.exit(1);
 }
 const walletRuntimeSource = fs.readFileSync(path.join(root, 'src/platform/wallet/WalletConnectRuntime.tsx'), 'utf8');
@@ -1470,13 +1478,13 @@ if (
   !mazeHubPage.includes('<MegaMenu') ||
   !mazeHubPage.includes("label: 'Maze Treasury'") ||
   !mazeHubPage.includes("label: 'Maze Coin'") ||
-  !profileComponent.includes('<MegaMenu') ||
-  !profileComponent.includes("label: 'Edit profile'") ||
-  !profileComponent.includes("label: 'Followings'") ||
-  !profileComponent.includes("label: 'Flowers'") ||
-  !profileComponent.includes("label: 'Treasury Deposits'") ||
-  !profileComponent.includes("label: 'Created Mazes'") ||
-  !profileComponent.includes("label: 'Joined Mazes'") ||
+  profileComponent.includes('<MegaMenu') ||
+  !profileComponent.includes('profile-primary-tabs') ||
+  !profileComponent.includes('Maze Games') ||
+  !profileComponent.includes('Maze Treasuries') ||
+  !profileComponent.includes("'finished'") ||
+  !profileComponent.includes("'waiting'") ||
+  !profileComponent.includes("'live'") ||
   !mazeMenuComponent.includes('<MegaMenu') ||
   !mazeMenuComponent.includes('id="cgTabs"') ||
   !mazeMenuComponent.includes("domId: 'tabCreate'") ||

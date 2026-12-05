@@ -11,5 +11,6 @@
   "authVerify": "/api/auth/verify",
   "authSession": "/api/auth/session",
   "authLogout": "/api/auth/logout",
-  "authProfile": "/api/auth/profile"
+  "authProfile": "/api/auth/profile",
+  "publicProfile": "/api/profiles"
 }

@@ -13,7 +13,9 @@ function normalizeUser(row) {
         id: row.id,
         username: row.username,
         avatarUrl: row.avatar_url,
-        walletAddress: row.wallet_address
+        walletAddress: row.wallet_address,
+        bio: row.bio ?? null,
+        websiteUrl: row.website_url ?? null
     };
 }
 
@@ -43,6 +45,8 @@ class IdentityStore {
                 id TEXT PRIMARY KEY,
                 username TEXT COLLATE NOCASE UNIQUE,
                 avatar_url TEXT,
+                bio TEXT,
+                website_url TEXT,
                 created_at INTEGER NOT NULL,
                 updated_at INTEGER NOT NULL
             );
@@ -82,6 +86,25 @@ class IdentityStore {
                 ON identity_sessions(expires_at);
             CREATE INDEX IF NOT EXISTS idx_identity_sessions_revoked
                 ON identity_sessions(revoked_at);
+        `);
+
+        // Add profile metadata columns to existing databases without rebuilding the identity table.
+        const userColumns = new Set(this.db.pragma('table_info(identity_users)').map((column) => column.name));
+        if (!userColumns.has('bio')) this.db.exec('ALTER TABLE identity_users ADD COLUMN bio TEXT');
+        if (!userColumns.has('website_url')) this.db.exec('ALTER TABLE identity_users ADD COLUMN website_url TEXT');
+
+        this.db.exec(`
+            CREATE TABLE IF NOT EXISTS identity_follows (
+                follower_id TEXT NOT NULL REFERENCES identity_users(id) ON DELETE CASCADE,
+                following_id TEXT NOT NULL REFERENCES identity_users(id) ON DELETE CASCADE,
+                created_at INTEGER NOT NULL,
+                PRIMARY KEY (follower_id, following_id),
+                CHECK (follower_id <> following_id)
+            );
+            CREATE INDEX IF NOT EXISTS idx_identity_follows_following
+                ON identity_follows(following_id, created_at DESC);
+            CREATE INDEX IF NOT EXISTS idx_identity_follows_follower
+                ON identity_follows(follower_id, created_at DESC);
         `);
 
         // Enforce the product invariant atomically: one verified wallet address
@@ -229,6 +252,8 @@ class IdentityStore {
                     users.id,
                     users.username,
                     users.avatar_url,
+                    users.bio,
+                    users.website_url,
                     wallets.address AS wallet_address
                 FROM identity_users AS users
                 JOIN identity_wallets AS wallets ON wallets.user_id = users.id
@@ -245,7 +270,9 @@ class IdentityStore {
                     sessions.wallet_address,
                     sessions.expires_at,
                     users.username,
-                    users.avatar_url
+                    users.avatar_url,
+                    users.bio,
+                    users.website_url
                 FROM identity_sessions AS sessions
                 JOIN identity_users AS users ON users.id = sessions.user_id
                 JOIN identity_wallets AS wallets
@@ -263,7 +290,7 @@ class IdentityStore {
             `),
             updateProfile: this.db.prepare(`
                 UPDATE identity_users
-                SET username = ?, avatar_url = ?, updated_at = ?
+                SET username = ?, avatar_url = ?, bio = ?, website_url = ?, updated_at = ?
                 WHERE id = ?
             `),
             cleanupChallenges: this.db.prepare(`
@@ -348,6 +375,8 @@ class IdentityStore {
         this.statements.updateProfile.run(
             input.username,
             input.avatarUrl,
+            input.bio ?? null,
+            input.websiteUrl ?? null,
             input.now,
             userId
         );
@@ -356,6 +385,8 @@ class IdentityStore {
                 users.id,
                 users.username,
                 users.avatar_url,
+                users.bio,
+                users.website_url,
                 wallets.address AS wallet_address
             FROM identity_users AS users
             JOIN identity_wallets AS wallets ON wallets.user_id = users.id
@@ -363,6 +394,60 @@ class IdentityStore {
             LIMIT 1
         `).get(userId, input.walletAddress);
         return normalizeUser(row);
+    }
+
+    getPublicProfile(userId, viewerUserId = null) {
+        this._open();
+        const row = this.db.prepare(`
+            SELECT
+                users.id,
+                users.username,
+                users.avatar_url,
+                users.bio,
+                users.website_url,
+                (SELECT COUNT(*) FROM identity_follows WHERE following_id = users.id) AS followers_count,
+                (SELECT COUNT(*) FROM identity_follows WHERE follower_id = users.id) AS following_count,
+                CASE WHEN ? IS NOT NULL AND EXISTS (
+                    SELECT 1 FROM identity_follows
+                    WHERE follower_id = ? AND following_id = users.id
+                ) THEN 1 ELSE 0 END AS is_following
+            FROM identity_users AS users
+            WHERE users.id = ?
+            LIMIT 1
+        `).get(viewerUserId, viewerUserId, userId);
+        if (!row) return null;
+        return {
+            id: row.id,
+            username: row.username,
+            avatarUrl: row.avatar_url,
+            bio: row.bio,
+            websiteUrl: row.website_url,
+            followersCount: Number(row.followers_count || 0),
+            followingCount: Number(row.following_count || 0),
+            isFollowing: Boolean(row.is_following),
+            // Game/Treasury archives are not persisted by this version yet.
+            mazeCount: null
+        };
+    }
+
+    followUser(followerId, followingId, now = Date.now()) {
+        this._open();
+        if (!followerId || !followingId || followerId === followingId) return false;
+        const result = this.db.prepare(`
+            INSERT OR IGNORE INTO identity_follows (follower_id, following_id, created_at)
+            SELECT ?, id, ? FROM identity_users WHERE id = ?
+        `).run(followerId, now, followingId);
+        return result.changes > 0;
+    }
+
+    unfollowUser(followerId, followingId) {
+        this._open();
+        if (!followerId || !followingId || followerId === followingId) return false;
+        const result = this.db.prepare(`
+            DELETE FROM identity_follows
+            WHERE follower_id = ? AND following_id = ?
+        `).run(followerId, followingId);
+        return result.changes > 0;
     }
 
     close() {

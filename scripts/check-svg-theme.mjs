@@ -74,8 +74,9 @@ for (const token of [
   const grassBlock = themeTokens.match(/html\[data-theme=["']grass["']\]\s*\{([\s\S]*?)\n\s*\}/m)?.[1] ?? '';
   if (!grassBlock.includes(`${token}: transparent`)) errors.push(`Grass theme must define ${token} as transparent.`);
 }
-if (!siteCss.includes('background: var(--site-navigation-surface)') || siteCss.includes('var(--site-navigation-active-surface)')) {
-  errors.push('The dock frame must consume its semantic surface token while navigation buttons remain surface-free.');
+const dockRootBlock = siteCss.match(/\.nav\.site-bottom-nav\s*\{([^}]*)\}/s)?.[1] ?? '';
+if (!dockRootBlock.includes('background: transparent;') || siteCss.includes('var(--site-navigation-active-surface)')) {
+  errors.push('The dock root and navigation buttons must remain transparent over the global page surface.');
 }
 const dockItemBlock = siteCss.match(/\.site-bottom-nav \.nav-link\s*\{([^}]*)\}/s)?.[1] ?? '';
 const dockActiveBlock = siteCss.match(/\.site-bottom-nav \.nav-link\.active\s*\{([^}]*)\}/s)?.[1] ?? '';
@@ -133,7 +134,7 @@ if (!avatar.includes('color: var(--svg-icon-primary)') && !themedIconCss.include
   errors.push('The fallback UserAvatar SVG must inherit the primary SVG theme token.');
 }
 for (const [owner, source] of [['Lobby inline icons', lobbyIcons], ['Wallet inline icons', walletUi], ['Explore inline icons', explorePage], ['Profile inline icons', profilePage]]) {
-  if (!source.includes('theme-svg-inline')) errors.push(`${owner} must use the shared inline-SVG theme class.`);
+  if (/<svg\b/.test(source) && !source.includes('theme-svg-inline')) errors.push(`${owner} must use the shared inline-SVG theme class.`);
 }
 if (!createGameCss.includes('background: var(--svg-icon-primary)')) {
   errors.push('Create Game SVG stencils must use the root SVG token.');

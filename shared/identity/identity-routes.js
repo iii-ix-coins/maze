@@ -244,12 +244,49 @@ function normalizeAvatarUrl(value) {
     }
 }
 
+function normalizeBio(value) {
+    if (value == null || value === '') return null;
+    if (typeof value !== 'string') return undefined;
+    const normalized = value.trim();
+    if (normalized.length > 160) return undefined;
+    return normalized || null;
+}
+
+function normalizeWebsiteUrl(value) {
+    if (value == null || value === '') return null;
+    if (typeof value !== 'string' || value.length > 2048) return undefined;
+    try {
+        const url = new URL(value);
+        if (url.protocol !== 'https:' || !url.hostname || url.username || url.password) return undefined;
+        return url.href;
+    } catch {
+        return undefined;
+    }
+}
+
 function publicUser(user) {
     return {
         id: user.id,
         username: user.username,
         avatarUrl: user.avatarUrl,
-        walletAddress: user.walletAddress
+        walletAddress: user.walletAddress,
+        bio: user.bio ?? null,
+        websiteUrl: user.websiteUrl ?? null
+    };
+}
+
+function publicProfile(profile) {
+    if (!profile) return null;
+    return {
+        id: profile.id,
+        username: profile.username,
+        avatarUrl: profile.avatarUrl,
+        bio: profile.bio,
+        websiteUrl: profile.websiteUrl,
+        followersCount: profile.followersCount,
+        followingCount: profile.followingCount,
+        isFollowing: profile.isFollowing,
+        mazeCount: profile.mazeCount
     };
 }
 
@@ -425,6 +462,55 @@ function createIdentityHandlers({ store = new IdentityStore() } = {}) {
             }
         },
 
+        readPublicProfile: [requireSession, (req, res) => {
+            setNoStore(res);
+            const userId = typeof req.params?.userId === 'string' ? req.params.userId.trim() : '';
+            if (!/^[a-f0-9-]{36}$/i.test(userId)) return sendError(res, 400, 'A valid profile identifier is required.');
+            if (!rateLimit(req, res, 'profile-read', userId, 120)) return;
+            try {
+                const profile = store.getPublicProfile(userId, req.identityUser.id);
+                if (!profile) return sendError(res, 404, 'This profile could not be found.');
+                return res.json({ profile: publicProfile(profile) });
+            } catch (error) {
+                console.error('[Identity] Could not read the public profile:', error?.message || error);
+                return sendError(res, 503, 'The profile is temporarily unavailable.');
+            }
+        }],
+
+        followProfile: [requireTrustedOrigin, requireSession, (req, res) => {
+            setNoStore(res);
+            const targetUserId = typeof req.params?.userId === 'string' ? req.params.userId.trim() : '';
+            if (!/^[a-f0-9-]{36}$/i.test(targetUserId)) return sendError(res, 400, 'A valid profile identifier is required.');
+            if (targetUserId === req.identityUser.id) return sendError(res, 409, 'You cannot follow your own profile.');
+            if (!rateLimit(req, res, 'profile-follow', targetUserId, 60)) return;
+            try {
+                const changed = store.followUser(req.identityUser.id, targetUserId, Date.now());
+                const profile = store.getPublicProfile(targetUserId, req.identityUser.id);
+                if (!profile) return sendError(res, 404, 'This profile could not be found.');
+                return res.json({ profile: publicProfile(profile), changed });
+            } catch (error) {
+                console.error('[Identity] Could not follow the profile:', error?.message || error);
+                return sendError(res, 503, 'The follow action could not be completed.');
+            }
+        }],
+
+        unfollowProfile: [requireTrustedOrigin, requireSession, (req, res) => {
+            setNoStore(res);
+            const targetUserId = typeof req.params?.userId === 'string' ? req.params.userId.trim() : '';
+            if (!/^[a-f0-9-]{36}$/i.test(targetUserId)) return sendError(res, 400, 'A valid profile identifier is required.');
+            if (targetUserId === req.identityUser.id) return sendError(res, 409, 'You cannot unfollow your own profile.');
+            if (!rateLimit(req, res, 'profile-follow', targetUserId, 60)) return;
+            try {
+                store.unfollowUser(req.identityUser.id, targetUserId);
+                const profile = store.getPublicProfile(targetUserId, req.identityUser.id);
+                if (!profile) return sendError(res, 404, 'This profile could not be found.');
+                return res.json({ profile: publicProfile(profile) });
+            } catch (error) {
+                console.error('[Identity] Could not unfollow the profile:', error?.message || error);
+                return sendError(res, 503, 'The unfollow action could not be completed.');
+            }
+        }],
+
         updateProfile: [requireTrustedOrigin, requireSession, (req, res) => {
             setNoStore(res);
             const username = normalizeUsername(req.body?.username === undefined
@@ -433,17 +519,29 @@ function createIdentityHandlers({ store = new IdentityStore() } = {}) {
             const avatarUrl = normalizeAvatarUrl(req.body?.avatarUrl === undefined
                 ? req.identityUser.avatarUrl
                 : req.body.avatarUrl);
+            const bio = normalizeBio(req.body?.bio === undefined ? req.identityUser.bio : req.body.bio);
+            const websiteUrl = normalizeWebsiteUrl(req.body?.websiteUrl === undefined
+                ? req.identityUser.websiteUrl
+                : req.body.websiteUrl);
             if (username === undefined) {
                 return sendError(res, 400, 'Username must be 3–20 characters using letters, numbers or underscores.');
             }
             if (avatarUrl === undefined) {
                 return sendError(res, 400, 'Avatar URL must be a valid HTTPS image URL.');
             }
+            if (bio === undefined) {
+                return sendError(res, 400, 'Bio must be 160 characters or fewer.');
+            }
+            if (websiteUrl === undefined) {
+                return sendError(res, 400, 'Website must be a valid HTTPS URL.');
+            }
 
             try {
                 const user = store.updateProfile(req.identityUser.id, {
                     username,
                     avatarUrl,
+                    bio,
+                    websiteUrl,
                     walletAddress: req.identityUser.walletAddress,
                     now: Date.now()
                 });

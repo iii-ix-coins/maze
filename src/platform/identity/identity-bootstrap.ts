@@ -54,5 +54,7 @@ export function isSameSession(a: IdentitySessionResponse, b: IdentitySessionResp
   return a.user?.id === b.user?.id
     && a.user?.username === b.user?.username
     && a.user?.avatarUrl === b.user?.avatarUrl
-    && a.user?.walletAddress === b.user?.walletAddress;
+    && a.user?.walletAddress === b.user?.walletAddress
+    && (a.user?.bio ?? null) === (b.user?.bio ?? null)
+    && (a.user?.websiteUrl ?? null) === (b.user?.websiteUrl ?? null);
 }

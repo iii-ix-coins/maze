@@ -1,66 +1,106 @@
-import { useEffect, useState, type FormEvent } from 'react';
+import { useEffect, useMemo, useState, type FormEvent } from 'react';
+import { useLocationKey } from '../../app/navigation';
 import { UserAvatar } from '../../components/account/UserAvatar';
-import { MegaMenu } from '../../components/layout/MegaMenu';
-import { WalletConnectButton } from '../../platform/wallet/WalletConnectButton';
 import { useIdentity } from '../../platform/identity/IdentityProvider';
+import { getPublicProfile, setProfileFollow, type PublicProfile } from '../../platform/identity/identity-client';
 import './profile-page.css';
 
-type ProfileSection = 'edit-profile' | 'followings' | 'flowers' | 'treasury-deposits' | 'created-mazes' | 'joined-mazes';
+type ProfileSurface = 'games' | 'treasuries';
+type GameFilter = 'finished' | 'waiting' | 'live';
+type TreasuryFilter = 'active' | 'finished' | 'all';
+type OwnerPanel = 'content' | 'edit' | 'settings';
 
 function shortenAddress(address: string): string {
   return address.length > 18 ? `${address.slice(0, 9)}…${address.slice(-7)}` : address;
 }
 
-const PROFILE_SECTIONS: Record<Exclude<ProfileSection, 'edit-profile'>, { title: string; description: string }> = {
-  followings: {
-    title: 'Followings',
-    description: 'Players you follow will appear here when social connections are available.',
-  },
-  flowers: {
-    title: 'Flowers',
-    description: 'Your Flowers activity will appear here when the related account data is connected.',
-  },
-  'treasury-deposits': {
-    title: 'Treasury Deposits',
-    description: 'Your Treasury deposit history will appear here when the Treasury service is connected.',
-  },
-  'created-mazes': {
-    title: 'Created Mazes',
-    description: 'Mazes created by your account will appear here when creation history is available.',
-  },
-  'joined-mazes': {
-    title: 'Joined Mazes',
-    description: 'Mazes you have joined will appear here when participation history is available.',
-  },
-};
+function profileUrl(userId: string): string {
+  const url = new URL('/profile', window.location.origin);
+  url.searchParams.set('user', userId);
+  return url.toString();
+}
 
 export function ProfilePage() {
+  const locationKey = useLocationKey();
   const { status, isAuthenticated, user, error: identityError, refreshSession, updateProfile } = useIdentity();
-  const [section, setSection] = useState<ProfileSection>('edit-profile');
+  const requestedUserId = useMemo(() => {
+    const queryStart = locationKey.indexOf('?');
+    if (queryStart < 0) return null;
+    const query = locationKey.slice(queryStart + 1).split('#', 1)[0];
+    return new URLSearchParams(query).get('user');
+  }, [locationKey]);
+  const isOwner = !requestedUserId || requestedUserId === user?.id;
+  const profileUserId = isOwner ? user?.id : requestedUserId;
+
+  const [profile, setProfile] = useState<PublicProfile | null>(null);
+  const [profileLoading, setProfileLoading] = useState(true);
+  const [profileError, setProfileError] = useState<string | null>(null);
+  const [followPending, setFollowPending] = useState(false);
+  const [ownerPanel, setOwnerPanel] = useState<OwnerPanel>('content');
+  const [surface, setSurface] = useState<ProfileSurface>('games');
+  const [gameFilter, setGameFilter] = useState<GameFilter>('finished');
+  const [treasuryFilter, setTreasuryFilter] = useState<TreasuryFilter>('active');
   const [username, setUsername] = useState('');
   const [avatarUrl, setAvatarUrl] = useState('');
+  const [bio, setBio] = useState('');
+  const [websiteUrl, setWebsiteUrl] = useState('');
   const [saving, setSaving] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
   const [saved, setSaved] = useState(false);
-  const showAccountPanel = status === 'anonymous' || status === 'authenticating' || isAuthenticated;
+  const [notice, setNotice] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!profileUserId || !isAuthenticated) {
+      setProfile(null);
+      setProfileLoading(false);
+      setProfileError(null);
+      return;
+    }
+
+    const controller = new AbortController();
+    setProfileLoading(true);
+    setProfileError(null);
+    getPublicProfile(profileUserId, controller.signal)
+      .then(({ profile: nextProfile }) => {
+        if (!controller.signal.aborted) setProfile(nextProfile);
+      })
+      .catch((error: unknown) => {
+        if (controller.signal.aborted) return;
+        setProfile(null);
+        setProfileError(error instanceof Error ? error.message : 'This profile could not be loaded.');
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) setProfileLoading(false);
+      });
+
+    return () => controller.abort();
+  }, [profileUserId, isAuthenticated]);
 
   useEffect(() => {
     setUsername(user?.username ?? '');
     setAvatarUrl(user?.avatarUrl ?? '');
-  }, [user?.id, user?.username, user?.avatarUrl]);
+    setBio(user?.bio ?? '');
+    setWebsiteUrl(user?.websiteUrl ?? '');
+  }, [user?.id, user?.username, user?.avatarUrl, user?.bio, user?.websiteUrl]);
 
-  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
+  async function handleProfileSave(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!isAuthenticated || saving) return;
+    if (!isOwner || !isAuthenticated || saving) return;
 
     setSaving(true);
     setSaved(false);
     setFormError(null);
     try {
       await updateProfile({
-        username: username.trim() ? username.trim() : null,
-        avatarUrl: avatarUrl.trim() ? avatarUrl.trim() : null,
+        username: username.trim() || null,
+        avatarUrl: avatarUrl.trim() || null,
+        bio: bio.trim() || null,
+        websiteUrl: websiteUrl.trim() || null,
       });
+      if (user?.id) {
+        const response = await getPublicProfile(user.id);
+        setProfile(response.profile);
+      }
       setSaved(true);
     } catch (error) {
       setFormError(error instanceof Error ? error.message : 'Could not save your profile.');
@@ -69,146 +109,190 @@ export function ProfilePage() {
     }
   }
 
-  const selectedSection = section === 'edit-profile' ? null : PROFILE_SECTIONS[section];
+  async function handleFollowToggle() {
+    if (!profile || !isAuthenticated || isOwner || followPending) return;
+    setFollowPending(true);
+    setProfileError(null);
+    try {
+      const response = await setProfileFollow(profile.id, !profile.isFollowing);
+      setProfile(response.profile);
+    } catch (error) {
+      setProfileError(error instanceof Error ? error.message : 'The follow action could not be completed.');
+    } finally {
+      setFollowPending(false);
+    }
+  }
+
+  async function copyProfileLink() {
+    if (!user?.id) return;
+    try {
+      await navigator.clipboard.writeText(profileUrl(user.id));
+      setNotice('Profile link copied.');
+    } catch {
+      setNotice('Clipboard access is unavailable in this browser.');
+    }
+  }
+
+  const displayName = profile?.username || (isOwner && user ? shortenAddress(user.walletAddress) : 'Maze Player');
+  const avatarSeed = profile?.id || user?.id || 'maze-profile';
+  const avatarImage = profile?.avatarUrl ?? (isOwner ? user?.avatarUrl : null);
+  const activeFilterLabel = surface === 'games' ? gameFilter : treasuryFilter;
+  const emptyTitle = surface === 'games'
+    ? `No ${gameFilter} maze games yet`
+    : treasuryFilter === 'all' ? 'No Treasury activity yet' : `No ${treasuryFilter} Treasuries yet`;
+  const emptyDescription = surface === 'games'
+    ? isOwner ? 'Mazes you play or publish will appear here.' : 'This profile has not published any maze games in this category.'
+    : isOwner ? 'Your Maze Treasury posts and positions will appear here.' : 'This profile has no Treasury posts in this category.';
 
   return (
-    <section className="route-view profile-page" aria-label="Profile">
-      <MegaMenu
-        label="Profile sections"
-        activeId={section}
-        onSelect={(id) => setSection(id as ProfileSection)}
-        items={[
-          { id: 'edit-profile', label: 'Edit profile' },
-          { id: 'followings', label: 'Followings' },
-          { id: 'flowers', label: 'Flowers' },
-          { id: 'treasury-deposits', label: 'Treasury Deposits' },
-          { id: 'created-mazes', label: 'Created Mazes' },
-          { id: 'joined-mazes', label: 'Joined Mazes' },
-        ]}
-      />
-
-      {status === 'checking' ? (
-        <section className="profile-state-card" role="status">
-          <span className="profile-state-mark" aria-hidden="true">◎</span>
-          <div>
-            <h2>Checking account…</h2>
-            <p>Restoring your secure Maze session.</p>
-          </div>
+    <section className="route-view profile-page" aria-label={`${displayName} profile`}>
+      {status === 'checking' || profileLoading ? (
+        <section className="profile-state" role="status">
+          <span className="profile-state-mark" aria-hidden="true">M</span>
+          <span>Loading profile…</span>
         </section>
       ) : null}
 
       {status === 'error' ? (
-        <section className="profile-state-card" role="alert">
-          <span className="profile-state-mark" aria-hidden="true">!</span>
-          <div>
-            <h2>Account service unavailable</h2>
-            <p>{identityError || 'The current account session could not be checked.'}</p>
-            <button className="profile-secondary-button" type="button" onClick={() => { void refreshSession().catch(() => undefined); }}>
-              Try again
-            </button>
-          </div>
+        <section className="profile-state profile-state--error" role="alert">
+          <strong>Account service unavailable</strong>
+          <span>{identityError || 'The current account session could not be checked.'}</span>
+          <button className="profile-button profile-button--quiet" type="button" onClick={() => { void refreshSession().catch(() => undefined); }}>Try again</button>
         </section>
       ) : null}
 
-      {showAccountPanel ? (
-        <section
-          className={`profile-account-panel${isAuthenticated && user ? ' profile-identity-card is-authenticated' : ' profile-connect-stage'}`}
-          aria-label={isAuthenticated && user ? 'Account identity and options' : 'Account access'}
-        >
-          {isAuthenticated && user ? (
-            <div className="profile-identity-main">
-              <UserAvatar seed={user.id} imageUrl={user.avatarUrl} size="large" />
+      {!profileLoading && !profile && profileError ? (
+        <section className="profile-state profile-state--error" role="alert">
+          <strong>Profile unavailable</strong>
+          <span>{profileError}</span>
+        </section>
+      ) : null}
+
+      {profile && !profileLoading ? (
+        <>
+          <header className="profile-heading-card">
+            <div className="profile-identity-block">
+              <div className="profile-avatar-frame">
+                <UserAvatar seed={avatarSeed} imageUrl={avatarImage} size="large" label={`${displayName} avatar`} />
+              </div>
               <div className="profile-identity-copy">
-                <span className="profile-identity-eyebrow">Maze account</span>
-                <h2>{user.username || shortenAddress(user.walletAddress)}</h2>
-                <span className="profile-identity-wallet" title={user.walletAddress}>{shortenAddress(user.walletAddress)}</span>
-              </div>
-              <span className="profile-auth-state"><span aria-hidden="true" /> Authenticated</span>
-            </div>
-          ) : (
-            <div className="profile-connect-prompt">
-              <svg className="profile-connect-mark theme-svg-inline" viewBox="0 0 96 96" fill="none" aria-hidden="true">
-                <circle cx="48" cy="31" r="18" stroke="currentColor" strokeWidth="4" />
-                <path d="M12 84c5-20 18-30 36-30s31 10 36 30" stroke="currentColor" strokeWidth="4" strokeLinecap="round" />
-              </svg>
-              <div className="profile-connect-copy">
-                <h2 id="profile-sign-in-title">{status === 'authenticating' ? 'Signing in…' : 'Connect your wallet'}</h2>
-                <p>{status === 'authenticating'
-                  ? 'Verifying wallet ownership and establishing your secure Maze session.'
-                  : 'Sign in to Maze to create your profile and manage your account. A separate sign-in approval is required; no blockchain transaction is requested.'}</p>
+                <span className="profile-eyebrow">{isOwner ? 'Your MAZE account' : 'MAZE PLAYER'}</span>
+                <h1>{displayName}</h1>
+                {profile.bio ? <p className="profile-bio">{profile.bio}</p> : null}
+                {profile.websiteUrl ? (
+                  <a className="profile-website" href={profile.websiteUrl} target="_blank" rel="noopener noreferrer">{profile.websiteUrl.replace(/^https:\/\//, '')}</a>
+                ) : null}
               </div>
             </div>
-          )}
 
-          <div className="profile-account-actions">
-            <WalletConnectButton compactAuthenticated />
-          </div>
-        </section>
-      ) : null}
-
-      {isAuthenticated && user && section === 'edit-profile' ? (
-        <section className="profile-edit-card" aria-labelledby="profile-edit-title">
-          <div className="profile-section-heading">
-            <div>
-              <span className="eyebrow">Your identity</span>
-              <h2 id="profile-edit-title">Profile details</h2>
+            <div className="profile-stat-list" aria-label="Profile statistics">
+              <div className="profile-stat">
+                <strong>{profile.mazeCount ?? '—'}</strong>
+                <span>Mazes</span>
+              </div>
+              <div className="profile-stat">
+                <strong>{profile.followersCount.toLocaleString()}</strong>
+                <span>Followers</span>
+              </div>
+              <div className="profile-stat">
+                <strong>{profile.followingCount.toLocaleString()}</strong>
+                <span>Following</span>
+              </div>
             </div>
-            <p>Your username is shown in the site navigation. Game player names remain unchanged until identity is integrated into the game and room layer.</p>
+          </header>
+
+          <div className={`profile-actions${isOwner ? ' profile-actions--owner' : ' profile-actions--visitor'}`}>
+            {isOwner ? (
+              <>
+                <button
+                  className={`profile-button${ownerPanel === 'edit' ? ' is-active' : ''}`}
+                  type="button"
+                  aria-pressed={ownerPanel === 'edit'}
+                  onClick={() => { setOwnerPanel(ownerPanel === 'edit' ? 'content' : 'edit'); setNotice(null); }}
+                >Edit Profile</button>
+                <button
+                  className={`profile-button profile-button--secondary${ownerPanel === 'settings' ? ' is-active' : ''}`}
+                  type="button"
+                  aria-pressed={ownerPanel === 'settings'}
+                  onClick={() => { setOwnerPanel(ownerPanel === 'settings' ? 'content' : 'settings'); setNotice(null); }}
+                >Settings</button>
+              </>
+            ) : (
+              <>
+                <button
+                  className={`profile-button profile-button--follow${profile.isFollowing ? ' is-following' : ''}`}
+                  type="button"
+                  disabled={followPending}
+                  aria-pressed={profile.isFollowing}
+                  onClick={() => { void handleFollowToggle(); }}
+                >{followPending ? 'Please wait…' : profile.isFollowing ? 'Following' : 'Follow'}</button>
+                <button className="profile-button profile-button--secondary" type="button" disabled title="Messaging is not available yet">Message</button>
+              </>
+            )}
           </div>
 
-          <form className="profile-edit-form" onSubmit={handleSubmit}>
-            <label className="profile-field">
-              <span>Username</span>
-              <input
-                type="text"
-                name="username"
-                value={username}
-                onChange={(event) => { setUsername(event.target.value); setSaved(false); }}
-                minLength={3}
-                maxLength={20}
-                pattern="[A-Za-z0-9_]{3,20}"
-                autoComplete="nickname"
-                placeholder="maze_player"
-                aria-describedby="profile-username-help"
-              />
-              <small id="profile-username-help">3–20 characters. Use English letters, numbers or underscores. Leave empty to show your wallet address.</small>
-            </label>
+          {profileError && profile ? <p className="profile-inline-error" role="alert">{profileError}</p> : null}
+          {notice ? <p className="profile-inline-notice" role="status">{notice}</p> : null}
 
-            <label className="profile-field">
-              <span>Avatar image URL</span>
-              <input
-                type="url"
-                name="avatarUrl"
-                maxLength={2048}
-                value={avatarUrl}
-                onChange={(event) => { setAvatarUrl(event.target.value); setSaved(false); }}
-                placeholder="https://example.com/avatar.png"
-                autoComplete="url"
-              />
-              <small>Use a public HTTPS image link. When empty, Maze shows a generated identicon based on your account.</small>
-            </label>
+          {isOwner && ownerPanel === 'edit' ? (
+            <section className="profile-tools-panel" aria-labelledby="profile-edit-heading">
+              <div className="profile-panel-heading">
+                <div><span className="profile-eyebrow">YOUR IDENTITY</span><h2 id="profile-edit-heading">Edit profile</h2></div>
+                <button className="profile-text-button" type="button" onClick={() => setOwnerPanel('content')}>Close</button>
+              </div>
+              <form className="profile-edit-form" onSubmit={handleProfileSave}>
+                <label className="profile-field"><span>Username</span><input type="text" name="username" value={username} onChange={(event) => { setUsername(event.target.value); setSaved(false); }} minLength={3} maxLength={20} pattern="[A-Za-z0-9_]{3,20}" autoComplete="nickname" placeholder="maze_player" /><small>3–20 characters · Letters, numbers and underscores.</small></label>
+                <label className="profile-field"><span>Bio</span><textarea name="bio" value={bio} onChange={(event) => { setBio(event.target.value); setSaved(false); }} maxLength={160} rows={3} placeholder="A few words about you" /><small>{bio.length}/160</small></label>
+                <label className="profile-field"><span>Website</span><input type="url" name="websiteUrl" value={websiteUrl} onChange={(event) => { setWebsiteUrl(event.target.value); setSaved(false); }} maxLength={2048} placeholder="https://example.com" /></label>
+                <label className="profile-field"><span>Avatar image URL</span><input type="url" name="avatarUrl" value={avatarUrl} onChange={(event) => { setAvatarUrl(event.target.value); setSaved(false); }} maxLength={2048} placeholder="https://example.com/avatar.png" /><small>Use a public HTTPS image URL.</small></label>
+                {formError ? <p className="profile-form-message is-error" role="alert">{formError}</p> : null}
+                {saved ? <p className="profile-form-message is-success" role="status">Profile saved.</p> : null}
+                <div className="profile-form-actions"><button className="profile-button" type="submit" disabled={saving}>{saving ? 'Saving…' : 'Save changes'}</button><span>Wallet ownership verified</span></div>
+              </form>
+            </section>
+          ) : null}
 
-            {formError ? <p className="profile-form-message is-error" role="alert">{formError}</p> : null}
-            {saved ? <p className="profile-form-message is-success" role="status">Profile saved successfully.</p> : null}
+          {isOwner && ownerPanel === 'settings' ? (
+            <section className="profile-tools-panel profile-settings-panel" aria-labelledby="profile-settings-heading">
+              <div className="profile-panel-heading">
+                <div><span className="profile-eyebrow">ACCOUNT</span><h2 id="profile-settings-heading">Profile settings</h2></div>
+                <button className="profile-text-button" type="button" onClick={() => setOwnerPanel('content')}>Close</button>
+              </div>
+              <div className="profile-setting-row"><div><strong>Profile link</strong><span>Share your public MAZE profile.</span></div><button className="profile-button profile-button--small" type="button" onClick={() => { void copyProfileLink(); }}>Copy link</button></div>
+              <div className="profile-setting-row"><div><strong>Connected wallet</strong><span>{shortenAddress(user?.walletAddress ?? '')}</span></div><span className="profile-setting-status">Verified</span></div>
+              <div className="profile-setting-row"><div><strong>Profile visibility</strong><span>Your profile is available to signed-in MAZE members.</span></div><span className="profile-setting-status">Members</span></div>
+            </section>
+          ) : null}
 
-            <div className="profile-form-actions">
-              <button className="profile-save-button" type="submit" disabled={saving}>
-                {saving ? 'Saving…' : 'Save profile'}
-              </button>
-              <span className="profile-wallet-note">Wallet ownership verified</span>
+          <section className="profile-content" aria-label="Profile content">
+            <div className="profile-primary-tabs" role="tablist" aria-label="Profile content type">
+              <button id="profile-tab-games" type="button" role="tab" aria-controls="profile-panel-content" aria-selected={surface === 'games'} className={surface === 'games' ? 'is-active' : ''} onClick={() => { setSurface('games'); setOwnerPanel('content'); }}>Maze Games</button>
+              <button id="profile-tab-treasuries" type="button" role="tab" aria-controls="profile-panel-content" aria-selected={surface === 'treasuries'} className={surface === 'treasuries' ? 'is-active' : ''} onClick={() => { setSurface('treasuries'); setOwnerPanel('content'); }}>Maze Treasuries</button>
             </div>
-          </form>
-        </section>
-      ) : null}
 
-      {isAuthenticated && user && selectedSection ? (
-        <section className="profile-state-card profile-section-placeholder" role="status" aria-live="polite">
-          <span className="profile-state-mark" aria-hidden="true">◎</span>
-          <div>
-            <h2>{selectedSection.title}</h2>
-            <p>{selectedSection.description}</p>
-          </div>
-        </section>
+            {surface === 'games' ? (
+              <div className="profile-filter-tabs" role="tablist" aria-label="Maze game status">
+                {(['finished', 'waiting', 'live'] as const).map((filter) => (
+                  <button key={filter} type="button" role="tab" aria-selected={gameFilter === filter} className={gameFilter === filter ? 'is-active' : ''} onClick={() => setGameFilter(filter)}>{filter}</button>
+                ))}
+              </div>
+            ) : (
+              <div className="profile-filter-tabs" role="tablist" aria-label="Treasury status">
+                {(['active', 'finished', 'all'] as const).map((filter) => (
+                  <button key={filter} type="button" role="tab" aria-selected={treasuryFilter === filter} className={treasuryFilter === filter ? 'is-active' : ''} onClick={() => setTreasuryFilter(filter)}>{filter}</button>
+                ))}
+              </div>
+            )}
+
+            <div id="profile-panel-content" className="profile-content-grid" role="tabpanel" aria-labelledby={surface === 'games' ? 'profile-tab-games' : 'profile-tab-treasuries'} aria-label={`${surface} ${activeFilterLabel}`}>
+              <div className="profile-empty-state">
+                <span className="profile-empty-mark" aria-hidden="true">{surface === 'games' ? 'M' : 'T'}</span>
+                <h2>{emptyTitle}</h2>
+                <p>{emptyDescription}</p>
+              </div>
+            </div>
+          </section>
+        </>
       ) : null}
     </section>
   );

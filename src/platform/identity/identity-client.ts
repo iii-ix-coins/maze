@@ -19,6 +19,22 @@ interface ProfileResponse {
   user: IdentityUser;
 }
 
+export interface PublicProfile {
+  id: string;
+  username: string | null;
+  avatarUrl: string | null;
+  bio: string | null;
+  websiteUrl: string | null;
+  followersCount: number;
+  followingCount: number;
+  isFollowing: boolean;
+  mazeCount: number | null;
+}
+
+interface PublicProfileResponse {
+  profile: PublicProfile;
+}
+
 export function getIdentitySession(signal?: AbortSignal): Promise<IdentitySessionResponse> {
   return apiRequest<IdentitySessionResponse>(API_PATHS.authSession, {
     method: 'GET',
@@ -77,4 +93,20 @@ export function encodeSignatureBase64(signature: Uint8Array): string {
   let binary = '';
   for (const byte of signature) binary += String.fromCharCode(byte);
   return btoa(binary);
+}
+
+export function getPublicProfile(userId: string, signal?: AbortSignal): Promise<PublicProfileResponse> {
+  return apiRequest<PublicProfileResponse>(`${API_PATHS.publicProfile}/${encodeURIComponent(userId)}`, {
+    method: 'GET',
+    cache: 'no-store',
+    signal,
+  });
+}
+
+export function setProfileFollow(userId: string, following: boolean): Promise<PublicProfileResponse> {
+  return apiRequest<PublicProfileResponse>(`${API_PATHS.publicProfile}/${encodeURIComponent(userId)}/follow`, {
+    method: following ? 'POST' : 'DELETE',
+    headers: { 'Content-Type': 'application/json' },
+    body: '{}',
+  });
 }

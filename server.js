@@ -170,6 +170,9 @@ app.post(API_PATHS.authVerify, identityHandlers.requireTrustedOrigin, identityHa
 app.get(API_PATHS.authSession, identityHandlers.readSession);
 app.post(API_PATHS.authLogout, identityHandlers.requireTrustedOrigin, identityHandlers.logout);
 app.patch(API_PATHS.authProfile, ...identityHandlers.updateProfile);
+app.get(`${API_PATHS.publicProfile}/:userId`, ...identityHandlers.readPublicProfile);
+app.post(`${API_PATHS.publicProfile}/:userId/follow`, ...identityHandlers.followProfile);
+app.delete(`${API_PATHS.publicProfile}/:userId/follow`, ...identityHandlers.unfollowProfile);
 const SPA_ROUTE_PATHS = SITE_ROUTE_CONFIG
     .filter((route) => route.server === 'spa')
     .flatMap((route) => route.paths);
