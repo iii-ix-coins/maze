@@ -666,6 +666,8 @@ html:not([data-maze-engine-ready="true"]) body:not([data-maze-bootstrap-error]) 
     inset: 0;
     border: 2px solid var(--ar-line);
     box-shadow: var(--ar-glow);
+    -webkit-backdrop-filter: blur(9px);
+    backdrop-filter: blur(9px);
 
     clip-path: polygon(var(--dock-cut) 0,
             100% 0,
