@@ -271,7 +271,7 @@
   }
 
   .profile-text-button {
-    padding: 0;
+    padding: 1px 1px;
     border: 1px solid var(--profile-line);
     border-radius: 0;
     background: transparent;
