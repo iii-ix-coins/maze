@@ -271,10 +271,12 @@
   }
 
   .profile-text-button {
-    padding: 1px 1px;
-    border: 1px solid var(--profile-line);
+    width: 21px;
+    height: 21px;
+    padding: 0;
+    border: 0;
     border-radius: 0;
-    background: transparent;
+    background: red;
     color: var(--profile-ink);
     font: inherit;
     font-size: 18px;
