@@ -176,7 +176,6 @@ export function ProfilePage() {
                 <UserAvatar seed={avatarSeed} imageUrl={avatarImage} size="large" label={`${displayName} avatar`} />
               </div>
               <div className="profile-identity-copy">
-                <span className="profile-eyebrow">{isOwner ? 'Your MAZE account' : 'MAZE PLAYER'}</span>
                 <h1>{displayName}</h1>
                 {profile.bio ? <p className="profile-bio">{profile.bio}</p> : null}
                 {profile.websiteUrl ? (
@@ -237,8 +236,10 @@ export function ProfilePage() {
           {isOwner && ownerPanel === 'edit' ? (
             <section className="profile-tools-panel" aria-labelledby="profile-edit-heading">
               <div className="profile-panel-heading">
-                <div><span className="profile-eyebrow">YOUR IDENTITY</span><h2 id="profile-edit-heading">Edit profile</h2></div>
-                <button className="profile-text-button" type="button" onClick={() => setOwnerPanel('content')}>Close</button>
+                <div>
+                  <h2 id="profile-edit-heading">Edit profile</h2>
+                </div>
+                <button className="profile-text-button" type="button" onClick={() => setOwnerPanel('content')}>×</button>
               </div>
               <form className="profile-edit-form" onSubmit={handleProfileSave}>
                 <label className="profile-field"><span>Username</span><input type="text" name="username" value={username} onChange={(event) => { setUsername(event.target.value); setSaved(false); }} minLength={3} maxLength={20} pattern="[A-Za-z0-9_]{3,20}" autoComplete="nickname" placeholder="maze_player" /><small>3–20 characters · Letters, numbers and underscores.</small></label>
@@ -255,7 +256,9 @@ export function ProfilePage() {
           {isOwner && ownerPanel === 'settings' ? (
             <section className="profile-tools-panel profile-settings-panel" aria-labelledby="profile-settings-heading">
               <div className="profile-panel-heading">
-                <div><span className="profile-eyebrow">ACCOUNT</span><h2 id="profile-settings-heading">Profile settings</h2></div>
+                <div>
+                  <h2 id="profile-settings-heading">Profile settings</h2>
+                </div>
                 <button className="profile-text-button" type="button" onClick={() => setOwnerPanel('content')}>Close</button>
               </div>
               <div className="profile-setting-row"><div><strong>Profile link</strong><span>Share your public MAZE profile.</span></div><button className="profile-button profile-button--small" type="button" onClick={() => { void copyProfileLink(); }}>Copy link</button></div>
