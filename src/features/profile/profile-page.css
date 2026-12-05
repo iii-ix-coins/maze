@@ -153,16 +153,16 @@
     align-items: center;
     justify-content: center;
     min-width: 0;
-    min-height: 33px;
-    padding: 9px 16px;
-    border: 1px solid var(--profile-line);
+    min-height: 27px;
+    padding: 3px 9px;
+    border: 0;
     border-radius: 0;
     clip-path: polygon(0 0, 100% 0, 100% 70%, calc(100% - 12px) 100%, 0 100%);
     background: var(--profile-action);
     color: var(--profile-action-text);
     font: inherit;
-    font-size: 13px;
-    font-weight: 700;
+    font-size: 15px;
+    font-weight: 600;
     line-height: 1.2;
     text-align: center;
     cursor: pointer;
@@ -197,9 +197,9 @@
   }
 
   .profile-button--small {
-    min-height: 34px;
-    padding: 7px 12px;
-    font-size: 11px;
+    min-height: 24px;
+    padding: 3px 6px;
+    font-size: 13px;
   }
 
   .profile-button:disabled {
@@ -570,9 +570,9 @@
     }
 
     .profile-button {
-      min-height: 40px;
-      padding-inline: 9px;
-      font-size: 11px;
+      min-height: 24px;
+      padding-inline: 3px;
+      font-size: 13px;
     }
 
     .profile-primary-tabs {
