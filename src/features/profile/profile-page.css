@@ -13,7 +13,7 @@
     max-width: 1080px;
     min-width: 0;
     margin-inline: auto;
-    padding: clamp(9px, .7vw, 12px) 0 clamp(9px, 3vh, 12px);
+
     color: var(--profile-ink);
   }
 
@@ -24,7 +24,7 @@
     align-items: center;
     gap: clamp(12px, 2vw, 24px);
     min-width: 0;
-    padding: clamp(3px, 2.2vw, 6px);
+
     background: transparent;
   }
 
