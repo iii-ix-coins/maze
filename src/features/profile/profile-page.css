@@ -13,7 +13,7 @@
     max-width: 1080px;
     min-width: 0;
     margin-inline: auto;
-    padding: clamp(2px, .7vw, 8px) 0 clamp(16px, 3vh, 30px);
+    padding: clamp(9px, .7vw, 12px) 0 clamp(9px, 3vh, 12px);
     color: var(--profile-ink);
   }
 
@@ -574,7 +574,6 @@
   @media (max-width: 420px) {
     .profile-page {
       gap: 6px;
-      align-content: center;
     }
 
     .profile-identity-block {
