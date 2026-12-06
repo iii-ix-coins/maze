@@ -430,7 +430,7 @@
     min-width: 0;
     min-height: 27px;
     padding: 3px 6px;
-    border: 1px solid var(--profile-line);
+    border: 0;
     border-radius: 0;
 
     clip-path: polygon(var(--balance-cut) 0,
@@ -457,6 +457,7 @@
 
   .profile-primary-tabs button.is-active {
     font-weight: 800;
+    border-bottom: 3px solid red;
   }
 
   .profile-filter-tabs {
@@ -468,14 +469,13 @@
   .profile-filter-tabs button {
     position: relative;
     min-width: 0;
-    min-height: 38px;
-    padding: 8px 5px 10px;
+    min-height: 27px;
+    padding: 3px 3px 3px;
     border: 0;
-    border-bottom: 3px solid transparent;
     background: transparent;
     color: var(--profile-ink);
     font: inherit;
-    font-size: 13px;
+    font-size: 15px;
     font-weight: 700;
     text-transform: capitalize;
     cursor: pointer;
@@ -483,6 +483,7 @@
 
   .profile-filter-tabs button.is-active {
     font-weight: 900;
+    border-bottom: 3px solid red;
   }
 
   .profile-content-grid {
