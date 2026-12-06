@@ -538,7 +538,6 @@
   @media (max-width: 680px) {
     .profile-heading-card {
       grid-template-columns: minmax(0, 1fr);
-      align-items: center;
     }
 
     .profile-stat-list {
@@ -574,7 +573,8 @@
 
   @media (max-width: 420px) {
     .profile-page {
-      gap: 10px;
+      gap: 6px;
+      align-content: center;
     }
 
     .profile-identity-block {
