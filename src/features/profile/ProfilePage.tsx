@@ -242,9 +242,9 @@ export function ProfilePage() {
                 <button className="profile-text-button" type="button" onClick={() => setOwnerPanel('content')}>×</button>
               </div>
               <form className="profile-edit-form" onSubmit={handleProfileSave}>
-                <label className="profile-field"><span>Username</span><input type="text" name="username" value={username} onChange={(event) => { setUsername(event.target.value); setSaved(false); }} minLength={3} maxLength={20} pattern="[A-Za-z0-9_]{3,20}" autoComplete="nickname" placeholder="maze_player" /><small>3–20 characters · Letters, numbers and underscores.</small></label>
-                <label className="profile-field"><span>Bio</span><textarea name="bio" value={bio} onChange={(event) => { setBio(event.target.value); setSaved(false); }} maxLength={160} rows={3} placeholder="A few words about you" /><small>{bio.length}/160</small></label>
-                <label className="profile-field"><span>Website</span><input type="url" name="websiteUrl" value={websiteUrl} onChange={(event) => { setWebsiteUrl(event.target.value); setSaved(false); }} maxLength={2048} placeholder="https://example.com" /></label>
+                <label className="profile-field"><span>Username</span><input type="text" name="username" value={username} onChange={(event) => { setUsername(event.target.value); setSaved(false); }} minLength={3} maxLength={20} pattern="[A-Za-z0-9_]{5,21}" autoComplete="nickname" placeholder="Mell_Evans" /><small>5–21 characters · Letters, numbers and underscores.</small></label>
+                <label className="profile-field"><span>Bio</span><textarea name="bio" value={bio} onChange={(event) => { setBio(event.target.value); setSaved(false); }} maxLength={160} rows={3} placeholder="Tagline about what you do or like" /><small>{bio.length}/180</small></label>
+                <label className="profile-field"><span>Website</span><input type="url" name="websiteUrl" value={websiteUrl} onChange={(event) => { setWebsiteUrl(event.target.value); setSaved(false); }} maxLength={2048} placeholder="https://example.fun" /></label>
                 <label className="profile-field"><span>Avatar image URL</span><input type="url" name="avatarUrl" value={avatarUrl} onChange={(event) => { setAvatarUrl(event.target.value); setSaved(false); }} maxLength={2048} placeholder="https://example.com/avatar.png" /><small>Use a public HTTPS image URL.</small></label>
                 {formError ? <p className="profile-form-message is-error" role="alert">{formError}</p> : null}
                 {saved ? <p className="profile-form-message is-success" role="status">Profile saved.</p> : null}
@@ -257,7 +257,7 @@ export function ProfilePage() {
             <section className="profile-tools-panel profile-settings-panel" aria-labelledby="profile-settings-heading">
               <div className="profile-panel-heading">
                 <div>
-                  <h2 id="profile-settings-heading">Profile settings</h2>
+                  <h2 id="profile-settings-heading">Settings</h2>
                 </div>
                 <button className="profile-text-button" type="button" onClick={() => setOwnerPanel('content')}>×</button>
               </div>
