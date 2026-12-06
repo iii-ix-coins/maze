@@ -508,13 +508,13 @@ html:not([data-maze-engine-ready="true"]) body:not([data-maze-bootstrap-error]) 
 
 .route-page--authenticated-profile > .route-scrollbar {
     right: 0;
-    width: var(--profile-frame-padding);
+    width: var(--site-scrollbar-track-width);
 }
 
 .route-page--authenticated-profile .route-scrollbar-track,
 .route-page--authenticated-profile .route-scrollbar-thumb {
     right: 0;
-    width: calc(var(--profile-frame-padding) - 2px);
+    width: calc(var(--site-scrollbar-track-width));
 }
 
 .route-page>.feature-page-shell::-webkit-scrollbar {
