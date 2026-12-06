@@ -27,7 +27,6 @@
     padding: clamp(6px, 2.2vw, 12px);
     border-bottom: 1px solid var(--profile-line);
     background: transparent;
-    clip-path: polygon(0 0, calc(100% - var(--profile-cut)) 0, 100% var(--profile-cut), 100% calc(100% - var(--profile-cut)), calc(100% - var(--profile-cut)) 100%, 0 100%);
   }
 
   .profile-identity-block {
@@ -149,6 +148,7 @@
   }
 
   .profile-button {
+    --balance-cut: 12px;
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -157,7 +157,20 @@
     padding: 3px 9px;
     border: 0;
     border-radius: 0;
-    clip-path: polygon(0 0, 100% 0, 100% 70%, calc(100% - 12px) 100%, 0 100%);
+
+    clip-path: polygon(var(--balance-cut) 0,
+        100% 0,
+        100% calc(100% - var(--balance-cut)),
+        calc(100% - var(--balance-cut)) 100%,
+        0 100%,
+        0 var(--balance-cut));
+    -webkit-clip-path: polygon(var(--balance-cut) 0,
+        100% 0,
+        100% calc(100% - var(--balance-cut)),
+        calc(100% - var(--balance-cut)) 100%,
+        0 100%,
+        0 var(--balance-cut));
+
     background: var(--profile-action);
     color: var(--profile-action-text);
     font: inherit;
@@ -312,7 +325,7 @@
   .profile-field textarea {
     width: 100%;
     min-width: 0;
-    min-height: 33px;
+    min-height: 27px;
     padding: 10px 12px;
     border: 1px solid var(--profile-line);
     border-radius: 0;
@@ -415,16 +428,29 @@
 
   .profile-primary-tabs button {
     min-width: 0;
-    min-height: 38px;
-    padding: 8px 12px;
+    min-height: 27px;
+    padding: 3px 6px;
     border: 1px solid var(--profile-line);
     border-radius: 0;
-    clip-path: polygon(0 0, 100% 0, 100% 72%, calc(100% - 10px) 100%, 0 100%);
+
+    clip-path: polygon(var(--balance-cut) 0,
+        100% 0,
+        100% calc(100% - var(--balance-cut)),
+        calc(100% - var(--balance-cut)) 100%,
+        0 100%,
+        0 var(--balance-cut));
+    -webkit-clip-path: polygon(var(--balance-cut) 0,
+        100% 0,
+        100% calc(100% - var(--balance-cut)),
+        calc(100% - var(--balance-cut)) 100%,
+        0 100%,
+        0 var(--balance-cut));
+
     background: var(--profile-surface);
     color: var(--profile-ink);
     font: inherit;
-    font-size: 12px;
-    font-weight: 800;
+    font-size: 15px;
+    font-weight: 600;
     text-transform: uppercase;
     cursor: pointer;
   }
@@ -581,7 +607,8 @@
     }
 
     .profile-primary-tabs button {
-      font-size: 10px;
+      min-height: 24px;
+      font-size: 13px;
     }
 
     .profile-filter-tabs button {
