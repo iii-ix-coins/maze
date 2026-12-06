@@ -456,8 +456,7 @@
   }
 
   .profile-primary-tabs button.is-active {
-    background: var(--profile-action);
-    color: var(--profile-action-text);
+    border-bottom: 3px solid red;
   }
 
   .profile-filter-tabs {
@@ -476,14 +475,14 @@
     background: transparent;
     color: var(--profile-ink);
     font: inherit;
-    font-size: 11px;
-    font-weight: 600;
+    font-size: 13px;
+    font-weight: 700;
     text-transform: capitalize;
     cursor: pointer;
   }
 
   .profile-filter-tabs button.is-active {
-    border-bottom-color: var(--profile-line);
+    border-bottom:3px solid red ;
     font-weight: 900;
   }
 
@@ -612,7 +611,7 @@
     }
 
     .profile-filter-tabs button {
-      font-size: 10px;
+      font-size: 12px;
     }
   }
 }

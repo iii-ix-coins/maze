@@ -269,8 +269,8 @@ export function ProfilePage() {
 
           <section className="profile-content" aria-label="Profile content">
             <div className="profile-primary-tabs" role="tablist" aria-label="Profile content type">
-              <button id="profile-tab-games" type="button" role="tab" aria-controls="profile-panel-content" aria-selected={surface === 'games'} className={surface === 'games' ? 'is-active' : ''} onClick={() => { setSurface('games'); setOwnerPanel('content'); }}>Maze Games</button>
-              <button id="profile-tab-treasuries" type="button" role="tab" aria-controls="profile-panel-content" aria-selected={surface === 'treasuries'} className={surface === 'treasuries' ? 'is-active' : ''} onClick={() => { setSurface('treasuries'); setOwnerPanel('content'); }}>Maze Treasuries</button>
+              <button id="profile-tab-games" type="button" role="tab" aria-controls="profile-panel-content" aria-selected={surface === 'games'} className={surface === 'games' ? 'is-active' : ''} onClick={() => { setSurface('games'); setOwnerPanel('content'); }}>Games</button>
+              <button id="profile-tab-treasuries" type="button" role="tab" aria-controls="profile-panel-content" aria-selected={surface === 'treasuries'} className={surface === 'treasuries' ? 'is-active' : ''} onClick={() => { setSurface('treasuries'); setOwnerPanel('content'); }}>Treasuries</button>
             </div>
 
             {surface === 'games' ? (
