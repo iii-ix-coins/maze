@@ -56,7 +56,7 @@ export function AppRouter() {
 
   return (
     <div
-      className="route-page"
+      className={`route-page${isAuthenticated && route?.id === 'profile' ? ' route-page--authenticated-profile' : ''}`}
       data-route-page={isAuthenticated ? pathname : getSiteRoutePath(GUEST_DEFAULT_ROUTE_ID)}
       data-route-kind={isAuthenticated && isMazePage ? 'maze' : 'site'}
     >

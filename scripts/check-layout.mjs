@@ -245,12 +245,30 @@ if (/body:not\(\.in-menu\)\s+\.route-page/.test(siteChromeCss)) {
   process.exit(1);
 }
 const mobileHeaderRule = siteChromeCss.match(/@media \(max-width: 720px\)\s*\{[\s\S]*?#site-header\s*\{([^}]*)\}/)?.[1] ?? '';
-const routeFrameOpening = routerSource.match(/<div\s+className="route-page"[^>]*>/s)?.[0] ?? '';
+const routeFrameOpening = routerSource.match(/<div\s+className=\{`route-page[\s\S]*?`\}\s+data-route-page=/s)?.[0] ?? '';
 const routeMainUsesSharedClass = routerSource.includes("className={`feature-page-shell${isAccessView ? ' feature-page-shell--access' : ''}`}");
 const routeScrollbarIsDisabledForAccess = routerSource.includes('{!isAccessView && (') && /<RouteScrollbar contentSelector=":scope > \.feature-page-shell" \/>/.test(routerSource);
-const routeFrameIsPersistent = routeFrameOpening.includes('data-route-page={isAuthenticated ? pathname : getSiteRoutePath(GUEST_DEFAULT_ROUTE_ID)}') && !routeFrameOpening.includes('key=') && /<Page key=\{pathname\} \/>/.test(routerSource) && routeMainUsesSharedClass && routeScrollbarIsDisabledForAccess && /<MazeFrame active=\{isMazePage && isAuthenticated\}>/.test(routerSource);
+const routeFrameIsPersistent = routeFrameOpening.includes('route-page--authenticated-profile') && routerSource.includes("isAuthenticated && route?.id === 'profile'") && routerSource.includes('data-route-page={isAuthenticated ? pathname : getSiteRoutePath(GUEST_DEFAULT_ROUTE_ID)}') && !routeFrameOpening.includes('key=') && /<Page key=\{pathname\} \/>/.test(routerSource) && routeMainUsesSharedClass && routeScrollbarIsDisabledForAccess && /<MazeFrame active=\{isMazePage && isAuthenticated\}>/.test(routerSource);
 if (!routeFrameIsPersistent) {
   console.error('[layout] the outer content frame must remain unkeyed while only the inner route component is keyed.');
+  process.exit(1);
+}
+const profileFramePaddingRule = siteChromeCss.match(/\.route-page--authenticated-profile\s*>\s*\.feature-page-shell,\s*\.route-page--authenticated-profile\s*>\s*\.feature-page-shell\[data-scrollbar-visible="true"\]\s*\{([^}]*)\}/s)?.[1] ?? '';
+const profileScrollbarRule = siteChromeCss.match(/\.route-page--authenticated-profile\s*>\s*\.route-scrollbar\s*\{([^}]*)\}/s)?.[1] ?? '';
+const profileRailRule = siteChromeCss.match(/\.route-page--authenticated-profile\s+\.route-scrollbar-track,\s*\.route-page--authenticated-profile\s+\.route-scrollbar-thumb\s*\{([^}]*)\}/s)?.[1] ?? '';
+const profileHeadingCss = fs.readFileSync(path.join(root, 'src/features/profile/profile-page.css'), 'utf8');
+const profileHeadingRule = profileHeadingCss.match(/\.profile-heading-card\s*\{([^}]*)\}/s)?.[1] ?? '';
+if (
+  !siteChromeCss.includes('--profile-frame-padding: clamp(12px, 1.2vw, 14px)') ||
+  !profileFramePaddingRule.includes('padding: var(--profile-frame-padding)') ||
+  !profileFramePaddingRule.includes('--site-frame-content-padding-inline-end: var(--profile-frame-padding)') ||
+  !profileScrollbarRule.includes('right: 0') ||
+  !profileScrollbarRule.includes('width: var(--profile-frame-padding)') ||
+  !profileRailRule.includes('right: 2px') ||
+  !profileRailRule.includes('width: calc(var(--profile-frame-padding) - 2px)') ||
+  /margin-top\s*:/.test(profileHeadingRule)
+) {
+  console.error('[layout] authenticated Profile must use a compact symmetric frame inset with a scrollbar reserved inside the same right gutter; the heading must not add its own top margin.');
   process.exit(1);
 }
 const routeDefinitionsSource = fs.readFileSync(path.join(root, 'src/app/routes.ts'), 'utf8');
@@ -538,7 +556,7 @@ const sharedContentSurfaceIsUnified =
   /\.route-page\s*>\s*\.feature-page-shell\s*>\s*\.route-view\s*\{[^}]*display:\s*grid/s.test(siteChromeCss) &&
   !/\.route-page\s*>\s*\.feature-page-shell\s*>\s*#mazeApp\s*\{/.test(siteChromeCss) &&
   !/<div className="route-view route-view--access">/.test(routerSource) &&
-  routerSource.includes('className="route-page"') &&
+  routerSource.includes('route-page--authenticated-profile') &&
   !routerSource.includes('route-page--home') &&
   !routerSource.includes('route-page--maze-hub') &&
   !routerSource.includes('route-page--maze`') &&
@@ -1091,7 +1109,7 @@ if (
   !profileComponent.includes('setProfileFollow') ||
   !profileComponent.includes('Edit Profile') ||
   !profileComponent.includes('Following') ||
-  !profileComponent.includes('Maze Treasuries') ||
+  !profileComponent.includes('Treasuries') ||
   !profileCss.includes('.profile-heading-card') ||
   !profileCss.includes('@media (max-width: 680px)') ||
   !profileCss.includes('@media (max-width: 420px)') ||
@@ -1480,8 +1498,8 @@ if (
   !mazeHubPage.includes("label: 'Maze Coin'") ||
   profileComponent.includes('<MegaMenu') ||
   !profileComponent.includes('profile-primary-tabs') ||
-  !profileComponent.includes('Maze Games') ||
-  !profileComponent.includes('Maze Treasuries') ||
+  !profileComponent.includes('profile-tab-games') ||
+  !profileComponent.includes('Treasuries') ||
   !profileComponent.includes("'finished'") ||
   !profileComponent.includes("'waiting'") ||
   !profileComponent.includes("'live'") ||

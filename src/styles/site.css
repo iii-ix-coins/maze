@@ -489,6 +489,34 @@ html:not([data-maze-engine-ready="true"]) body:not([data-maze-bootstrap-error]) 
     padding-right: var(--site-frame-content-padding-inline-end);
 }
 
+/* Authenticated Profile uses a compact, symmetric frame inset. The custom
+   scrollbar occupies this reserved right-side inset instead of increasing
+   the content's right padding when overflow appears. Guest access and every
+   other route keep the shared frame spacing above. */
+.route-page--authenticated-profile {
+    --profile-frame-padding: clamp(12px, 1.2vw, 14px);
+    --site-frame-content-padding: var(--profile-frame-padding);
+    --site-scrollbar-inset: 0px;
+    --site-scrollbar-hit-width: var(--profile-frame-padding);
+}
+
+.route-page--authenticated-profile > .feature-page-shell,
+.route-page--authenticated-profile > .feature-page-shell[data-scrollbar-visible="true"] {
+    --site-frame-content-padding-inline-end: var(--profile-frame-padding);
+    padding: var(--profile-frame-padding);
+}
+
+.route-page--authenticated-profile > .route-scrollbar {
+    right: 0;
+    width: var(--profile-frame-padding);
+}
+
+.route-page--authenticated-profile .route-scrollbar-track,
+.route-page--authenticated-profile .route-scrollbar-thumb {
+    right: 2px;
+    width: calc(var(--profile-frame-padding) - 2px);
+}
+
 .route-page>.feature-page-shell::-webkit-scrollbar {
     display: none;
     width: 0;
