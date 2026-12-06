@@ -541,7 +541,6 @@
     }
 
     .profile-stat-list {
-      border-top: 1px solid var(--profile-line);
       border-left: 0;
     }
 
