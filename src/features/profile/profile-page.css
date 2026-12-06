@@ -24,8 +24,7 @@
     align-items: center;
     gap: clamp(12px, 2vw, 24px);
     min-width: 0;
-    padding: clamp(6px, 2.2vw, 12px);
-    border-bottom: 1px solid var(--profile-line);
+    padding: clamp(3px, 2.2vw, 6px);
     background: transparent;
   }
 
@@ -143,8 +142,9 @@
   .profile-actions {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 8px;
+    gap: 6px;
     min-width: 0;
+    border-bottom: 2px solid var(--profile-line);
   }
 
   .profile-button {
@@ -575,10 +575,6 @@
   @media (max-width: 420px) {
     .profile-page {
       gap: 10px;
-    }
-
-    .profile-heading-card {
-      padding: 12px;
     }
 
     .profile-identity-block {
