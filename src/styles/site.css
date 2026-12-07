@@ -496,8 +496,9 @@ html:not([data-maze-engine-ready="true"]) body:not([data-maze-bootstrap-error]) 
 .route-page--authenticated-profile {
     --profile-frame-padding: clamp(12px, 1.2vw, 14px);
     --site-frame-content-padding: var(--profile-frame-padding);
-    --site-scrollbar-inset: 0px;
-    --site-scrollbar-hit-width: var(--profile-frame-padding);
+    /* Keep the same global rail-to-frame offset used by every route.
+       Preserve the content edge while retaining a wider invisible touch target. */
+    --site-scrollbar-hit-width: calc(var(--profile-frame-padding) - var(--site-scrollbar-inset));
 }
 
 .route-page--authenticated-profile > .feature-page-shell,
@@ -506,16 +507,6 @@ html:not([data-maze-engine-ready="true"]) body:not([data-maze-bootstrap-error]) 
     padding: var(--profile-frame-padding);
 }
 
-.route-page--authenticated-profile > .route-scrollbar {
-    right: 0;
-    width: var(--site-scrollbar-track-width);
-}
-
-.route-page--authenticated-profile .route-scrollbar-track,
-.route-page--authenticated-profile .route-scrollbar-thumb {
-    right: 0;
-    width: calc(var(--site-scrollbar-track-width));
-}
 
 .route-page>.feature-page-shell::-webkit-scrollbar {
     display: none;

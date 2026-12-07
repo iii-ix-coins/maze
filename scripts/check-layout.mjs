@@ -254,21 +254,24 @@ if (!routeFrameIsPersistent) {
   process.exit(1);
 }
 const profileFramePaddingRule = siteChromeCss.match(/\.route-page--authenticated-profile\s*>\s*\.feature-page-shell,\s*\.route-page--authenticated-profile\s*>\s*\.feature-page-shell\[data-scrollbar-visible="true"\]\s*\{([^}]*)\}/s)?.[1] ?? '';
-const profileScrollbarRule = siteChromeCss.match(/\.route-page--authenticated-profile\s*>\s*\.route-scrollbar\s*\{([^}]*)\}/s)?.[1] ?? '';
-const profileRailRule = siteChromeCss.match(/\.route-page--authenticated-profile\s+\.route-scrollbar-track,\s*\.route-page--authenticated-profile\s+\.route-scrollbar-thumb\s*\{([^}]*)\}/s)?.[1] ?? '';
+const profileScrollbarPositionOverride = /\.route-page--authenticated-profile\s*>\s*\.route-scrollbar\s*\{/.test(siteChromeCss);
+const profileRailPositionOverride = /\.route-page--authenticated-profile\s+\.route-scrollbar-(?:track|thumb)/.test(siteChromeCss);
+const globalScrollbarInset = siteChromeCss.match(/--site-scrollbar-inset:\s*([^;]+);/)?.[1]?.trim() ?? '';
+const sharedScrollbarPositionRule = siteChromeCss.match(/\.route-scrollbar\s*\{([^}]*)\}/s)?.[1] ?? '';
 const profileHeadingCss = fs.readFileSync(path.join(root, 'src/features/profile/profile-page.css'), 'utf8');
 const profileHeadingRule = profileHeadingCss.match(/\.profile-heading-card\s*\{([^}]*)\}/s)?.[1] ?? '';
 if (
   !siteChromeCss.includes('--profile-frame-padding: clamp(12px, 1.2vw, 14px)') ||
   !profileFramePaddingRule.includes('padding: var(--profile-frame-padding)') ||
   !profileFramePaddingRule.includes('--site-frame-content-padding-inline-end: var(--profile-frame-padding)') ||
-  !profileScrollbarRule.includes('right: 0') ||
-  !profileScrollbarRule.includes('width: var(--profile-frame-padding)') ||
-  !profileRailRule.includes('right: 2px') ||
-  !profileRailRule.includes('width: calc(var(--profile-frame-padding) - 2px)') ||
+  !siteChromeCss.includes('--site-scrollbar-hit-width: calc(var(--profile-frame-padding) - var(--site-scrollbar-inset))') ||
+  profileScrollbarPositionOverride ||
+  profileRailPositionOverride ||
+  globalScrollbarInset !== 'clamp(2px, 0.55vw, 3px)' ||
+  !sharedScrollbarPositionRule.includes('right: var(--site-scrollbar-inset)') ||
   /margin-top\s*:/.test(profileHeadingRule)
 ) {
-  console.error('[layout] authenticated Profile must use a compact symmetric frame inset with a scrollbar reserved inside the same right gutter; the heading must not add its own top margin.');
+  console.error('[layout] authenticated Profile must retain its compact symmetric content inset while sharing the global scrollbar offset with Home and every other route; the heading must not add its own top margin.');
   process.exit(1);
 }
 const routeDefinitionsSource = fs.readFileSync(path.join(root, 'src/app/routes.ts'), 'utf8');
@@ -428,7 +431,7 @@ if (
   !siteChromeCss.includes('.route-scrollbar-track') ||
   !siteChromeCss.includes('.route-scrollbar-thumb') ||
   siteChromeCss.includes('--site-scrollbar-content-gap:') ||
-  !siteChromeCss.includes('--site-scrollbar-inset: clamp(9px, 0.55vw, 18px)') ||
+  !siteChromeCss.includes('--site-scrollbar-inset: clamp(2px, 0.55vw, 3px)') ||
   !routeScrollbarSource.includes('role="scrollbar"') ||
   !routeScrollbarSource.includes("case 'PageDown':") ||
   !routeScrollbarSource.includes('setPointerCapture') ||
