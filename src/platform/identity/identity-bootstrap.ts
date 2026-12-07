@@ -19,7 +19,8 @@ function isIdentityUser(value: unknown): value is IdentityUser {
   return typeof user.id === 'string'
     && typeof user.walletAddress === 'string'
     && (user.username === null || typeof user.username === 'string')
-    && (user.avatarUrl === null || typeof user.avatarUrl === 'string');
+    && (user.bio === undefined || user.bio === null || typeof user.bio === 'string')
+    && (user.websiteUrl === undefined || user.websiteUrl === null || typeof user.websiteUrl === 'string');
 }
 
 export function parseIdentityBootstrap(raw: string | null | undefined): IdentitySessionResponse | null {
@@ -28,7 +29,17 @@ export function parseIdentityBootstrap(raw: string | null | undefined): Identity
     const data = JSON.parse(raw) as { v?: unknown; authenticated?: unknown; user?: unknown };
     if (data.v !== BOOTSTRAP_VERSION) return null;
     if (data.authenticated === true && isIdentityUser(data.user)) {
-      return { authenticated: true, user: data.user };
+      const snapshotUser = data.user as IdentityUser;
+      return {
+        authenticated: true,
+        user: {
+          id: snapshotUser.id,
+          username: snapshotUser.username,
+          walletAddress: snapshotUser.walletAddress,
+          bio: snapshotUser.bio ?? null,
+          websiteUrl: snapshotUser.websiteUrl ?? null,
+        },
+      };
     }
     if (data.authenticated === false) return { authenticated: false, user: null };
     return null;
@@ -53,7 +64,6 @@ export function isSameSession(a: IdentitySessionResponse, b: IdentitySessionResp
   if (!a.authenticated || !b.authenticated) return true;
   return a.user?.id === b.user?.id
     && a.user?.username === b.user?.username
-    && a.user?.avatarUrl === b.user?.avatarUrl
     && a.user?.walletAddress === b.user?.walletAddress
     && (a.user?.bio ?? null) === (b.user?.bio ?? null)
     && (a.user?.websiteUrl ?? null) === (b.user?.websiteUrl ?? null);

@@ -280,7 +280,7 @@ test('SIWS issues a one-time challenge, creates a durable session, updates profi
 
   // Profile changes are protected by both trusted Origin and a valid session.
   const profileRequest = createRequest({
-    body: { username: 'Maze_Player', avatarUrl: 'https://cdn.example/avatar.png' },
+    body: { username: 'Maze_Player', avatarUrl: 'https://cdn.example/avatar.png', bio: 'Maze player' },
     cookie,
     ip: '127.0.0.11',
   });
@@ -293,7 +293,8 @@ test('SIWS issues a one-time challenge, creates a durable session, updates profi
   }
   assert.equal(profileResponse.statusCode, 200);
   assert.equal(profileResponse.body.user.username, 'maze_player');
-  assert.equal(profileResponse.body.user.avatarUrl, 'https://cdn.example/avatar.png');
+  assert.equal(profileResponse.body.user.avatarUrl, undefined, 'custom avatar URLs are no longer part of the identity API');
+  assert.equal(profileResponse.body.user.bio, 'Maze player');
 
   // The nonce is single-use: replaying the original valid proof is rejected.
   const replayResponse = createResponse();
@@ -382,7 +383,7 @@ test('IdentityStore refuses legacy accounts with multiple wallets without deleti
   const seedDb = new Database(dbPath);
   seedDb.exec(`
     CREATE TABLE identity_users (
-      id TEXT PRIMARY KEY, username TEXT COLLATE NOCASE UNIQUE, avatar_url TEXT,
+      id TEXT PRIMARY KEY, username TEXT COLLATE NOCASE UNIQUE,
       created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL
     );
     CREATE TABLE identity_wallets (

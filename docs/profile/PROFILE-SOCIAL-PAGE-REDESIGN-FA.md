@@ -14,7 +14,7 @@
 6. **Treasury Filters**: Active، Finished و All.
 7. **Responsive Content Surface**: شبکه سه‌ستونه دسکتاپ و دو‌ستونه موبایل، همراه Empty State.
 
-MegaMenu از Profile حذف شده است. فرم ویرایش شامل Username، Bio (حداکثر ۱۶۰ نویسه)، Website و Avatar URL است. URL وب‌سایت و آواتار فقط HTTPS پذیرفته می‌شود.
+MegaMenu از Profile حذف شده است. فرم ویرایش شامل Username، Bio (حداکثر ۱۶۰ نویسه) و Website است. تمام کاربران از آواتار پیش‌فرض محلی `public/css/images/profile/avatar.png` استفاده می‌کنند.
 
 ## تفکیک مالک و بازدیدکننده
 
@@ -54,7 +54,7 @@ identity_follows (
 - `GET /api/profiles/:userId` — دریافت پروفایل و شمارنده‌ها؛ نیازمند Session.
 - `POST /api/profiles/:userId/follow` — دنبال‌کردن؛ نیازمند Session و Trusted Origin.
 - `DELETE /api/profiles/:userId/follow` — لغو دنبال‌کردن؛ نیازمند Session و Trusted Origin.
-- `PATCH /api/auth/profile` — اکنون علاوه بر Username و Avatar، Bio و Website را نیز ذخیره می‌کند.
+- `PATCH /api/auth/profile` — اکنون Username، Bio و Website را ذخیره می‌کند؛ آواتار ثابت است و از API ویرایش نمی‌شود.
 
 API پروفایل عمومی، آدرس Wallet را برنمی‌گرداند. Follow تکراری idempotent است و Self-follow رد می‌شود.
 

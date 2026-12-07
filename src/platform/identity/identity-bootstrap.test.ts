@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { isSameSession, parseIdentityBootstrap } from './identity-bootstrap';
 
-const user = { id: 'u1', username: 'neo', avatarUrl: null, walletAddress: 'Wallet1111' };
+const user = { id: 'u1', username: 'neo', walletAddress: 'Wallet1111', bio: null, websiteUrl: null };
 
 describe('parseIdentityBootstrap', () => {
   it('reads authenticated and anonymous snapshots', () => {
@@ -9,6 +9,12 @@ describe('parseIdentityBootstrap', () => {
       .toEqual({ authenticated: true, user });
     expect(parseIdentityBootstrap(JSON.stringify({ v: 1, authenticated: false, user: null })))
       .toEqual({ authenticated: false, user: null });
+  });
+
+  it('ignores legacy avatarUrl fields in bootstrap data', () => {
+    const legacyUser = { ...user, avatarUrl: 'https://old.example/avatar.png' };
+    expect(parseIdentityBootstrap(JSON.stringify({ v: 1, authenticated: true, user: legacyUser })))
+      .toEqual({ authenticated: true, user });
   });
 
   it('rejects missing, malformed, wrong-version and incomplete payloads', () => {

@@ -1690,7 +1690,7 @@ html[data-theme="grass"] .nav {
 }
 
 
-/* Account avatar stays local and deterministic unless the user supplies a profile image. */
+/* All MAZE accounts use the same bundled default profile avatar. */
 .user-avatar {
     display: inline-grid;
     place-items: center;
@@ -1701,7 +1701,6 @@ html[data-theme="grass"] .nav {
     border: 1px solid var(--nav-wallet-connected-border, rgba(92, 205, 170, .38));
     border-radius: 50%;
     background: var(--panel-bg, rgba(16, 28, 30, .9));
-    color: var(--svg-icon-primary);
 }
 
 .user-avatar--large {
@@ -1711,20 +1710,11 @@ html[data-theme="grass"] .nav {
     border-width: 2px;
 }
 
-.user-avatar img,
-.user-avatar svg {
+.user-avatar img {
     display: block;
     width: 100%;
     height: 100%;
-}
-
-.user-avatar img {
     object-fit: cover;
-}
-
-.user-avatar svg {
-    padding: 18%;
-    fill: currentColor;
 }
 
 /* Primary CTA variant is shared by every route, including the access gate. */

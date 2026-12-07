@@ -28,7 +28,7 @@
 - چهار تصویر برداری Hero Slider که فقط خطوط/شکل برداری دارند
 - آیکون‌های مرحله‌های Create Game که به‌صورت stencil استفاده می‌شوند
 - Inline SVGهای Explore، Profile، Wallet UI و Lobby که از `currentColor` استفاده می‌کنند
-- Identicon پیش‌فرض کاربر که رنگ آن از توکن اصلی SVG می‌آید
+- تصویر آواتار پیش‌فرض ثابت از `public/css/images/profile/avatar.png`
 
 ## نحوهٔ افزودن SVG جدید
 

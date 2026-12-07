@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<svg
+   viewBox="0 0 348.00723 348.00723"
+   version="1.1"
+   id="svg1"
+   sodipodi:docname="profile-avatar.svg"
+   width="348.00723"
+   height="348.00723"
+   inkscape:version="1.4 (86a8ad7, 2024-10-11)"
+   xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape"
+   xmlns:sodipodi="http://sodipodi.sourceforge.net/DTD/sodipodi-0.dtd"
+   xmlns="http://www.w3.org/2000/svg"
+   xmlns:svg="http://www.w3.org/2000/svg">
+  <defs
+     id="defs1" />
+  <sodipodi:namedview
+     id="namedview1"
+     pagecolor="#ffffff"
+     bordercolor="#000000"
+     borderopacity="0.25"
+     inkscape:showpageshadow="2"
+     inkscape:pageopacity="0.0"
+     inkscape:pagecheckerboard="0"
+     inkscape:deskcolor="#d1d1d1"
+     inkscape:zoom="0.8640625"
+     inkscape:cx="296.27486"
+     inkscape:cy="315.37071"
+     inkscape:window-width="1360"
+     inkscape:window-height="715"
+     inkscape:window-x="-8"
+     inkscape:window-y="-8"
+     inkscape:window-maximized="1"
+     inkscape:current-layer="svg1" />
+  <!--!Font Awesome Free 7.3.1 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free Copyright 2026 Fonticons, Inc.-->
+  <g
+     id="g1"
+     transform="scale(0.60907433)"
+     inkscape:export-filename="avatar.png"
+     inkscape:export-xdpi="200"
+     inkscape:export-ydpi="200">
+    <path
+       id="rect1"
+       style="fill:#1a1a1a;stroke-width:66.4144;stroke-linecap:square;stroke-linejoin:round;stroke-miterlimit:2.2;stroke-dashoffset:89.18;paint-order:stroke fill markers"
+       d="M 0,0 H 571.37069 V 571.3707 H 0 Z" />
+    <path
+       d="m 285.68534,275.752 c 54.88176,0 99.3335,-44.45174 99.3335,-99.3335 0,-54.88177 -44.45173,-99.333509 -99.3335,-99.333509 -54.88175,0 -99.3335,44.451739 -99.3335,99.333509 0,54.88176 44.45175,99.3335 99.3335,99.3335 z m -24.58505,46.35564 c -81.53624,0 -147.59302,66.05678 -147.59302,147.59303 0,13.57558 11.00946,24.58504 24.58504,24.58504 h 295.18606 c 13.57558,0 24.58504,-11.00946 24.58504,-24.58504 0,-81.53625 -66.05678,-147.59303 -147.59303,-147.59303 z"
+       id="path1"
+       style="fill:#666666;stroke-width:0.827779" />
+  </g>
+</svg>

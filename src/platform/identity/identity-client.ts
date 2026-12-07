@@ -22,7 +22,6 @@ interface ProfileResponse {
 export interface PublicProfile {
   id: string;
   username: string | null;
-  avatarUrl: string | null;
   bio: string | null;
   websiteUrl: string | null;
   followersCount: number;

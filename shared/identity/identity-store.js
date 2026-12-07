@@ -12,7 +12,6 @@ function normalizeUser(row) {
     return {
         id: row.id,
         username: row.username,
-        avatarUrl: row.avatar_url,
         walletAddress: row.wallet_address,
         bio: row.bio ?? null,
         websiteUrl: row.website_url ?? null
@@ -44,7 +43,6 @@ class IdentityStore {
             CREATE TABLE IF NOT EXISTS identity_users (
                 id TEXT PRIMARY KEY,
                 username TEXT COLLATE NOCASE UNIQUE,
-                avatar_url TEXT,
                 bio TEXT,
                 website_url TEXT,
                 created_at INTEGER NOT NULL,
@@ -251,7 +249,6 @@ class IdentityStore {
                 SELECT
                     users.id,
                     users.username,
-                    users.avatar_url,
                     users.bio,
                     users.website_url,
                     wallets.address AS wallet_address
@@ -270,7 +267,6 @@ class IdentityStore {
                     sessions.wallet_address,
                     sessions.expires_at,
                     users.username,
-                    users.avatar_url,
                     users.bio,
                     users.website_url
                 FROM identity_sessions AS sessions
@@ -290,7 +286,7 @@ class IdentityStore {
             `),
             updateProfile: this.db.prepare(`
                 UPDATE identity_users
-                SET username = ?, avatar_url = ?, bio = ?, website_url = ?, updated_at = ?
+                SET username = ?, bio = ?, website_url = ?, updated_at = ?
                 WHERE id = ?
             `),
             cleanupChallenges: this.db.prepare(`
@@ -374,7 +370,6 @@ class IdentityStore {
         this._open();
         this.statements.updateProfile.run(
             input.username,
-            input.avatarUrl,
             input.bio ?? null,
             input.websiteUrl ?? null,
             input.now,
@@ -384,7 +379,6 @@ class IdentityStore {
             SELECT
                 users.id,
                 users.username,
-                users.avatar_url,
                 users.bio,
                 users.website_url,
                 wallets.address AS wallet_address
@@ -402,7 +396,6 @@ class IdentityStore {
             SELECT
                 users.id,
                 users.username,
-                users.avatar_url,
                 users.bio,
                 users.website_url,
                 (SELECT COUNT(*) FROM identity_follows WHERE following_id = users.id) AS followers_count,
@@ -419,7 +412,6 @@ class IdentityStore {
         return {
             id: row.id,
             username: row.username,
-            avatarUrl: row.avatar_url,
             bio: row.bio,
             websiteUrl: row.website_url,
             followersCount: Number(row.followers_count || 0),

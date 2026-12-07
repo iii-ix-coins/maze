@@ -232,18 +232,6 @@ function normalizeUsername(value) {
     return normalized;
 }
 
-function normalizeAvatarUrl(value) {
-    if (value == null || value === '') return null;
-    if (typeof value !== 'string' || value.length > 2048) return undefined;
-    try {
-        const url = new URL(value);
-        if (url.protocol !== 'https:' || !url.hostname || url.username || url.password) return undefined;
-        return url.href;
-    } catch {
-        return undefined;
-    }
-}
-
 function normalizeBio(value) {
     if (value == null || value === '') return null;
     if (typeof value !== 'string') return undefined;
@@ -268,7 +256,6 @@ function publicUser(user) {
     return {
         id: user.id,
         username: user.username,
-        avatarUrl: user.avatarUrl,
         walletAddress: user.walletAddress,
         bio: user.bio ?? null,
         websiteUrl: user.websiteUrl ?? null
@@ -280,7 +267,6 @@ function publicProfile(profile) {
     return {
         id: profile.id,
         username: profile.username,
-        avatarUrl: profile.avatarUrl,
         bio: profile.bio,
         websiteUrl: profile.websiteUrl,
         followersCount: profile.followersCount,
@@ -516,18 +502,12 @@ function createIdentityHandlers({ store = new IdentityStore() } = {}) {
             const username = normalizeUsername(req.body?.username === undefined
                 ? req.identityUser.username
                 : req.body.username);
-            const avatarUrl = normalizeAvatarUrl(req.body?.avatarUrl === undefined
-                ? req.identityUser.avatarUrl
-                : req.body.avatarUrl);
             const bio = normalizeBio(req.body?.bio === undefined ? req.identityUser.bio : req.body.bio);
             const websiteUrl = normalizeWebsiteUrl(req.body?.websiteUrl === undefined
                 ? req.identityUser.websiteUrl
                 : req.body.websiteUrl);
             if (username === undefined) {
                 return sendError(res, 400, 'Username must be 3–20 characters using letters, numbers or underscores.');
-            }
-            if (avatarUrl === undefined) {
-                return sendError(res, 400, 'Avatar URL must be a valid HTTPS image URL.');
             }
             if (bio === undefined) {
                 return sendError(res, 400, 'Bio must be 160 characters or fewer.');
@@ -539,7 +519,6 @@ function createIdentityHandlers({ store = new IdentityStore() } = {}) {
             try {
                 const user = store.updateProfile(req.identityUser.id, {
                     username,
-                    avatarUrl,
                     bio,
                     websiteUrl,
                     walletAddress: req.identityUser.walletAddress,

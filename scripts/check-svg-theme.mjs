@@ -40,6 +40,8 @@ const lobbyIcons = read('src/features/maze/ui/lobby/icons.ts');
 const walletUi = read('src/platform/wallet/WalletConnectButton.tsx');
 const explorePage = read('src/features/explore/ExplorePage.tsx');
 const profilePage = read('src/features/profile/ProfilePage.tsx');
+const identityTypes = read('src/platform/identity/identity-types.ts');
+const identityRoutes = read('shared/identity/identity-routes.js');
 const mazeSiteCss = read('src/features/maze/styles/maze-site.css');
 const createGameCss = read('src/features/maze/styles/create-game.css');
 const siteCss = read('src/styles/site.css');
@@ -130,8 +132,17 @@ for (const filename of iconFiles) checkPublicSvg(`/maze-assets/assets/images/${f
 if (!brand.includes('<ThemedSvgIcon') || !loader.includes('<ThemedSvgIcon')) {
   errors.push('Brand wordmark and page-loader mark must use ThemedSvgIcon.');
 }
-if (!avatar.includes('color: var(--svg-icon-primary)') && !themedIconCss.includes('.user-avatar')) {
-  errors.push('The fallback UserAvatar SVG must inherit the primary SVG theme token.');
+if (!avatar.includes("const DEFAULT_AVATAR_SRC = '/css/images/profile/avatar.png'") || avatar.includes('getIdenticonCells') || avatar.includes('hashSeed') || avatar.includes('imageUrl')) {
+  errors.push('UserAvatar must use only the bundled default PNG and must not generate or accept per-user avatar images.');
+}
+if (!fs.existsSync(path.join(root, 'public/css/images/profile/avatar.png'))) {
+  errors.push('The shared default profile avatar is missing: public/css/images/profile/avatar.png');
+}
+if (profilePage.includes('avatarUrl') || profilePage.includes('Avatar image URL')) {
+  errors.push('Edit Profile must not expose a custom avatar field.');
+}
+if (identityTypes.includes('avatarUrl') || identityRoutes.includes('avatarUrl') || identityRoutes.includes('normalizeAvatarUrl')) {
+  errors.push('Identity contracts and API must not read, write or publish custom avatar URLs.');
 }
 for (const [owner, source] of [['Lobby inline icons', lobbyIcons], ['Wallet inline icons', walletUi], ['Explore inline icons', explorePage], ['Profile inline icons', profilePage]]) {
   if (/<svg\b/.test(source) && !source.includes('theme-svg-inline')) errors.push(`${owner} must use the shared inline-SVG theme class.`);

@@ -63,7 +63,7 @@ export function SiteNavigation() {
   const { isAuthenticated, user } = useIdentity();
   const guestMode = !isAuthenticated;
   const profileAvatar = isAuthenticated && user
-    ? <UserAvatar seed={user.id} imageUrl={user.avatarUrl} label="Profile" />
+    ? <UserAvatar label="Profile" />
     : undefined;
 
   return (

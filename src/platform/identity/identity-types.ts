@@ -8,7 +8,6 @@ export type IdentityStatus =
 export interface IdentityUser {
   id: string;
   username: string | null;
-  avatarUrl: string | null;
   walletAddress: string;
   bio?: string | null;
   websiteUrl?: string | null;
@@ -57,7 +56,6 @@ export interface LoginInput {
 
 export interface UpdateProfileInput {
   username: string | null;
-  avatarUrl: string | null;
   bio: string | null;
   websiteUrl: string | null;
 }

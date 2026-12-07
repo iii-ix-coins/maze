@@ -56,7 +56,6 @@ CREATE INDEX IF NOT EXISTS idx_idempotency_expiry ON platform.idempotency_keys (
 CREATE TABLE IF NOT EXISTS identity.users (
     user_id         uuid PRIMARY KEY,
     username        varchar(20),
-    avatar_asset_id uuid,
     status          varchar(24) NOT NULL DEFAULT 'active'
                     CHECK (status IN ('active', 'suspended', 'deleted', 'pending')),
     home_region     varchar(80) NOT NULL DEFAULT 'unassigned',

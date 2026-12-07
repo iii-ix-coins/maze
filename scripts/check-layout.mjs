@@ -10,7 +10,7 @@ const required = [
   'src/features/maze/rooms', 'src/features/maze/create-game', 'src/features/maze/live',
   'src/features/maze/race', 'src/features/maze/canvas', 'src/features/maze/engine',
   'src/services', 'src/hooks', 'src/types', 'src/styles',
-  'public/css', 'public/css/images', 'public/fonts/nunito', 'engines', 'shared', 'tests',
+  'public/css', 'public/css/images', 'public/css/images/profile/avatar.png', 'public/fonts/nunito', 'engines', 'shared', 'tests',
   'src/main.tsx', 'src/app/App.tsx', 'src/features/home/HomePage.tsx', 'src/styles/theme-tokens.css',
   'src/components/layout/SiteChromeHosts.tsx',
   'src/components/layout/RouteScrollbar.tsx',

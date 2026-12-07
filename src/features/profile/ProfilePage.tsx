@@ -41,7 +41,6 @@ export function ProfilePage() {
   const [gameFilter, setGameFilter] = useState<GameFilter>('finished');
   const [treasuryFilter, setTreasuryFilter] = useState<TreasuryFilter>('active');
   const [username, setUsername] = useState('');
-  const [avatarUrl, setAvatarUrl] = useState('');
   const [bio, setBio] = useState('');
   const [websiteUrl, setWebsiteUrl] = useState('');
   const [saving, setSaving] = useState(false);
@@ -78,10 +77,9 @@ export function ProfilePage() {
 
   useEffect(() => {
     setUsername(user?.username ?? '');
-    setAvatarUrl(user?.avatarUrl ?? '');
     setBio(user?.bio ?? '');
     setWebsiteUrl(user?.websiteUrl ?? '');
-  }, [user?.id, user?.username, user?.avatarUrl, user?.bio, user?.websiteUrl]);
+  }, [user?.id, user?.username, user?.bio, user?.websiteUrl]);
 
   async function handleProfileSave(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -93,7 +91,6 @@ export function ProfilePage() {
     try {
       await updateProfile({
         username: username.trim() || null,
-        avatarUrl: avatarUrl.trim() || null,
         bio: bio.trim() || null,
         websiteUrl: websiteUrl.trim() || null,
       });
@@ -134,8 +131,6 @@ export function ProfilePage() {
   }
 
   const displayName = profile?.username || (isOwner && user ? shortenAddress(user.walletAddress) : 'Maze Player');
-  const avatarSeed = profile?.id || user?.id || 'maze-profile';
-  const avatarImage = profile?.avatarUrl ?? (isOwner ? user?.avatarUrl : null);
   const activeFilterLabel = surface === 'games' ? gameFilter : treasuryFilter;
   const emptyTitle = surface === 'games'
     ? `No ${gameFilter} maze games yet`
@@ -182,7 +177,6 @@ export function ProfilePage() {
                   <label className="profile-field"><span>Username</span><input type="text" name="username" value={username} onChange={(event) => { setUsername(event.target.value); setSaved(false); }} minLength={3} maxLength={20} pattern="[A-Za-z0-9_]{5,21}" autoComplete="nickname" placeholder="Mell_Evans" /><small>5–21 characters · Letters, numbers and underscores.</small></label>
                   <label className="profile-field"><span>Bio</span><textarea name="bio" value={bio} onChange={(event) => { setBio(event.target.value); setSaved(false); }} maxLength={160} rows={3} placeholder="Tagline about what you do or like" /><small>{bio.length}/180</small></label>
                   <label className="profile-field"><span>Website</span><input type="url" name="websiteUrl" value={websiteUrl} onChange={(event) => { setWebsiteUrl(event.target.value); setSaved(false); }} maxLength={2048} placeholder="https://example.fun" /></label>
-                  <label className="profile-field"><span>Avatar image URL</span><input type="url" name="avatarUrl" value={avatarUrl} onChange={(event) => { setAvatarUrl(event.target.value); setSaved(false); }} maxLength={2048} placeholder="https://example.com/avatar.png" /><small>Use a public HTTPS image URL.</small></label>
                   {formError ? <p className="profile-form-message is-error" role="alert">{formError}</p> : null}
                   {saved ? <p className="profile-form-message is-success" role="status">Profile saved.</p> : null}
                   <div className="profile-form-actions"><button className="profile-button" type="submit" disabled={saving}>{saving ? 'Saving…' : 'Save changes'}</button><span>Wallet ownership verified</span></div>
@@ -208,7 +202,7 @@ export function ProfilePage() {
             <header className="profile-heading-card">
               <div className="profile-identity-block">
                 <div className="profile-avatar-frame">
-                  <UserAvatar seed={avatarSeed} imageUrl={avatarImage} size="large" label={`${displayName} avatar`} />
+                  <UserAvatar size="large" label={`${displayName} avatar`} />
                 </div>
                 <div className="profile-identity-copy">
                   <h1>{displayName}</h1>

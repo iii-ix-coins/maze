@@ -16,7 +16,7 @@ function extract(document) {
 }
 
 test('anonymous and authenticated snapshots round-trip through the document', () => {
-    const user = { id: 'u1', username: 'neo', avatarUrl: null, walletAddress: 'Wallet1111' };
+    const user = { id: 'u1', username: 'neo', walletAddress: 'Wallet1111' };
     assert.deepEqual(extract(injectIdentityBootstrap(html, createSnapshot(user))), { v: 1, authenticated: true, user });
     assert.deepEqual(extract(injectIdentityBootstrap(html, createSnapshot(null))), { v: 1, authenticated: false, user: null });
 });
@@ -28,7 +28,7 @@ test('the snapshot is placed inside <head> before the closing tag', () => {
 
 test('user-controlled text cannot break out of the script element', () => {
     const hostile = '</script><script>alert(1)</script> $& $1 \u2028';
-    const out = injectIdentityBootstrap(html, createSnapshot({ id: 'u', username: hostile, avatarUrl: null, walletAddress: 'W' }));
+    const out = injectIdentityBootstrap(html, createSnapshot({ id: 'u', username: hostile, walletAddress: 'W' }));
     assert.equal((out.match(/<\/script>/g) || []).length, 1);
     assert.equal(extract(out).user.username, hostile);
     assert.ok(!serializeForInlineJson({ a: '<' }).includes('<'));

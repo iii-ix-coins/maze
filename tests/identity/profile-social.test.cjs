@@ -50,3 +50,17 @@ test('public profile stats and follow state are persisted and cannot self-follow
     assert.equal(after.followersCount, 0);
     assert.equal(after.isFollowing, false);
 });
+
+
+test('new identity schema does not create per-user avatar storage', (t) => {
+    const tempDir = fs.mkdtempSync(path.join(os.tmpdir(), 'maze-profile-default-avatar-'));
+    const store = new IdentityStore({ dbPath: path.join(tempDir, 'identity.sqlite3') });
+    t.after(() => {
+        store.close();
+        fs.rmSync(tempDir, { recursive: true, force: true });
+    });
+
+    store._open();
+    const columns = store.db.pragma('table_info(identity_users)').map((column) => column.name);
+    assert.equal(columns.includes('avatar_url'), false, 'new databases do not store custom avatar URLs');
+});

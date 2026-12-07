@@ -736,7 +736,6 @@ export function WalletConnectButton({ compactAuthenticated = false, variant = 'n
   const walletIdentityMismatch = Boolean(isAuthenticated && isConnected && user?.walletAddress !== address);
   const showAuthenticatedAccount = isAuthenticated && !walletIdentityMismatch;
   const displayName = user?.username || shortenAddress(user?.walletAddress || address);
-  const accountSeed = user?.id || address || user?.walletAddress || 'maze-user';
 
   return (
     <>
@@ -830,7 +829,7 @@ export function WalletConnectButton({ compactAuthenticated = false, variant = 'n
               </svg>
             ) : (
               <>
-                <UserAvatar seed={accountSeed} imageUrl={user.avatarUrl} />
+                <UserAvatar />
                 <span className="nav-wallet-address">{displayName}</span>
               </>
             )
