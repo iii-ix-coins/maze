@@ -1,6 +1,6 @@
 import { API_PATHS } from '../../services/api/contracts';
 import { apiRequest } from '../../services/api/http';
-import type { IdentitySessionResponse, IdentityUser, UpdateProfileInput, WalletSignInInput } from './identity-types';
+import type { IdentitySessionResponse, IdentityUser, ProfileSocialLinks, UpdateProfileInput, WalletSignInInput } from './identity-types';
 
 export interface ChallengeResponse {
   nonce: string;
@@ -24,6 +24,8 @@ export interface PublicProfile {
   username: string | null;
   bio: string | null;
   websiteUrl: string | null;
+  avatarUrl: string | null;
+  socialLinks: ProfileSocialLinks;
   followersCount: number;
   followingCount: number;
   isFollowing: boolean;
@@ -105,6 +107,22 @@ export function getPublicProfile(userId: string, signal?: AbortSignal): Promise<
 export function setProfileFollow(userId: string, following: boolean): Promise<PublicProfileResponse> {
   return apiRequest<PublicProfileResponse>(`${API_PATHS.publicProfile}/${encodeURIComponent(userId)}/follow`, {
     method: following ? 'POST' : 'DELETE',
+    headers: { 'Content-Type': 'application/json' },
+    body: '{}',
+  });
+}
+
+export function uploadIdentityAvatar(image: Blob): Promise<ProfileResponse> {
+  return apiRequest<ProfileResponse>(API_PATHS.profileAvatar, {
+    method: 'PUT',
+    headers: { 'Content-Type': 'image/jpeg' },
+    body: image,
+  });
+}
+
+export function removeIdentityAvatar(): Promise<ProfileResponse> {
+  return apiRequest<ProfileResponse>(API_PATHS.profileAvatar, {
+    method: 'DELETE',
     headers: { 'Content-Type': 'application/json' },
     body: '{}',
   });

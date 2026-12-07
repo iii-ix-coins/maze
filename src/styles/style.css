@@ -1690,7 +1690,7 @@ html[data-theme="grass"] .nav {
 }
 
 
-/* All MAZE accounts use the same bundled default profile avatar. */
+/* MAZE profile avatars use the bundled default or one server-managed uploaded image. */
 .user-avatar {
     display: inline-grid;
     place-items: center;
@@ -1715,6 +1715,32 @@ html[data-theme="grass"] .nav {
     width: 100%;
     height: 100%;
     object-fit: cover;
+}
+
+.user-avatar--square {
+    border: 0;
+    border-radius: 0;
+}
+
+.user-avatar--square img {
+    border-radius: 0;
+    object-fit: cover;
+}
+
+.user-avatar.profile-avatar-fill {
+    width: 100%;
+    height: 100%;
+    flex: 0 0 100%;
+    border: 0;
+    border-radius: 0;
+}
+
+.user-avatar.profile-avatar-preview {
+    width: clamp(76px, 12vw, 104px);
+    height: clamp(76px, 12vw, 104px);
+    flex: 0 0 clamp(76px, 12vw, 104px);
+    border: 0;
+    border-radius: 0;
 }
 
 /* Primary CTA variant is shared by every route, including the access gate. */

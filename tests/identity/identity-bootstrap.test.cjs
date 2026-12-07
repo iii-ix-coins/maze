@@ -33,3 +33,23 @@ test('user-controlled text cannot break out of the script element', () => {
     assert.equal(extract(out).user.username, hostile);
     assert.ok(!serializeForInlineJson({ a: '<' }).includes('<'));
 });
+
+test('bootstrap snapshots preserve the server-managed avatar key and social profile fields', () => {
+    const user = {
+        id: 'u2',
+        username: 'maze_user',
+        walletAddress: 'Wallet2222',
+        avatarUrl: '/api/profile-avatar/u2/u2-1765123456789-123e4567-e89b-12d3-a456-426614174000.jpg',
+        socialLinks: {
+            telegram: 'https://t.me/maze_user',
+            x: 'https://x.com/maze_user',
+            instagram: null,
+            discord: null,
+            linkedin: null,
+        },
+    };
+    const accepted = extract(injectIdentityBootstrap(html, createSnapshot(user)));
+    assert.equal(accepted.user.avatarUrl, user.avatarUrl);
+    assert.deepEqual(accepted.user.socialLinks, user.socialLinks);
+
+});

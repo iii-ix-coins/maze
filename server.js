@@ -170,6 +170,9 @@ app.post(API_PATHS.authVerify, identityHandlers.requireTrustedOrigin, identityHa
 app.get(API_PATHS.authSession, identityHandlers.readSession);
 app.post(API_PATHS.authLogout, identityHandlers.requireTrustedOrigin, identityHandlers.logout);
 app.patch(API_PATHS.authProfile, ...identityHandlers.updateProfile);
+app.put(API_PATHS.profileAvatar, identityHandlers.requireTrustedOrigin, identityHandlers.requireSession, express.raw({ type: 'image/jpeg', limit: '5mb' }), identityHandlers.uploadAvatar);
+app.delete(API_PATHS.profileAvatar, ...identityHandlers.removeAvatar);
+app.get(`${API_PATHS.profileAvatar}/:userId/:fileKey`, ...identityHandlers.readAvatar);
 app.get(`${API_PATHS.publicProfile}/:userId`, ...identityHandlers.readPublicProfile);
 app.post(`${API_PATHS.publicProfile}/:userId/follow`, ...identityHandlers.followProfile);
 app.delete(`${API_PATHS.publicProfile}/:userId/follow`, ...identityHandlers.unfollowProfile);

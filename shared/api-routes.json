@@ -12,5 +12,6 @@
   "authSession": "/api/auth/session",
   "authLogout": "/api/auth/logout",
   "authProfile": "/api/auth/profile",
-  "publicProfile": "/api/profiles"
+  "publicProfile": "/api/profiles",
+  "profileAvatar": "/api/profile-avatar"
 }

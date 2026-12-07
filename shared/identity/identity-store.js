@@ -14,7 +14,17 @@ function normalizeUser(row) {
         username: row.username,
         walletAddress: row.wallet_address,
         bio: row.bio ?? null,
-        websiteUrl: row.website_url ?? null
+        websiteUrl: row.website_url ?? null,
+        socialLinks: {
+            telegram: row.telegram_url ?? null,
+            x: row.x_url ?? null,
+            instagram: row.instagram_url ?? null,
+            discord: row.discord_url ?? null,
+            linkedin: row.linkedin_url ?? null
+        },
+        avatarUrl: row.avatar_file_key
+            ? `/api/profile-avatar/${encodeURIComponent(row.id)}/${encodeURIComponent(row.avatar_file_key)}`
+            : null
     };
 }
 
@@ -45,6 +55,12 @@ class IdentityStore {
                 username TEXT COLLATE NOCASE UNIQUE,
                 bio TEXT,
                 website_url TEXT,
+                telegram_url TEXT,
+                x_url TEXT,
+                instagram_url TEXT,
+                discord_url TEXT,
+                linkedin_url TEXT,
+                avatar_file_key TEXT,
                 created_at INTEGER NOT NULL,
                 updated_at INTEGER NOT NULL
             );
@@ -90,6 +106,9 @@ class IdentityStore {
         const userColumns = new Set(this.db.pragma('table_info(identity_users)').map((column) => column.name));
         if (!userColumns.has('bio')) this.db.exec('ALTER TABLE identity_users ADD COLUMN bio TEXT');
         if (!userColumns.has('website_url')) this.db.exec('ALTER TABLE identity_users ADD COLUMN website_url TEXT');
+        for (const column of ['telegram_url', 'x_url', 'instagram_url', 'discord_url', 'linkedin_url', 'avatar_file_key']) {
+            if (!userColumns.has(column)) this.db.exec(`ALTER TABLE identity_users ADD COLUMN ${column} TEXT`);
+        }
 
         this.db.exec(`
             CREATE TABLE IF NOT EXISTS identity_follows (
@@ -251,6 +270,12 @@ class IdentityStore {
                     users.username,
                     users.bio,
                     users.website_url,
+                    users.telegram_url,
+                    users.x_url,
+                    users.instagram_url,
+                    users.discord_url,
+                    users.linkedin_url,
+                    users.avatar_file_key,
                     wallets.address AS wallet_address
                 FROM identity_users AS users
                 JOIN identity_wallets AS wallets ON wallets.user_id = users.id
@@ -268,7 +293,13 @@ class IdentityStore {
                     sessions.expires_at,
                     users.username,
                     users.bio,
-                    users.website_url
+                    users.website_url,
+                    users.telegram_url,
+                    users.x_url,
+                    users.instagram_url,
+                    users.discord_url,
+                    users.linkedin_url,
+                    users.avatar_file_key
                 FROM identity_sessions AS sessions
                 JOIN identity_users AS users ON users.id = sessions.user_id
                 JOIN identity_wallets AS wallets
@@ -286,8 +317,16 @@ class IdentityStore {
             `),
             updateProfile: this.db.prepare(`
                 UPDATE identity_users
-                SET username = ?, bio = ?, website_url = ?, updated_at = ?
+                SET username = ?, bio = ?, website_url = ?,
+                    telegram_url = ?, x_url = ?, instagram_url = ?, discord_url = ?, linkedin_url = ?,
+                    updated_at = ?
                 WHERE id = ?
+            `),
+            updateAvatarFileKey: this.db.prepare(`
+                UPDATE identity_users SET avatar_file_key = ?, updated_at = ? WHERE id = ?
+            `),
+            getAvatarFileKey: this.db.prepare(`
+                SELECT avatar_file_key FROM identity_users WHERE id = ? LIMIT 1
             `),
             cleanupChallenges: this.db.prepare(`
                 DELETE FROM identity_challenges WHERE expires_at <= ?
@@ -372,6 +411,11 @@ class IdentityStore {
             input.username,
             input.bio ?? null,
             input.websiteUrl ?? null,
+            input.socialLinks?.telegram ?? null,
+            input.socialLinks?.x ?? null,
+            input.socialLinks?.instagram ?? null,
+            input.socialLinks?.discord ?? null,
+            input.socialLinks?.linkedin ?? null,
             input.now,
             userId
         );
@@ -381,6 +425,12 @@ class IdentityStore {
                 users.username,
                 users.bio,
                 users.website_url,
+                users.telegram_url,
+                users.x_url,
+                users.instagram_url,
+                users.discord_url,
+                users.linkedin_url,
+                users.avatar_file_key,
                 wallets.address AS wallet_address
             FROM identity_users AS users
             JOIN identity_wallets AS wallets ON wallets.user_id = users.id
@@ -398,6 +448,12 @@ class IdentityStore {
                 users.username,
                 users.bio,
                 users.website_url,
+                users.telegram_url,
+                users.x_url,
+                users.instagram_url,
+                users.discord_url,
+                users.linkedin_url,
+                users.avatar_file_key,
                 (SELECT COUNT(*) FROM identity_follows WHERE following_id = users.id) AS followers_count,
                 (SELECT COUNT(*) FROM identity_follows WHERE follower_id = users.id) AS following_count,
                 CASE WHEN ? IS NOT NULL AND EXISTS (
@@ -414,12 +470,48 @@ class IdentityStore {
             username: row.username,
             bio: row.bio,
             websiteUrl: row.website_url,
+            socialLinks: {
+                telegram: row.telegram_url ?? null,
+                x: row.x_url ?? null,
+                instagram: row.instagram_url ?? null,
+                discord: row.discord_url ?? null,
+                linkedin: row.linkedin_url ?? null
+            },
+            avatarUrl: row.avatar_file_key
+                ? `/api/profile-avatar/${encodeURIComponent(row.id)}/${encodeURIComponent(row.avatar_file_key)}`
+                : null,
             followersCount: Number(row.followers_count || 0),
             followingCount: Number(row.following_count || 0),
             isFollowing: Boolean(row.is_following),
             // Game/Treasury archives are not persisted by this version yet.
             mazeCount: null
         };
+    }
+
+
+    updateAvatarFileKey(userId, fileKey, now = Date.now()) {
+        this._open();
+        const transaction = this.db.transaction(() => {
+            const previous = this.statements.getAvatarFileKey.get(userId)?.avatar_file_key ?? null;
+            this.statements.updateAvatarFileKey.run(fileKey, now, userId);
+            const row = this.db.prepare(`
+                SELECT users.id, users.username, users.bio, users.website_url,
+                       users.telegram_url, users.x_url, users.instagram_url,
+                       users.discord_url, users.linkedin_url, users.avatar_file_key,
+                       wallets.address AS wallet_address
+                FROM identity_users AS users
+                JOIN identity_wallets AS wallets ON wallets.user_id = users.id
+                WHERE users.id = ? LIMIT 1
+            `).get(userId);
+            if (!row) throw new Error('The identity account could not be found.');
+            return { previousFileKey: previous, user: normalizeUser(row) };
+        });
+        return transaction();
+    }
+
+    getAvatarFileKey(userId) {
+        this._open();
+        return this.statements.getAvatarFileKey.get(userId)?.avatar_file_key ?? null;
     }
 
     followUser(followerId, followingId, now = Date.now()) {

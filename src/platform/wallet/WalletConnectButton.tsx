@@ -829,7 +829,7 @@ export function WalletConnectButton({ compactAuthenticated = false, variant = 'n
               </svg>
             ) : (
               <>
-                <UserAvatar />
+                <UserAvatar shape="square" src={user?.avatarUrl} />
                 <span className="nav-wallet-address">{displayName}</span>
               </>
             )

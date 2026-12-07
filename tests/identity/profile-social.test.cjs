@@ -49,10 +49,39 @@ test('public profile stats and follow state are persisted and cannot self-follow
     const after = store.getPublicProfile(ownerId, visitorId);
     assert.equal(after.followersCount, 0);
     assert.equal(after.isFollowing, false);
+
+    const updated = store.updateProfile(ownerId, {
+        username: 'maze_owner',
+        bio: 'Updated creator',
+        websiteUrl: 'https://maze.example',
+        socialLinks: {
+            telegram: 'https://t.me/maze_owner',
+            x: 'https://x.com/maze_owner',
+            instagram: null,
+            discord: 'https://discord.gg/maze',
+            linkedin: null,
+        },
+        walletAddress: 'owner-wallet-address',
+        now: now + 10,
+    });
+    assert.equal(updated.socialLinks.telegram, 'https://t.me/maze_owner');
+    assert.equal(updated.socialLinks.discord, 'https://discord.gg/maze');
+
+    const firstAvatarKey = `${ownerId}-${now + 11}-123e4567-e89b-12d3-a456-426614174000.jpg`;
+    const firstAvatar = store.updateAvatarFileKey(ownerId, firstAvatarKey, now + 11);
+    assert.equal(firstAvatar.previousFileKey, null);
+    assert.equal(firstAvatar.user.avatarUrl.includes(firstAvatarKey), true);
+    const secondAvatarKey = `${ownerId}-${now + 12}-123e4567-e89b-12d3-a456-426614174001.jpg`;
+    const secondAvatar = store.updateAvatarFileKey(ownerId, secondAvatarKey, now + 12);
+    assert.equal(secondAvatar.previousFileKey, firstAvatarKey);
+    assert.equal(secondAvatar.user.avatarUrl.includes(secondAvatarKey), true);
+    const resetAvatar = store.updateAvatarFileKey(ownerId, null, now + 13);
+    assert.equal(resetAvatar.previousFileKey, secondAvatarKey);
+    assert.equal(resetAvatar.user.avatarUrl, null);
 });
 
 
-test('new identity schema does not create per-user avatar storage', (t) => {
+test('identity schema stores one avatar file key and social profile links without remote avatar URLs', (t) => {
     const tempDir = fs.mkdtempSync(path.join(os.tmpdir(), 'maze-profile-default-avatar-'));
     const store = new IdentityStore({ dbPath: path.join(tempDir, 'identity.sqlite3') });
     t.after(() => {
@@ -62,5 +91,9 @@ test('new identity schema does not create per-user avatar storage', (t) => {
 
     store._open();
     const columns = store.db.pragma('table_info(identity_users)').map((column) => column.name);
-    assert.equal(columns.includes('avatar_url'), false, 'new databases do not store custom avatar URLs');
+    assert.equal(columns.includes('avatar_url'), false, 'new databases do not store arbitrary avatar URLs');
+    assert.equal(columns.includes('avatar_file_key'), true, 'new databases store one server-generated avatar file key');
+    for (const column of ['telegram_url', 'x_url', 'instagram_url', 'discord_url', 'linkedin_url']) {
+        assert.equal(columns.includes(column), true);
+    }
 });

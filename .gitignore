@@ -29,3 +29,6 @@ Thumbs.db
 
 # Runtime-generated state snapshots
 shared/state/*.json
+
+# User-uploaded profile images (runtime data; keep out of Git)
+shared/data/profile-media/

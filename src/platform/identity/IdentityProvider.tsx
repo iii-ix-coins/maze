@@ -21,6 +21,8 @@ import {
   requestIdentityChallenge,
   revokeIdentitySession,
   saveIdentityProfile,
+  uploadIdentityAvatar,
+  removeIdentityAvatar,
   verifyIdentityChallenge,
 } from './identity-client';
 import type {
@@ -38,6 +40,8 @@ export interface IdentityContextValue {
   login: (input: LoginInput) => Promise<IdentityUser>;
   logout: () => Promise<void>;
   updateProfile: (input: UpdateProfileInput) => Promise<IdentityUser>;
+  updateAvatar: (image: Blob) => Promise<IdentityUser>;
+  resetAvatar: () => Promise<IdentityUser>;
   refreshSession: () => Promise<void>;
   clearError: () => void;
 }
@@ -334,6 +338,44 @@ export function IdentityProvider({ children }: { children: ReactNode }) {
     }
   }, [commit, commitWithContentTransition]);
 
+  const updateAvatar = useCallback(async (image: Blob) => {
+    if (stateRef.current.status !== 'authenticated' || !stateRef.current.user) {
+      throw new Error('Sign in to update your profile image.');
+    }
+    const requestVersion = ++requestVersionRef.current;
+    try {
+      const response = await uploadIdentityAvatar(image);
+      if (requestVersion === requestVersionRef.current && stateRef.current.status === 'authenticated') {
+        commit('authenticated', response.user);
+      }
+      return response.user;
+    } catch (avatarError) {
+      if (requestVersion === requestVersionRef.current && avatarError instanceof ApiError && avatarError.status === 401) {
+        commitWithContentTransition('anonymous', null, 'urgent', requestVersion);
+      }
+      throw avatarError;
+    }
+  }, [commit, commitWithContentTransition]);
+
+  const resetAvatar = useCallback(async () => {
+    if (stateRef.current.status !== 'authenticated' || !stateRef.current.user) {
+      throw new Error('Sign in to reset your profile image.');
+    }
+    const requestVersion = ++requestVersionRef.current;
+    try {
+      const response = await removeIdentityAvatar();
+      if (requestVersion === requestVersionRef.current && stateRef.current.status === 'authenticated') {
+        commit('authenticated', response.user);
+      }
+      return response.user;
+    } catch (avatarError) {
+      if (requestVersion === requestVersionRef.current && avatarError instanceof ApiError && avatarError.status === 401) {
+        commitWithContentTransition('anonymous', null, 'urgent', requestVersion);
+      }
+      throw avatarError;
+    }
+  }, [commit, commitWithContentTransition]);
+
   const clearError = useCallback(() => setError(null), []);
 
   const value = useMemo<IdentityContextValue>(() => ({
@@ -344,9 +386,11 @@ export function IdentityProvider({ children }: { children: ReactNode }) {
     login,
     logout,
     updateProfile,
+    updateAvatar,
+    resetAvatar,
     refreshSession,
     clearError,
-  }), [status, user, error, login, logout, updateProfile, refreshSession, clearError]);
+  }), [status, user, error, login, logout, updateProfile, updateAvatar, resetAvatar, refreshSession, clearError]);
 
   return <IdentityContext.Provider value={value}>{children}</IdentityContext.Provider>;
 }

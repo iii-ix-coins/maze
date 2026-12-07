@@ -1,6 +1,8 @@
-import { useEffect, useMemo, useState, type FormEvent } from 'react';
+import { useEffect, useMemo, useRef, useState, type ChangeEvent, type FormEvent } from 'react';
 import { useLocationKey } from '../../app/navigation';
 import { UserAvatar } from '../../components/account/UserAvatar';
+import { AvatarCropper } from './AvatarCropper';
+import type { ProfileSocialLinks } from '../../platform/identity/identity-types';
 import { useIdentity } from '../../platform/identity/IdentityProvider';
 import { getPublicProfile, setProfileFollow, type PublicProfile } from '../../platform/identity/identity-client';
 import './profile-page.css';
@@ -9,6 +11,10 @@ type ProfileSurface = 'games' | 'treasuries';
 type GameFilter = 'finished' | 'waiting' | 'live';
 type TreasuryFilter = 'active' | 'finished' | 'all';
 type OwnerPanel = 'content' | 'edit' | 'settings';
+
+const EMPTY_SOCIAL_LINKS: ProfileSocialLinks = { telegram: null, x: null, instagram: null, discord: null, linkedin: null };
+const MAX_AVATAR_FILE_SIZE = 5 * 1024 * 1024;
+const ALLOWED_AVATAR_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp', 'image/gif', 'image/avif', 'image/bmp']);
 
 function shortenAddress(address: string): string {
   return address.length > 18 ? `${address.slice(0, 9)}…${address.slice(-7)}` : address;
@@ -22,7 +28,7 @@ function profileUrl(userId: string): string {
 
 export function ProfilePage() {
   const locationKey = useLocationKey();
-  const { status, isAuthenticated, user, error: identityError, refreshSession, updateProfile } = useIdentity();
+  const { status, isAuthenticated, user, error: identityError, refreshSession, updateProfile, updateAvatar, resetAvatar } = useIdentity();
   const requestedUserId = useMemo(() => {
     const queryStart = locationKey.indexOf('?');
     if (queryStart < 0) return null;
@@ -43,6 +49,15 @@ export function ProfilePage() {
   const [username, setUsername] = useState('');
   const [bio, setBio] = useState('');
   const [websiteUrl, setWebsiteUrl] = useState('');
+  const [socialLinks, setSocialLinks] = useState<ProfileSocialLinks>(EMPTY_SOCIAL_LINKS);
+  const [avatarCropFile, setAvatarCropFile] = useState<File | null>(null);
+  const [pendingAvatarFile, setPendingAvatarFile] = useState<File | null>(null);
+  const [replaceAvatarConfirm, setReplaceAvatarConfirm] = useState(false);
+  const [resetAvatarConfirm, setResetAvatarConfirm] = useState(false);
+  const [avatarBusy, setAvatarBusy] = useState(false);
+  const [avatarError, setAvatarError] = useState<string | null>(null);
+  const galleryInputRef = useRef<HTMLInputElement>(null);
+  const cameraInputRef = useRef<HTMLInputElement>(null);
   const [saving, setSaving] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
   const [saved, setSaved] = useState(false);
@@ -79,7 +94,8 @@ export function ProfilePage() {
     setUsername(user?.username ?? '');
     setBio(user?.bio ?? '');
     setWebsiteUrl(user?.websiteUrl ?? '');
-  }, [user?.id, user?.username, user?.bio, user?.websiteUrl]);
+    setSocialLinks(user?.socialLinks ?? EMPTY_SOCIAL_LINKS);
+  }, [user?.id, user?.username, user?.bio, user?.websiteUrl, user?.socialLinks]);
 
   async function handleProfileSave(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -93,6 +109,13 @@ export function ProfilePage() {
         username: username.trim() || null,
         bio: bio.trim() || null,
         websiteUrl: websiteUrl.trim() || null,
+        socialLinks: {
+          telegram: socialLinks.telegram?.trim() || null,
+          x: socialLinks.x?.trim() || null,
+          instagram: socialLinks.instagram?.trim() || null,
+          discord: socialLinks.discord?.trim() || null,
+          linkedin: socialLinks.linkedin?.trim() || null,
+        },
       });
       if (user?.id) {
         const response = await getPublicProfile(user.id);
@@ -103,6 +126,65 @@ export function ProfilePage() {
       setFormError(error instanceof Error ? error.message : 'Could not save your profile.');
     } finally {
       setSaving(false);
+    }
+  }
+
+  function handleAvatarFileSelection(event: ChangeEvent<HTMLInputElement>) {
+    const file = event.target.files?.[0];
+    event.target.value = '';
+    if (!file) return;
+    setAvatarError(null);
+    if (!ALLOWED_AVATAR_TYPES.has(file.type)) {
+      setAvatarError('Choose a JPG, PNG, WebP, GIF, AVIF or BMP image. SVG files are not accepted.');
+      return;
+    }
+    if (file.size > MAX_AVATAR_FILE_SIZE) {
+      setAvatarError('The selected image is larger than 5 MB.');
+      return;
+    }
+    if (user?.avatarUrl) {
+      setPendingAvatarFile(file);
+      setReplaceAvatarConfirm(true);
+      return;
+    }
+    setAvatarCropFile(file);
+  }
+
+  function confirmAvatarReplacement() {
+    if (!pendingAvatarFile) return;
+    setAvatarCropFile(pendingAvatarFile);
+    setPendingAvatarFile(null);
+    setReplaceAvatarConfirm(false);
+  }
+
+  async function handleAvatarCropSave(image: Blob) {
+    setAvatarBusy(true);
+    setAvatarError(null);
+    try {
+      const updatedUser = await updateAvatar(image);
+      setProfile((current) => current ? { ...current, avatarUrl: updatedUser.avatarUrl ?? null } : current);
+      setAvatarCropFile(null);
+      setNotice('Profile photo updated.');
+    } catch (error) {
+      setAvatarError(error instanceof Error ? error.message : 'The profile photo could not be uploaded.');
+      throw error;
+    } finally {
+      setAvatarBusy(false);
+    }
+  }
+
+  async function confirmResetAvatar() {
+    setAvatarBusy(true);
+    setAvatarError(null);
+    try {
+      const updatedUser = await resetAvatar();
+      setProfile((current) => current ? { ...current, avatarUrl: updatedUser.avatarUrl ?? null } : current);
+      setNotice('Default MAZE avatar restored.');
+      setResetAvatarConfirm(false);
+    } catch (error) {
+      setAvatarError(error instanceof Error ? error.message : 'The profile photo could not be reset.');
+    } finally {
+      setAvatarBusy(false);
     }
   }
 
@@ -173,14 +255,60 @@ export function ProfilePage() {
                   <button className="profile-text-button" type="button" aria-label="Back to profile" onClick={() => setOwnerPanel('content')}>×</button>
                 </div>
                 {profileError ? <p className="profile-inline-error" role="alert">{profileError}</p> : null}
+                <section className="profile-avatar-settings" aria-label="Profile photo">
+                  <UserAvatar size="large" shape="square" className="profile-avatar-preview" label="Current profile photo" src={user?.avatarUrl} />
+                  <div className="profile-avatar-settings-copy">
+                    <strong>Profile photo</strong>
+                    <span>Choose an image, take a photo, then crop it to a square.</span>
+                    <div className="profile-avatar-actions">
+                      <button className="profile-button profile-button--secondary" type="button" onClick={() => galleryInputRef.current?.click()} disabled={avatarBusy}>Choose from gallery</button>
+                      <button className="profile-button profile-button--secondary" type="button" onClick={() => cameraInputRef.current?.click()} disabled={avatarBusy}>Take photo</button>
+                      {user?.avatarUrl ? <button className="profile-text-button profile-avatar-reset" type="button" onClick={() => setResetAvatarConfirm(true)} disabled={avatarBusy}>Use default</button> : null}
+                    </div>
+                    <small>JPG, PNG, WebP, GIF, AVIF or BMP · Maximum 5 MB · Square crop 512 × 512. Animated images are saved as a still image using the first frame.</small>
+                  </div>
+                  <input ref={galleryInputRef} className="profile-file-input" type="file" accept="image/jpeg,image/png,image/webp,image/gif,image/avif,image/bmp" onChange={handleAvatarFileSelection} />
+                  <input ref={cameraInputRef} className="profile-file-input" type="file" accept="image/jpeg,image/png,image/webp,image/gif,image/avif,image/bmp" capture="user" onChange={handleAvatarFileSelection} />
+                </section>
+                {avatarError ? <p className="profile-form-message is-error" role="alert">{avatarError}</p> : null}
                 <form className="profile-edit-form" onSubmit={handleProfileSave}>
-                  <label className="profile-field"><span>Username</span><input type="text" name="username" value={username} onChange={(event) => { setUsername(event.target.value); setSaved(false); }} minLength={3} maxLength={20} pattern="[A-Za-z0-9_]{5,21}" autoComplete="nickname" placeholder="Mell_Evans" /><small>5–21 characters · Letters, numbers and underscores.</small></label>
-                  <label className="profile-field"><span>Bio</span><textarea name="bio" value={bio} onChange={(event) => { setBio(event.target.value); setSaved(false); }} maxLength={160} rows={3} placeholder="Tagline about what you do or like" /><small>{bio.length}/180</small></label>
+                  <label className="profile-field"><span>Username</span><input type="text" name="username" value={username} onChange={(event) => { setUsername(event.target.value); setSaved(false); }} minLength={3} maxLength={20} pattern="[A-Za-z0-9_]{3,20}" autoComplete="nickname" placeholder="maze_player" /><small>3–20 characters · Letters, numbers and underscores.</small></label>
+                  <label className="profile-field profile-field--bio"><span>Bio</span><textarea name="bio" value={bio} onChange={(event) => { setBio(event.target.value); setSaved(false); }} maxLength={160} rows={5} placeholder="Tell the MAZE community about yourself" /><small>{bio.length}/160</small></label>
                   <label className="profile-field"><span>Website</span><input type="url" name="websiteUrl" value={websiteUrl} onChange={(event) => { setWebsiteUrl(event.target.value); setSaved(false); }} maxLength={2048} placeholder="https://example.fun" /></label>
+                  <label className="profile-field"><span>Telegram</span><input type="url" name="telegram" value={socialLinks.telegram ?? ''} onChange={(event) => { setSocialLinks((current) => ({ ...current, telegram: event.target.value || null })); setSaved(false); }} maxLength={2048} placeholder="https://t.me/username" /></label>
+                  <label className="profile-field"><span>X</span><input type="url" name="x" value={socialLinks.x ?? ''} onChange={(event) => { setSocialLinks((current) => ({ ...current, x: event.target.value || null })); setSaved(false); }} maxLength={2048} placeholder="https://x.com/username" /></label>
+                  <label className="profile-field"><span>Instagram</span><input type="url" name="instagram" value={socialLinks.instagram ?? ''} onChange={(event) => { setSocialLinks((current) => ({ ...current, instagram: event.target.value || null })); setSaved(false); }} maxLength={2048} placeholder="https://instagram.com/username" /></label>
+                  <label className="profile-field"><span>Discord</span><input type="url" name="discord" value={socialLinks.discord ?? ''} onChange={(event) => { setSocialLinks((current) => ({ ...current, discord: event.target.value || null })); setSaved(false); }} maxLength={2048} placeholder="https://discord.gg/invite" /></label>
+                  <label className="profile-field"><span>LinkedIn</span><input type="url" name="linkedin" value={socialLinks.linkedin ?? ''} onChange={(event) => { setSocialLinks((current) => ({ ...current, linkedin: event.target.value || null })); setSaved(false); }} maxLength={2048} placeholder="https://linkedin.com/in/username" /></label>
                   {formError ? <p className="profile-form-message is-error" role="alert">{formError}</p> : null}
                   {saved ? <p className="profile-form-message is-success" role="status">Profile saved.</p> : null}
                   <div className="profile-form-actions"><button className="profile-button" type="submit" disabled={saving}>{saving ? 'Saving…' : 'Save changes'}</button><span>Wallet ownership verified</span></div>
                 </form>
+                {replaceAvatarConfirm ? (
+                  <div className="profile-confirm-backdrop" role="presentation">
+                    <section className="profile-confirm-dialog" role="alertdialog" aria-modal="true" aria-labelledby="profile-replace-avatar-title">
+                      <h2 id="profile-replace-avatar-title">Replace profile photo?</h2>
+                      <p>Your current uploaded photo will be replaced after you crop and save the new one. If the upload fails, your current photo stays in place.</p>
+                      <div className="profile-form-actions">
+                        <button className="profile-button profile-button--secondary" type="button" onClick={() => { setReplaceAvatarConfirm(false); setPendingAvatarFile(null); }}>Cancel</button>
+                        <button className="profile-button" type="button" onClick={confirmAvatarReplacement}>Continue</button>
+                      </div>
+                    </section>
+                  </div>
+                ) : null}
+                {resetAvatarConfirm ? (
+                  <div className="profile-confirm-backdrop" role="presentation">
+                    <section className="profile-confirm-dialog" role="alertdialog" aria-modal="true" aria-labelledby="profile-reset-avatar-title">
+                      <h2 id="profile-reset-avatar-title">Remove uploaded photo?</h2>
+                      <p>The uploaded image will be deleted and your default MAZE avatar will be restored.</p>
+                      <div className="profile-form-actions">
+                        <button className="profile-button profile-button--secondary" type="button" onClick={() => setResetAvatarConfirm(false)} disabled={avatarBusy}>Cancel</button>
+                        <button className="profile-button" type="button" onClick={() => { void confirmResetAvatar(); }} disabled={avatarBusy}>{avatarBusy ? 'Removing…' : 'Remove photo'}</button>
+                      </div>
+                    </section>
+                  </div>
+                ) : null}
+                {avatarCropFile ? <AvatarCropper file={avatarCropFile} onCancel={() => setAvatarCropFile(null)} onConfirm={handleAvatarCropSave} busy={avatarBusy} /> : null}
               </>
             ) : (
               <>
@@ -202,13 +330,21 @@ export function ProfilePage() {
             <header className="profile-heading-card">
               <div className="profile-identity-block">
                 <div className="profile-avatar-frame">
-                  <UserAvatar size="large" label={`${displayName} avatar`} />
+                  <UserAvatar size="large" shape="square" className="profile-avatar-fill" label={`${displayName} avatar`} src={profile.avatarUrl} />
                 </div>
                 <div className="profile-identity-copy">
                   <h1>{displayName}</h1>
                   {profile.bio ? <p className="profile-bio">{profile.bio}</p> : null}
                   {profile.websiteUrl ? (
                     <a className="profile-website" href={profile.websiteUrl} target="_blank" rel="noopener noreferrer">{profile.websiteUrl.replace(/^https:\/\//, '')}</a>
+                  ) : null}
+                  {profile.socialLinks ? (
+                    <nav className="profile-social-links" aria-label="Social links">
+                      {([['telegram', 'Telegram'], ['x', 'X'], ['instagram', 'Instagram'], ['discord', 'Discord'], ['linkedin', 'LinkedIn']] as const).map(([key, label]) => {
+                        const href = profile.socialLinks?.[key];
+                        return href ? <a key={key} href={href} target="_blank" rel="noopener noreferrer">{label}</a> : null;
+                      })}
+                    </nav>
                   ) : null}
                 </div>
               </div>

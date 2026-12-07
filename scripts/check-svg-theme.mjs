@@ -133,16 +133,24 @@ if (!brand.includes('<ThemedSvgIcon') || !loader.includes('<ThemedSvgIcon')) {
   errors.push('Brand wordmark and page-loader mark must use ThemedSvgIcon.');
 }
 if (!avatar.includes("const DEFAULT_AVATAR_SRC = '/css/images/profile/avatar.png'") || avatar.includes('getIdenticonCells') || avatar.includes('hashSeed') || avatar.includes('imageUrl')) {
-  errors.push('UserAvatar must use only the bundled default PNG and must not generate or accept per-user avatar images.');
+  errors.push('UserAvatar must retain the bundled default PNG fallback and must not generate client-side identicons.');
 }
 if (!fs.existsSync(path.join(root, 'public/css/images/profile/avatar.png'))) {
   errors.push('The shared default profile avatar is missing: public/css/images/profile/avatar.png');
 }
-if (profilePage.includes('avatarUrl') || profilePage.includes('Avatar image URL')) {
-  errors.push('Edit Profile must not expose a custom avatar field.');
+if (!profilePage.includes('Choose from gallery') || !profilePage.includes('Take photo') || !profilePage.includes('<AvatarCropper') || profilePage.includes('Avatar image URL')) {
+  errors.push('Edit Profile must use the guided image upload/crop flow and must not expose a remote avatar URL field.');
 }
-if (identityTypes.includes('avatarUrl') || identityRoutes.includes('avatarUrl') || identityRoutes.includes('normalizeAvatarUrl')) {
-  errors.push('Identity contracts and API must not read, write or publish custom avatar URLs.');
+if (!identityTypes.includes('avatarUrl') || !identityRoutes.includes('uploadAvatar') || !identityRoutes.includes('readAvatar') || !identityRoutes.includes('ProfileMediaStore') || identityRoutes.includes('normalizeAvatarUrl')) {
+  errors.push('Identity must expose only server-managed uploaded avatar assets alongside the bundled default; arbitrary remote avatar URLs are forbidden.');
+}
+if (!navigation.includes('<UserAvatar label="Profile" shape="square"') || !walletUi.includes('<UserAvatar shape="square"')) {
+  errors.push('Navigation and wallet account avatars must preserve the square, uncropped profile-image frame.');
+}
+for (const socialField of ['telegram', 'x', 'instagram', 'discord', 'linkedin']) {
+  if (!profilePage.includes(`name="${socialField}"`) || !identityRoutes.includes(socialField)) {
+    errors.push(`Edit Profile social link field is missing or not validated: ${socialField}`);
+  }
 }
 for (const [owner, source] of [['Lobby inline icons', lobbyIcons], ['Wallet inline icons', walletUi], ['Explore inline icons', explorePage], ['Profile inline icons', profilePage]]) {
   if (/<svg\b/.test(source) && !source.includes('theme-svg-inline')) errors.push(`${owner} must use the shared inline-SVG theme class.`);

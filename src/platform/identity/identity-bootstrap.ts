@@ -20,7 +20,9 @@ function isIdentityUser(value: unknown): value is IdentityUser {
     && typeof user.walletAddress === 'string'
     && (user.username === null || typeof user.username === 'string')
     && (user.bio === undefined || user.bio === null || typeof user.bio === 'string')
-    && (user.websiteUrl === undefined || user.websiteUrl === null || typeof user.websiteUrl === 'string');
+    && (user.websiteUrl === undefined || user.websiteUrl === null || typeof user.websiteUrl === 'string')
+    && (user.avatarUrl === undefined || user.avatarUrl === null || typeof user.avatarUrl === 'string')
+    && (user.socialLinks === undefined || (typeof user.socialLinks === 'object' && user.socialLinks !== null && !Array.isArray(user.socialLinks)));
 }
 
 export function parseIdentityBootstrap(raw: string | null | undefined): IdentitySessionResponse | null {
@@ -38,6 +40,14 @@ export function parseIdentityBootstrap(raw: string | null | undefined): Identity
           walletAddress: snapshotUser.walletAddress,
           bio: snapshotUser.bio ?? null,
           websiteUrl: snapshotUser.websiteUrl ?? null,
+          avatarUrl: typeof snapshotUser.avatarUrl === 'string' && snapshotUser.avatarUrl.startsWith('/api/profile-avatar/') ? snapshotUser.avatarUrl : null,
+          socialLinks: {
+            telegram: snapshotUser.socialLinks?.telegram ?? null,
+            x: snapshotUser.socialLinks?.x ?? null,
+            instagram: snapshotUser.socialLinks?.instagram ?? null,
+            discord: snapshotUser.socialLinks?.discord ?? null,
+            linkedin: snapshotUser.socialLinks?.linkedin ?? null,
+          },
         },
       };
     }
@@ -66,5 +76,7 @@ export function isSameSession(a: IdentitySessionResponse, b: IdentitySessionResp
     && a.user?.username === b.user?.username
     && a.user?.walletAddress === b.user?.walletAddress
     && (a.user?.bio ?? null) === (b.user?.bio ?? null)
-    && (a.user?.websiteUrl ?? null) === (b.user?.websiteUrl ?? null);
+    && (a.user?.websiteUrl ?? null) === (b.user?.websiteUrl ?? null)
+    && (a.user?.avatarUrl ?? null) === (b.user?.avatarUrl ?? null)
+    && JSON.stringify(a.user?.socialLinks ?? {}) === JSON.stringify(b.user?.socialLinks ?? {});
 }

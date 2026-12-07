@@ -8,6 +8,7 @@ const {
 } = require('node:crypto');
 const { PublicKey } = require('@solana/web3.js');
 const { IdentityStore } = require('./identity-store');
+const { ProfileMediaStore, isValidAvatarFileKey } = require('./profile-media-store');
 
 const CHALLENGE_TTL_MS = clampInteger(process.env.IDENTITY_CHALLENGE_TTL_SECONDS, 300, 60, 600) * 1000;
 const SESSION_TTL_MS = clampInteger(process.env.IDENTITY_SESSION_TTL_DAYS, 30, 1, 90) * 24 * 60 * 60 * 1000;
@@ -17,6 +18,63 @@ const secureCookie = process.env.NODE_ENV === 'production'
     || String(process.env.AUTH_COOKIE_SECURE || '').toLowerCase() === 'true';
 const cookieName = secureCookie ? '__Host-maze_session' : 'maze_session';
 const rateBuckets = new Map();
+
+
+const SOCIAL_LINK_HOSTS = Object.freeze({
+    telegram: ['t.me', 'telegram.me'],
+    x: ['x.com', 'twitter.com'],
+    instagram: ['instagram.com'],
+    discord: ['discord.com', 'discord.gg'],
+    linkedin: ['linkedin.com']
+});
+
+function normalizeSocialUrl(value, allowedHosts) {
+    if (value == null || value === '') return null;
+    if (typeof value !== 'string' || value.length > 2048) return undefined;
+    try {
+        const url = new URL(value.trim());
+        const hostname = url.hostname.toLowerCase().replace(/^www\./, '');
+        const allowed = allowedHosts.some((host) => hostname === host || hostname.endsWith(`.${host}`));
+        if (url.protocol !== 'https:' || !allowed || url.username || url.password) return undefined;
+        return url.href;
+    } catch {
+        return undefined;
+    }
+}
+
+function normalizeSocialLinks(value, fallback = {}) {
+    const source = value === undefined ? fallback : value;
+    if (source == null || typeof source !== 'object' || Array.isArray(source)) return undefined;
+    const result = {};
+    for (const [platform, allowedHosts] of Object.entries(SOCIAL_LINK_HOSTS)) {
+        const normalized = normalizeSocialUrl(source[platform] ?? null, allowedHosts);
+        if (normalized === undefined) return undefined;
+        result[platform] = normalized;
+    }
+    return result;
+}
+
+function readJpegDimensions(buffer) {
+    if (!Buffer.isBuffer(buffer) || buffer.length < 4 || buffer[0] !== 0xff || buffer[1] !== 0xd8) return null;
+    const sofMarkers = new Set([0xc0, 0xc1, 0xc2, 0xc3, 0xc5, 0xc6, 0xc7, 0xc9, 0xca, 0xcb, 0xcd, 0xce, 0xcf]);
+    let offset = 2;
+    while (offset + 4 < buffer.length) {
+        if (buffer[offset] !== 0xff) { offset += 1; continue; }
+        while (buffer[offset] === 0xff) offset += 1;
+        const marker = buffer[offset++];
+        if (marker === 0xd9 || marker === 0xda) break;
+        if (marker === 0x01 || (marker >= 0xd0 && marker <= 0xd7)) continue;
+        if (offset + 2 > buffer.length) return null;
+        const segmentLength = buffer.readUInt16BE(offset);
+        if (segmentLength < 2 || offset + segmentLength > buffer.length) return null;
+        if (sofMarkers.has(marker)) {
+            if (segmentLength < 7) return null;
+            return { height: buffer.readUInt16BE(offset + 3), width: buffer.readUInt16BE(offset + 5) };
+        }
+        offset += segmentLength;
+    }
+    return null;
+}
 
 function clampInteger(value, fallback, min, max) {
     const parsed = Number(value);
@@ -258,7 +316,9 @@ function publicUser(user) {
         username: user.username,
         walletAddress: user.walletAddress,
         bio: user.bio ?? null,
-        websiteUrl: user.websiteUrl ?? null
+        websiteUrl: user.websiteUrl ?? null,
+        socialLinks: user.socialLinks ?? { telegram: null, x: null, instagram: null, discord: null, linkedin: null },
+        avatarUrl: user.avatarUrl ?? null
     };
 }
 
@@ -269,6 +329,8 @@ function publicProfile(profile) {
         username: profile.username,
         bio: profile.bio,
         websiteUrl: profile.websiteUrl,
+        socialLinks: profile.socialLinks,
+        avatarUrl: profile.avatarUrl,
         followersCount: profile.followersCount,
         followingCount: profile.followingCount,
         isFollowing: profile.isFollowing,
@@ -276,7 +338,7 @@ function publicProfile(profile) {
     };
 }
 
-function createIdentityHandlers({ store = new IdentityStore() } = {}) {
+function createIdentityHandlers({ store = new IdentityStore(), mediaStore = new ProfileMediaStore() } = {}) {
     function getSessionUser(req) {
         const token = getSessionToken(req);
         return token ? store.getSession(hashToken(token), Date.now()) : null;
@@ -497,6 +559,79 @@ function createIdentityHandlers({ store = new IdentityStore() } = {}) {
             }
         }],
 
+        uploadAvatar(req, res) {
+            setNoStore(res);
+            const userId = req.identityUser?.id;
+            const buffer = req.body;
+            if (!Buffer.isBuffer(buffer) || buffer.length === 0) return sendError(res, 400, 'Choose an image before uploading.');
+            if (buffer.length > 5 * 1024 * 1024) return sendError(res, 413, 'Profile images must be 5 MB or smaller.');
+            const dimensions = readJpegDimensions(buffer);
+            if (!dimensions || dimensions.width !== 512 || dimensions.height !== 512) {
+                return sendError(res, 400, 'The cropped profile image must be a valid 512 × 512 JPEG.');
+            }
+            if (!rateLimit(req, res, 'profile-avatar-upload', userId, 10)) return;
+
+            return (async () => {
+                let fileKey = null;
+                try {
+                    fileKey = await mediaStore.writeAvatar(userId, buffer);
+                    const result = store.updateAvatarFileKey(userId, fileKey, Date.now());
+                    if (result.previousFileKey && result.previousFileKey !== fileKey) {
+                        await mediaStore.removeAvatar(result.previousFileKey).catch((error) => {
+                            console.warn('[Identity] Old profile image cleanup failed:', error?.message || error);
+                        });
+                    }
+                    return res.json({ user: publicUser(result.user) });
+                } catch (error) {
+                    if (fileKey) await mediaStore.removeAvatar(fileKey).catch(() => undefined);
+                    console.error('[Identity] Profile image upload failed:', error?.message || error);
+                    return sendError(res, 503, 'The profile image could not be saved. Your previous image was kept.');
+                }
+            })();
+        },
+
+        removeAvatar: [requireTrustedOrigin, requireSession, async (req, res) => {
+            setNoStore(res);
+            try {
+                const result = store.updateAvatarFileKey(req.identityUser.id, null, Date.now());
+                if (result.previousFileKey) {
+                    await mediaStore.removeAvatar(result.previousFileKey).catch((error) => {
+                        console.warn('[Identity] Profile image cleanup failed:', error?.message || error);
+                    });
+                }
+                return res.json({ user: publicUser(result.user) });
+            } catch (error) {
+                console.error('[Identity] Could not reset profile image:', error?.message || error);
+                return sendError(res, 503, 'The profile image could not be reset.');
+            }
+        }],
+
+        readAvatar: [requireSession, async (req, res) => {
+            const userId = typeof req.params?.userId === 'string' ? req.params.userId.trim() : '';
+            const fileKey = typeof req.params?.fileKey === 'string' ? req.params.fileKey : '';
+            if (!/^[a-f0-9-]{36}$/i.test(userId) || !isValidAvatarFileKey(userId, fileKey)) {
+                return sendError(res, 404, 'Profile image not found.');
+            }
+            try {
+                const currentKey = store.getAvatarFileKey(userId);
+                if (!currentKey || currentKey !== fileKey) return sendError(res, 404, 'Profile image not found.');
+                const imagePath = mediaStore.pathFor(currentKey);
+                await mediaStore.statAvatar(currentKey);
+                res.setHeader('Content-Type', 'image/jpeg');
+                res.setHeader('Content-Length', String((await mediaStore.statAvatar(currentKey)).size));
+                res.setHeader('Cache-Control', 'private, max-age=3600');
+                res.setHeader('X-Content-Type-Options', 'nosniff');
+                res.setHeader('Content-Security-Policy', "default-src 'none'; sandbox");
+                return res.sendFile(imagePath, (error) => {
+                    if (error && !res.headersSent) sendError(res, 404, 'Profile image not found.');
+                });
+            } catch (error) {
+                if (error?.code === 'ENOENT') return sendError(res, 404, 'Profile image not found.');
+                console.error('[Identity] Could not read profile image:', error?.message || error);
+                return sendError(res, 503, 'Profile image is temporarily unavailable.');
+            }
+        }],
+
         updateProfile: [requireTrustedOrigin, requireSession, (req, res) => {
             setNoStore(res);
             const username = normalizeUsername(req.body?.username === undefined
@@ -506,6 +641,7 @@ function createIdentityHandlers({ store = new IdentityStore() } = {}) {
             const websiteUrl = normalizeWebsiteUrl(req.body?.websiteUrl === undefined
                 ? req.identityUser.websiteUrl
                 : req.body.websiteUrl);
+            const socialLinks = normalizeSocialLinks(req.body?.socialLinks, req.identityUser.socialLinks);
             if (username === undefined) {
                 return sendError(res, 400, 'Username must be 3–20 characters using letters, numbers or underscores.');
             }
@@ -515,12 +651,16 @@ function createIdentityHandlers({ store = new IdentityStore() } = {}) {
             if (websiteUrl === undefined) {
                 return sendError(res, 400, 'Website must be a valid HTTPS URL.');
             }
+            if (socialLinks === undefined) {
+                return sendError(res, 400, 'Social links must use valid HTTPS URLs from their matching platforms.');
+            }
 
             try {
                 const user = store.updateProfile(req.identityUser.id, {
                     username,
                     bio,
                     websiteUrl,
+                    socialLinks,
                     walletAddress: req.identityUser.walletAddress,
                     now: Date.now()
                 });
@@ -551,4 +691,4 @@ function createIdentityHandlers({ store = new IdentityStore() } = {}) {
     };
 }
 
-module.exports = { createIdentityHandlers };
+module.exports = { createIdentityHandlers, normalizeSocialLinks, readJpegDimensions };

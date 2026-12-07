@@ -11,6 +11,16 @@ export interface IdentityUser {
   walletAddress: string;
   bio?: string | null;
   websiteUrl?: string | null;
+  avatarUrl?: string | null;
+  socialLinks?: ProfileSocialLinks;
+}
+
+export interface ProfileSocialLinks {
+  telegram: string | null;
+  x: string | null;
+  instagram: string | null;
+  discord: string | null;
+  linkedin: string | null;
 }
 
 export interface IdentitySessionResponse {
@@ -58,4 +68,5 @@ export interface UpdateProfileInput {
   username: string | null;
   bio: string | null;
   websiteUrl: string | null;
+  socialLinks: ProfileSocialLinks;
 }
