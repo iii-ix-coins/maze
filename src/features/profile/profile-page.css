@@ -43,7 +43,7 @@
     padding: 0;
     border: 0;
     background: var(--profile-action);
-    gap:clamp(3px, 2.2nw, 6px);
+    gap:clamp(3px, 2.2vw, 6px);
 
     clip-path: polygon(var(--balance-cut) 0,
         100% 0,
