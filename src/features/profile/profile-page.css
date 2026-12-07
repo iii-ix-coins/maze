@@ -8,7 +8,7 @@
     --profile-action-text: var(--ar-on-accent);
     display: grid;
     align-content: start;
-    gap: clamp(12px, 2.2vw, 20px);
+    gap: clamp(3px, 2.2vw, 6px);
     width: min(100%, 1080px);
     max-width: 1080px;
     min-width: 0;
@@ -21,7 +21,7 @@
     display: grid;
     grid-template-columns: minmax(0, 1.15fr) minmax(260px, 1fr);
     align-items: center;
-    gap: clamp(6px, 2vw, 12px);
+    gap: clamp(3px, 2.2vw, 6px);
     min-width: 0;
 
     background: transparent;
@@ -572,9 +572,6 @@
   }
 
   @media (max-width: 420px) {
-    .profile-page {
-      gap: 6px;
-    }
 
     .profile-identity-block {
       gap: 10px;
