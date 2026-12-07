@@ -198,37 +198,37 @@ export function ProfilePage() {
                 <span>Following</span>
               </div>
             </div>
-          </header>
 
-          <div className={`profile-actions${isOwner ? ' profile-actions--owner' : ' profile-actions--visitor'}`}>
-            {isOwner ? (
-              <>
-                <button
-                  className={`profile-button${ownerPanel === 'edit' ? ' is-active' : ''}`}
-                  type="button"
-                  aria-pressed={ownerPanel === 'edit'}
-                  onClick={() => { setOwnerPanel(ownerPanel === 'edit' ? 'content' : 'edit'); setNotice(null); }}
-                >Edit Profile</button>
-                <button
-                  className={`profile-button profile-button--secondary${ownerPanel === 'settings' ? ' is-active' : ''}`}
-                  type="button"
-                  aria-pressed={ownerPanel === 'settings'}
-                  onClick={() => { setOwnerPanel(ownerPanel === 'settings' ? 'content' : 'settings'); setNotice(null); }}
-                >Settings</button>
-              </>
-            ) : (
-              <>
-                <button
-                  className={`profile-button profile-button--follow${profile.isFollowing ? ' is-following' : ''}`}
-                  type="button"
-                  disabled={followPending}
-                  aria-pressed={profile.isFollowing}
-                  onClick={() => { void handleFollowToggle(); }}
-                >{followPending ? 'Please wait…' : profile.isFollowing ? 'Following' : 'Follow'}</button>
-                <button className="profile-button profile-button--secondary" type="button" disabled title="Messaging is not available yet">Message</button>
-              </>
-            )}
-          </div>
+            <div className={`profile-actions${isOwner ? ' profile-actions--owner' : ' profile-actions--visitor'}`}>
+              {isOwner ? (
+                <>
+                  <button
+                    className={`profile-button${ownerPanel === 'edit' ? ' is-active' : ''}`}
+                    type="button"
+                    aria-pressed={ownerPanel === 'edit'}
+                    onClick={() => { setOwnerPanel(ownerPanel === 'edit' ? 'content' : 'edit'); setNotice(null); }}
+                  >Edit Profile</button>
+                  <button
+                    className={`profile-button profile-button--secondary${ownerPanel === 'settings' ? ' is-active' : ''}`}
+                    type="button"
+                    aria-pressed={ownerPanel === 'settings'}
+                    onClick={() => { setOwnerPanel(ownerPanel === 'settings' ? 'content' : 'settings'); setNotice(null); }}
+                  >Settings</button>
+                </>
+              ) : (
+                <>
+                  <button
+                    className={`profile-button profile-button--follow${profile.isFollowing ? ' is-following' : ''}`}
+                    type="button"
+                    disabled={followPending}
+                    aria-pressed={profile.isFollowing}
+                    onClick={() => { void handleFollowToggle(); }}
+                  >{followPending ? 'Please wait…' : profile.isFollowing ? 'Following' : 'Follow'}</button>
+                  <button className="profile-button profile-button--secondary" type="button" disabled title="Messaging is not available yet">Message</button>
+                </>
+              )}
+            </div>
+          </header>
 
           {profileError && profile ? <p className="profile-inline-error" role="alert">{profileError}</p> : null}
           {notice ? <p className="profile-inline-notice" role="status">{notice}</p> : null}

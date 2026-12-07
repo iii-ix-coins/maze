@@ -260,6 +260,7 @@ const globalScrollbarInset = siteChromeCss.match(/--site-scrollbar-inset:\s*([^;
 const sharedScrollbarPositionRule = siteChromeCss.match(/\.route-scrollbar\s*\{([^}]*)\}/s)?.[1] ?? '';
 const profileHeadingCss = fs.readFileSync(path.join(root, 'src/features/profile/profile-page.css'), 'utf8');
 const profileHeadingRule = profileHeadingCss.match(/\.profile-heading-card\s*\{([^}]*)\}/s)?.[1] ?? '';
+const profileActionsRule = profileHeadingCss.match(/\.profile-actions\s*\{([^}]*)\}/s)?.[1] ?? '';
 if (
   !siteChromeCss.includes('--profile-frame-padding: clamp(12px, 1.2vw, 14px)') ||
   !profileFramePaddingRule.includes('padding: var(--profile-frame-padding)') ||
@@ -1014,6 +1015,7 @@ const themeSwitcherComponent = fs.readFileSync(path.join(root, 'src/components/n
 const exploreComponent = fs.readFileSync(path.join(root, 'src/features/explore/ExplorePage.tsx'), 'utf8');
 const chromeComponent = fs.readFileSync(path.join(root, 'src/components/layout/SiteChromeHosts.tsx'), 'utf8');
 const profileComponent = fs.readFileSync(path.join(root, 'src/features/profile/ProfilePage.tsx'), 'utf8');
+const profileActionInsideHeader = /<header className="profile-heading-card">[\s\S]*?<div className=\{`profile-actions/.test(profileComponent);
 const profileCss = fs.readFileSync(path.join(root, 'src/features/profile/profile-page.css'), 'utf8');
 const walletComponent = fs.readFileSync(path.join(root, 'src/platform/wallet/WalletConnectButton.tsx'), 'utf8');
 const megaMenuComponent = fs.readFileSync(path.join(root, 'src/components/layout/MegaMenu.tsx'), 'utf8');
@@ -1114,6 +1116,10 @@ if (
   !profileComponent.includes('Following') ||
   !profileComponent.includes('Treasuries') ||
   !profileCss.includes('.profile-heading-card') ||
+  !profileActionInsideHeader ||
+  !profileActionsRule.includes('grid-column: 1 / -1') ||
+  !profileHeadingRule.includes('border-bottom: 1px solid var(--profile-line)') ||
+  profileActionsRule.includes('border-bottom:') ||
   !profileCss.includes('@media (max-width: 680px)') ||
   !profileCss.includes('@media (max-width: 420px)') ||
   !walletComponent.includes('compactAuthenticated ?') ||
