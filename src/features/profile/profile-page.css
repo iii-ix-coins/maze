@@ -16,6 +16,14 @@
     color: var(--profile-ink);
   }
 
+  /* Edit Profile and Settings are full route surfaces, not nested cards.
+     They inherit the shared route frame, padding, scroll owner and theme. */
+  .profile-page[data-profile-screen] {
+    width: 100%;
+    max-width: none;
+    margin-inline: 0;
+  }
+
   .profile-heading-card {
     position: relative;
     display: grid;
@@ -267,12 +275,17 @@
     font-weight: 900;
   }
 
-  .profile-tools-panel {
+  .profile-tool-screen {
     display: grid;
-    gap: 9px;
+    align-content: start;
+    gap: clamp(14px, 2.4vw, 24px);
+    width: 100%;
+    max-width: none;
     min-width: 0;
-    padding: clamp(3px, 2.5vw, 6px);
-    border: 1px solid var(--profile-line);
+    min-height: 100%;
+    margin: 0;
+    padding: 0;
+    border: 0;
     background: transparent;
   }
 
@@ -281,15 +294,18 @@
     align-items: center;
     justify-content: space-between;
     gap: 12px;
-    padding-bottom: clamp(3px, 2.5vw, 6px);
-    border-bottom: 1px solid var(--profile-line);
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
   }
 
-  .profile-panel-heading h2 {
-    margin: 0 0 0;
+  .profile-panel-heading h1 {
+    margin: 0;
     color: var(--profile-ink);
-    font-size: 21px;
+    font-size: clamp(21px, 3vw, 28px);
     font-weight: 900;
+    line-height: 1.15;
     text-transform: uppercase;
   }
 
@@ -312,7 +328,8 @@
   .profile-edit-form {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 16px;
+    gap: clamp(14px, 2vw, 22px);
+    width: 100%;
     min-width: 0;
   }
 
@@ -389,6 +406,12 @@
   .profile-form-actions>span {
     color: var(--profile-ink);
     font-size: 10px;
+  }
+
+  .profile-settings-list {
+    display: grid;
+    width: 100%;
+    min-width: 0;
   }
 
   .profile-setting-row {
@@ -545,6 +568,17 @@
   }
 
   
+
+  @media (max-width: 680px) {
+    .profile-edit-form {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    .profile-field:nth-child(2) {
+      grid-row: auto;
+    }
+  }
+
   @media (max-width: 300px) {
     .profile-heading-card {
       grid-template-columns: minmax(0, 1fr);

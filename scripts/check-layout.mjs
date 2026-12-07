@@ -1016,7 +1016,23 @@ const exploreComponent = fs.readFileSync(path.join(root, 'src/features/explore/E
 const chromeComponent = fs.readFileSync(path.join(root, 'src/components/layout/SiteChromeHosts.tsx'), 'utf8');
 const profileComponent = fs.readFileSync(path.join(root, 'src/features/profile/ProfilePage.tsx'), 'utf8');
 const profileActionInsideHeader = /<header className="profile-heading-card">[\s\S]*?<div className=\{`profile-actions/.test(profileComponent);
+const profileToolBranch = profileComponent.split('{profile && !profileLoading ? (')[1]?.split('\n        ) : (')[0] ?? '';
+const getProfileToolScreenRule = profileCssSource => profileCssSource.match(/\.profile-tool-screen\s*\{([^}]*)\}/s)?.[1] ?? '';
 const profileCss = fs.readFileSync(path.join(root, 'src/features/profile/profile-page.css'), 'utf8');
+const profileToolScreenCssRule = getProfileToolScreenRule(profileCss);
+const profileToolScreensAreStandalone =
+  profileToolBranch.includes('profile-tool-screen') &&
+  profileComponent.includes("data-profile-screen={isOwner && ownerPanel !== 'content' ? ownerPanel : undefined}") &&
+  profileToolBranch.includes('Back to profile') &&
+  !profileToolBranch.includes('profile-heading-card') &&
+  !profileToolBranch.includes('profile-primary-tabs') &&
+  !profileToolBranch.includes('profile-filter-tabs') &&
+  !profileToolBranch.includes('profile-content') &&
+  !profileComponent.includes('profile-tools-panel') &&
+  profileToolScreenCssRule.includes('width: 100%') &&
+  profileToolScreenCssRule.includes('padding: 0') &&
+  profileToolScreenCssRule.includes('border: 0') &&
+  profileToolScreenCssRule.includes('background: transparent');
 const walletComponent = fs.readFileSync(path.join(root, 'src/platform/wallet/WalletConnectButton.tsx'), 'utf8');
 const megaMenuComponent = fs.readFileSync(path.join(root, 'src/components/layout/MegaMenu.tsx'), 'utf8');
 const megaMenuCss = fs.readFileSync(path.join(root, 'src/components/layout/mega-menu.css'), 'utf8');
@@ -1117,6 +1133,7 @@ if (
   !profileComponent.includes('Treasuries') ||
   !profileCss.includes('.profile-heading-card') ||
   !profileActionInsideHeader ||
+  !profileToolScreensAreStandalone ||
   !profileActionsRule.includes('grid-column: 1 / -1') ||
   !profileHeadingRule.includes('border-bottom: 1px solid var(--profile-line)') ||
   profileActionsRule.includes('border-bottom:') ||
