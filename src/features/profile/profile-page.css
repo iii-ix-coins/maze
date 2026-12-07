@@ -118,10 +118,10 @@
     display: grid;
     align-content: center;
     justify-items: center;
-    gap: 4px;
+    gap: 3px;
     min-width: 0;
-    min-height: 66px;
-    padding: 3px 6px;
+    min-height: 39px;
+    padding: 0;
     text-align: center;
   }
 
@@ -131,15 +131,15 @@
 
   .profile-stat strong {
     color: var(--profile-ink);
-    font-size: clamp(18px, 2.2vw, 24px);
-    font-weight: 800;
+    font-size: clamp(14px, 2.2vw, 16px);
     font-variant-numeric: tabular-nums;
+    font-weight: 700;
     line-height: 1;
   }
 
   .profile-stat span {
     color: var(--profile-ink);
-    font-size: 11px;
+    font-size: 12px;
     font-weight: 600;
     line-height: 1.2;
   }
