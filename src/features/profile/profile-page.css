@@ -31,6 +31,7 @@
     display: grid;
     grid-template-columns: auto minmax(0, 1fr);
     align-items: center;
+    gap: clamp(3px, 2.2vw, 6px);
     min-width: 0;
   }
 
@@ -43,7 +44,6 @@
     padding: 0;
     border: 0;
     background: var(--profile-action);
-    gap:clamp(3px, 2.2vw, 6px);
 
     clip-path: polygon(var(--balance-cut) 0,
         100% 0,
@@ -156,7 +156,7 @@
     gap: 6px;
     min-width: 0;
     border-bottom: 2px solid var(--profile-line);
-    padding-bottom: clamp(3px , 2.2vw, 6px);
+    padding-bottom: clamp(3px, 2.2vw, 6px);
   }
 
   .profile-button {
