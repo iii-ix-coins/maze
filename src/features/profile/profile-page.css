@@ -473,7 +473,7 @@
   .profile-confirm-dialog {
     display: grid;
     align-content: start;
-    gap: 16px;
+    gap: 6px;
     width: min(100%, 460px);
     max-height: min(66vh, 480px);
     overflow: auto;
