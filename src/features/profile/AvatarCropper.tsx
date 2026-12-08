@@ -181,7 +181,7 @@ export function AvatarCropper({ file, onCancel, onConfirm, busy = false }: Avata
           <h2 id="profile-crop-title">Adjust profile photo</h2>
           <button className="profile-text-button" type="button" aria-label="Cancel crop" onClick={onCancel} disabled={busy || processing}>×</button>
         </div>
-        <p className="profile-crop-help">Drag to position. Use the slider to zoom. Your avatar is saved as a square 512 × 512 image. Animated images are saved as a still image using the first frame.</p>
+        <p className="profile-crop-help">Crop & drag to position</p>
         <div
           ref={stageRef}
           className="profile-crop-stage"

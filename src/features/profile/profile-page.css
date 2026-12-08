@@ -475,9 +475,9 @@
     align-content: start;
     gap: 16px;
     width: min(100%, 460px);
-    max-height: min(92vh, 760px);
+    max-height: min(66vh, 480px);
     overflow: auto;
-    padding: clamp(16px, 3vw, 24px);
+    padding: clamp(6px, 3vw, 12px);
     border: 1px solid var(--profile-line);
     background: var(--profile-surface);
     color: var(--profile-ink);
@@ -489,12 +489,12 @@
     margin: 0;
     color: var(--profile-ink);
     font-size: 14px;
-    line-height: 1.55;
+    line-height: 1.33;
   }
 
   .profile-crop-stage {
     position: relative;
-    width: min(76vw, 320px);
+    width: min(55vw, 300px);
     aspect-ratio: 1;
     justify-self: center;
     overflow: hidden;
