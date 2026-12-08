@@ -171,7 +171,7 @@
     justify-content: center;
     min-width: 0;
     min-height: 27px;
-    padding: 3px 6px;
+    padding: 3px 12px;
     border: 0;
     border-radius: 0;
 
@@ -228,7 +228,7 @@
 
   .profile-button--small {
     min-height: 24px;
-    padding: 3px 6px;
+    padding: 3px 12px;
     font-size: 13px;
   }
 
@@ -278,7 +278,7 @@
   .profile-tool-screen {
     display: grid;
     align-content: start;
-    gap: clamp(14px, 2.4vw, 24px);
+    gap: clamp(6px, 2.4vw, 9px);
     width: 100%;
     max-width: none;
     min-width: 0;
@@ -320,8 +320,8 @@
     align-items: center;
     text-align: center;
     font: inherit;
-    font-size: 21px;
-    font-weight: 800;
+    font-size: 33px;
+    font-weight: 700;
     cursor: pointer;
   }
 
@@ -392,9 +392,9 @@
     display: grid;
     grid-template-columns: auto minmax(0, 1fr);
     align-items: center;
-    gap: clamp(12px, 2vw, 20px);
+    gap: clamp(3px, 2vw, 6px);
     min-width: 0;
-    padding-block: 4px 10px;
+    padding-block: 3px 6px;
   }
 
   .profile-avatar-settings>.user-avatar,
@@ -418,7 +418,7 @@
   .profile-avatar-settings-copy>strong {
     color: var(--profile-ink);
     font-size: 16px;
-    font-weight: 900;
+    font-weight: 700;
   }
 
   .profile-avatar-settings-copy>span {
