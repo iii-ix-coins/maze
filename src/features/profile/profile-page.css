@@ -228,7 +228,7 @@
 
   .profile-button--small {
     min-height: 24px;
-    padding: 3px 12px;
+    padding: 3px 6px;
     font-size: 13px;
   }
 
@@ -828,12 +828,6 @@
 
     .profile-identity-copy h1 {
       font-size: 17px;
-    }
-
-    .profile-button {
-      min-height: 24px;
-      padding-inline: 3px;
-      font-size: 13px;
     }
 
     .profile-primary-tabs {
