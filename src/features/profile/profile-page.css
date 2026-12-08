@@ -397,8 +397,8 @@
     padding-block: 4px 10px;
   }
 
-  .profile-avatar-settings > .user-avatar,
-  .profile-avatar-settings > .user-avatar--large {
+  .profile-avatar-settings>.user-avatar,
+  .profile-avatar-settings>.user-avatar--large {
     width: clamp(76px, 12vw, 104px);
     height: clamp(76px, 12vw, 104px);
     flex-basis: auto;
@@ -415,19 +415,19 @@
     min-width: 0;
   }
 
-  .profile-avatar-settings-copy > strong {
+  .profile-avatar-settings-copy>strong {
     color: var(--profile-ink);
     font-size: 16px;
     font-weight: 900;
   }
 
-  .profile-avatar-settings-copy > span {
+  .profile-avatar-settings-copy>span {
     color: var(--profile-ink);
     font-size: 14px;
     line-height: 1.5;
   }
 
-  .profile-avatar-settings-copy > small {
+  .profile-avatar-settings-copy>small {
     color: var(--profile-ink);
     font-size: 13px;
     line-height: 1.45;
@@ -465,8 +465,10 @@
     z-index: 10000;
     display: grid;
     place-items: center;
-    padding: 18px;
+    padding: 3px 6px;
     background: rgba(0, 0, 0, .72);
+    clip-path: polygon(18px 0, 100% 0, 100% calc(100% - 18px), calc(100% - 18px) 100%, 0 100%, 0 18px);
+    -webkit-clip-path: polygon(18px 0, 100% 0, 100% calc(100% - 18px), calc(100% - 18px) 100%, 0 100%, 0 18px);
   }
 
   .profile-crop-dialog,
@@ -477,7 +479,7 @@
     width: min(100%, 460px);
     max-height: min(66vh, 480px);
     overflow: auto;
-    padding: clamp(6px, 3vw, 12px);
+    padding: clamp(3px, 3vw, 6px) clamp(3px, 3vw, 6px);
     border: 1px solid var(--profile-line);
     background: var(--profile-surface);
     color: var(--profile-ink);
@@ -494,7 +496,7 @@
 
   .profile-crop-stage {
     position: relative;
-    width: min(55vw, 300px);
+    width: min(45vw, 200px);
     aspect-ratio: 1;
     justify-self: center;
     overflow: hidden;
@@ -506,7 +508,9 @@
     user-select: none;
   }
 
-  .profile-crop-stage:active { cursor: grabbing; }
+  .profile-crop-stage:active {
+    cursor: grabbing;
+  }
 
   .profile-crop-image {
     position: absolute;
@@ -552,7 +556,9 @@
     -webkit-clip-path: polygon(6px 0, 100% 0, 100% calc(100% - 6px), calc(100% - 6px) 100%, 0 100%, 0 6px);
   }
 
-  .profile-crop-actions { justify-content: flex-end; }
+  .profile-crop-actions {
+    justify-content: flex-end;
+  }
 
   .profile-confirm-dialog h2 {
     margin: 0;
@@ -763,7 +769,7 @@
     line-height: 1.6;
   }
 
-  
+
 
   @media (max-width: 680px) {
     .profile-edit-form {
