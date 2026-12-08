@@ -258,14 +258,13 @@ export function ProfilePage() {
                 <section className="profile-avatar-settings" aria-label="Profile photo">
                   <UserAvatar size="large" shape="square" className="profile-avatar-preview" label="Current profile photo" src={user?.avatarUrl} />
                   <div className="profile-avatar-settings-copy">
-                    <strong>Profile photo</strong>
-                    <span>Choose an image, take a photo, then crop it to a square.</span>
+                    <span>Upload an image or take a photo</span>
                     <div className="profile-avatar-actions">
-                      <button className="profile-button profile-button--secondary" type="button" onClick={() => galleryInputRef.current?.click()} disabled={avatarBusy}>Choose from gallery</button>
-                      <button className="profile-button profile-button--secondary" type="button" onClick={() => cameraInputRef.current?.click()} disabled={avatarBusy}>Take photo</button>
+                      <button className="profile-button profile-button--secondary" type="button" onClick={() => galleryInputRef.current?.click()} disabled={avatarBusy}>Upload</button>
+                      <button className="profile-button profile-button--secondary" type="button" onClick={() => cameraInputRef.current?.click()} disabled={avatarBusy}>Camera</button>
                       {user?.avatarUrl ? <button className="profile-text-button profile-avatar-reset" type="button" onClick={() => setResetAvatarConfirm(true)} disabled={avatarBusy}>Use default</button> : null}
                     </div>
-                    <small>JPG, PNG, WebP, GIF, AVIF or BMP · Maximum 5 MB · Square crop 512 × 512. Animated images are saved as a still image using the first frame.</small>
+                    <small>JPG, PNG, WebP, GIF, AVIF or BMP · Max 5MB</small>
                   </div>
                   <input ref={galleryInputRef} className="profile-file-input" type="file" accept="image/jpeg,image/png,image/webp,image/gif,image/avif,image/bmp" onChange={handleAvatarFileSelection} />
                   <input ref={cameraInputRef} className="profile-file-input" type="file" accept="image/jpeg,image/png,image/webp,image/gif,image/avif,image/bmp" capture="user" onChange={handleAvatarFileSelection} />

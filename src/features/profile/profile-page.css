@@ -415,12 +415,6 @@
     min-width: 0;
   }
 
-  .profile-avatar-settings-copy>strong {
-    color: var(--profile-ink);
-    font-size: 16px;
-    font-weight: 700;
-  }
-
   .profile-avatar-settings-copy>span {
     color: var(--profile-ink);
     font-size: 14px;
@@ -430,7 +424,7 @@
   .profile-avatar-settings-copy>small {
     color: var(--profile-ink);
     font-size: 13px;
-    line-height: 1.45;
+    line-height: 1.21;
   }
 
   .profile-avatar-actions {
