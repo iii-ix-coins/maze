@@ -399,8 +399,8 @@
 
   .profile-avatar-settings>.user-avatar,
   .profile-avatar-settings>.user-avatar--large {
-    width: clamp(76px, 12vw, 104px);
-    height: clamp(76px, 12vw, 104px);
+    width: clamp(80px, 12vw, 110px);
+    height: clamp(80px, 12vw, 110px);
     flex-basis: auto;
     border: 0;
     border-radius: 0;
@@ -411,20 +411,18 @@
   .profile-avatar-settings-copy {
     display: grid;
     align-content: start;
-    gap: 7px;
+    gap: 3px;
     min-width: 0;
   }
 
   .profile-avatar-settings-copy>span {
     color: var(--profile-ink);
-    font-size: 14px;
-    line-height: 1.5;
+    font-size: 15px;
   }
 
   .profile-avatar-settings-copy>small {
     color: var(--profile-ink);
-    font-size: 13px;
-    line-height: 1.21;
+    font-size: 12px;
   }
 
   .profile-avatar-actions {
