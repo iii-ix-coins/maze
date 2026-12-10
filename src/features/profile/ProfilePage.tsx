@@ -351,7 +351,7 @@ export function ProfilePage() {
                   <UserAvatar size="large" shape="square" className="profile-avatar-fill" label={`${displayName} avatar`} src={profile.avatarUrl} />
                 </div>
                 <div className="profile-identity-copy">
-                  <h1>{displayName}</h1>
+                  <h3>{displayName}</h3>
                   {profile.bio ? <p className="profile-bio">{profile.bio}</p> : null}
                   {profile.websiteUrl ? (
                     <a className="profile-website" href={profile.websiteUrl} target="_blank" rel="noopener noreferrer">{profile.websiteUrl.replace(/^https:\/\//, '')}</a>
