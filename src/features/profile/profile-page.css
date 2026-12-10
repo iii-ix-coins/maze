@@ -48,8 +48,8 @@
   .profile-avatar-frame {
     display: grid;
     place-items: center;
-    width: clamp(54px, 10vw, 99px);
-    height: clamp(54px, 10vw, 99px);
+    width: 84px;
+    height: 84px;
     aspect-ratio: 1;
     padding: 0;
     border: 0;
