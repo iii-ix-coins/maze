@@ -252,7 +252,16 @@ export function ProfilePage() {
               <>
                 <div className="profile-panel-heading">
                   <h1 id="profile-edit-heading">Edit profile</h1>
-                  <button className="profile-text-button" type="button" aria-label="Back to profile" onClick={() => setOwnerPanel('content')}>×</button>
+
+                  <button
+                    className="profile-close-button"
+                    type="button"
+                    aria-label="Back to profile"
+                    onClick={() => setOwnerPanel('content')}
+                  >
+                    <span aria-hidden="true" />
+                  </button>
+
                 </div>
                 {profileError ? <p className="profile-inline-error" role="alert">{profileError}</p> : null}
                 <section className="profile-avatar-settings" aria-label="Profile photo">
@@ -314,7 +323,16 @@ export function ProfilePage() {
               <>
                 <div className="profile-panel-heading">
                   <h1 id="profile-settings-heading">Settings</h1>
-                  <button className="profile-text-button" type="button" aria-label="Back to profile" onClick={() => setOwnerPanel('content')}>×</button>
+
+                  <button
+                    className="profile-close-button"
+                    type="button"
+                    aria-label="Back to profile"
+                    onClick={() => setOwnerPanel('content')}
+                  >
+                    <span aria-hidden="true" />
+                  </button>
+
                 </div>
                 {notice ? <p className="profile-inline-notice" role="status">{notice}</p> : null}
                 <div className="profile-settings-list">

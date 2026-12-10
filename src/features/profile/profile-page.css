@@ -208,7 +208,6 @@
   }
 
   .profile-button:focus-visible,
-  .profile-text-button:focus-visible,
   .profile-primary-tabs button:focus-visible,
   .profile-filter-tabs button:focus-visible {
     outline: 2px solid var(--profile-line);
@@ -304,8 +303,39 @@
     color: var(--profile-ink);
     font-size: clamp(18px, 3vw, 27px);
     font-weight: 900;
-    line-height: 1.15;
     text-transform: uppercase;
+  }
+
+  .profile-close-button {
+    display: grid;
+    place-items: center;
+    width: 30px;
+    height: 30px;
+    flex: 0 0 auto;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    color: var(--profile-ink);
+    cursor: pointer;
+  }
+
+  .profile-close-button span {
+    width: 15px;
+    height: 15px;
+    background: currentColor;
+
+    -webkit-mask: url("/css/images/close.svg") center / contain no-repeat;
+    mask: url("/css/images/close.svg") center / contain no-repeat;
+  }
+
+  .profile-close-button:hover {
+    opacity: 0.7;
+  }
+
+  .profile-close-button:focus-visible {
+    outline: 2px solid var(--profile-line);
+    outline-offset: 3px;
   }
 
   .profile-text-button {

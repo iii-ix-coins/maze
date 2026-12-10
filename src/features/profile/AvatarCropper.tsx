@@ -179,7 +179,16 @@ export function AvatarCropper({ file, onCancel, onConfirm, busy = false }: Avata
       <section ref={dialogRef} className="profile-crop-dialog" role="dialog" aria-modal="true" aria-labelledby="profile-crop-title" tabIndex={-1}>
         <div className="profile-panel-heading">
           <h3 id="profile-crop-title">Adjust profile photo</h3>
-          <button className="profile-text-button" type="button" aria-label="Cancel crop" onClick={onCancel} disabled={busy || processing}>×</button>
+
+          <button
+            className="profile-close-button"
+            type="button"
+            aria-label="Cancel crop"
+            onClick={onCancel} disabled={busy || processing}
+          >
+            <span aria-hidden="true" />
+          </button>
+
         </div>
         <p className="profile-crop-help">Crop & drag to position</p>
         <div
