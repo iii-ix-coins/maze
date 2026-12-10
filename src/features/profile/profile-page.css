@@ -777,10 +777,13 @@
     }
   }
 
-  @media (max-width: 300px) {
+  @media (max-width: 600px) {
     .profile-heading-card {
       grid-template-columns: minmax(0, 1fr);
     }
+  }
+
+  @media (max-width: 300px) {
 
     .profile-stat-list {
       border-left: 0;
