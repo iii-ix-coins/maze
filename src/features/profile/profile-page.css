@@ -278,7 +278,7 @@
   .profile-tool-screen {
     display: grid;
     align-content: start;
-    gap: clamp(6px, 2.4vw, 9px);
+    gap: clamp(3px, 2.4vw, 6px);
     width: 100%;
     max-width: none;
     min-width: 0;
@@ -293,7 +293,6 @@
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 12px;
     min-width: 0;
     margin: 0;
     padding: 0;
@@ -303,7 +302,7 @@
   .profile-panel-heading h1 {
     margin: 0;
     color: var(--profile-ink);
-    font-size: clamp(21px, 3vw, 28px);
+    font-size: clamp(18px, 3vw, 27px);
     font-weight: 900;
     line-height: 1.15;
     text-transform: uppercase;
@@ -399,8 +398,8 @@
 
   .profile-avatar-settings>.user-avatar,
   .profile-avatar-settings>.user-avatar--large {
-    width: clamp(80px, 12vw, 110px);
-    height: clamp(80px, 12vw, 110px);
+    width: 84px;
+    height: 84px;
     flex-basis: auto;
     border: 0;
     border-radius: 0;
@@ -417,7 +416,7 @@
 
   .profile-avatar-settings-copy>span {
     color: var(--profile-ink);
-    font-size: 15px;
+    font-size: 14px;
   }
 
   .profile-avatar-settings-copy>small {

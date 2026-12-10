@@ -259,7 +259,8 @@ export function ProfilePage() {
                   <UserAvatar size="large" shape="square" className="profile-avatar-preview" label="Current profile photo" src={user?.avatarUrl} />
                   <div className="profile-avatar-settings-copy">
                     <span>Upload an image or take a photo</span>
-                    <small>JPG, PNG, WebP, GIF, AVIF or BMP · Max 5MB</small>
+                    <small>JPG, PNG, WebP, GIF, AVIF or BMP</small>
+                    <small>Max 5MB</small>
                     <div className="profile-avatar-actions">
                       <button className="profile-button profile-button--secondary" type="button" onClick={() => galleryInputRef.current?.click()} disabled={avatarBusy}>Upload</button>
                       <button className="profile-button profile-button--secondary" type="button" onClick={() => cameraInputRef.current?.click()} disabled={avatarBusy}>Camera</button>
