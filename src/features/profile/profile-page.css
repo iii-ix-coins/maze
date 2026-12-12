@@ -277,7 +277,7 @@
   .profile-tool-screen {
     display: grid;
     align-content: start;
-    gap: clamp(3px, 2.4vw, 6px);
+    gap: 3px;
     width: 100%;
     max-width: none;
     min-width: 0;
@@ -357,7 +357,7 @@
   .profile-edit-form {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: clamp(14px, 2vw, 22px);
+    gap: 3px;
     width: 100%;
     min-width: 0;
   }
@@ -365,11 +365,11 @@
   .profile-field {
     display: grid;
     align-content: start;
-    gap: 8px;
+    gap: 3px;
     min-width: 0;
     color: var(--profile-ink);
     font-size: 14px;
-    font-weight: 800;
+    font-weight: 700;
   }
 
   .profile-field:nth-child(2) {
@@ -380,28 +380,28 @@
   .profile-field textarea {
     width: 100%;
     min-width: 0;
-    min-height: 42px;
-    padding: 10px 12px;
-    border: 1px solid var(--profile-line);
+    min-height: 36px;
+    padding: 6px 9px;
+    border: 0;
     border-radius: 0;
     outline: none;
-    background: var(--profile-surface);
-    color: var(--profile-ink);
+    color: var(--profile-surface);
+    background: var(--profile-ink);
     font: inherit;
     font-size: 15px;
     font-weight: 600;
-    line-height: 1.4;
+    line-height: 1.33;
     clip-path: polygon(10px 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%, 0 10px);
     -webkit-clip-path: polygon(10px 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%, 0 10px);
   }
 
   .profile-field textarea {
     height: 156px;
-    min-height: 156px;
-    max-height: 156px;
+    min-height: 135px;
+    max-height: 135px;
     overflow-y: auto;
     resize: none;
-    line-height: 1.55;
+    line-height: 1.33;
   }
 
   .profile-field input:focus-visible,
@@ -421,9 +421,9 @@
     display: grid;
     grid-template-columns: auto minmax(0, 1fr);
     align-items: center;
-    gap: clamp(3px, 2vw, 6px);
+    gap: 3px;
     min-width: 0;
-    padding-block: 3px 6px;
+    padding-block: 3px;
   }
 
   .profile-avatar-settings>.user-avatar,
