@@ -385,18 +385,18 @@
     border: 0;
     border-radius: 0;
     outline: none;
-    background: var(--radioactive-grass);
+    background: var(--profile-surface);
     color: var(--profile-ink);
     font: inherit;
     font-size: 15px;
     font-weight: 600;
-    line-height: 1.33;
+    line-height: 1.4;
     clip-path: polygon(10px 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%, 0 10px);
     -webkit-clip-path: polygon(10px 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%, 0 10px);
   }
 
   .profile-field textarea {
-    height: 156px;
+    height: 135px;
     min-height: 135px;
     max-height: 135px;
     overflow-y: auto;
@@ -414,7 +414,7 @@
     color: var(--profile-ink);
     font-size: 12px;
     font-weight: 500;
-    line-height: 1.5;
+    line-height: 1.33;
   }
 
   .profile-avatar-settings {
@@ -428,8 +428,8 @@
 
   .profile-avatar-settings>.user-avatar,
   .profile-avatar-settings>.user-avatar--large {
-    width: 84px;
-    height: 84px;
+    width: 100px;
+    height: 100px;
     flex-basis: auto;
     border: 0;
     border-radius: 0;
@@ -811,11 +811,6 @@
       height: 72px;
     }
 
-    .profile-avatar-settings>.user-avatar,
-    .profile-avatar-settings>.user-avatar--large {
-      width: 72px;
-      height: 72px;
-    }
   }
 
   @media (max-width: 300px) {
@@ -825,11 +820,6 @@
       height: 63px;
     }
 
-    .profile-avatar-settings>.user-avatar,
-    .profile-avatar-settings>.user-avatar--large {
-      width: 63px;
-      height: 63px;
-    }
 
     .profile-stat-list {
       border-left: 0;
