@@ -385,8 +385,8 @@
     border: 0;
     border-radius: 0;
     outline: none;
-    color: var(--profile-surface);
-    background: var(--profile-ink);
+    background: var(--radioactive-grass);
+    color: var(--profile-ink);
     font: inherit;
     font-size: 15px;
     font-weight: 600;
