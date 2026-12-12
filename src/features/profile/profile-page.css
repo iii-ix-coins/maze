@@ -49,8 +49,8 @@
   .profile-avatar-frame {
     display: grid;
     place-items: center;
-    width: 84px;
-    height: 84px;
+    width: 100px;
+    height: 100px;
     aspect-ratio: 1;
     padding: 0;
     border: 0;
@@ -806,11 +806,6 @@
   }
 
   @media (max-width: 300px) {
-
-    .profile-avatar-frame {
-      width: 63px;
-      height: 63px;
-    }
 
 
     .profile-stat-list {
