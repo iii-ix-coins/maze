@@ -1746,9 +1746,9 @@ html[data-theme="grass"] .nav {
 /* Primary CTA variant is shared by every route, including the access gate. */
 .nav-wallet-button.is-primary {
     width: 100%;
-    min-height: 33px;
+    min-height: 27px;
     height: auto;
-    padding: 6px 9px;
+    padding: 3px 6px;
     border: 0;
     background: var(--ar-accent-2);
     color: var(--ar-on-accent);
@@ -1775,14 +1775,14 @@ html[data-theme="grass"] .nav {
 /* Flat wallet actions: surfaces use only the active theme's two base pigments. */
 .site-access-wallet .nav-wallet-button.is-primary {
     position: relative;
-    min-height: 54px;
-    padding: 12px 18px;
-    border: 1px solid var(--ar-line);
+    min-height: 27px;
+    padding: 3px 6px;
+    border: 0;
     border-radius: 0;
     background: var(--surface-solid);
     background-image: none;
     color: var(--ar-text);
-    font-size: clamp(18px, 5.2vw, 22px);
+    font-size: 15px;
     font-weight: 700;
     line-height: 1.2;
     box-shadow: none;
@@ -1810,15 +1810,12 @@ html[data-theme="grass"] .nav {
 .site-access-wallet .nav-wallet-button.is-primary:hover:not(:disabled) {
     background: var(--ar-text);
     color: var(--ar-bg);
-    border-color: var(--ar-text);
     box-shadow: none;
-    transform: translateY(-1px);
 }
 
 .site-access-wallet .nav-wallet-button.is-primary:active:not(:disabled) {
     background: var(--ar-bg);
     color: var(--ar-text);
-    transform: translateY(0);
     box-shadow: none;
 }
 
@@ -1855,7 +1852,7 @@ html[data-theme="grass"] .nav {
 
     min-height: var(--nav-control-height);
     height: var(--nav-control-height);
-    padding: 0 12px;
+    padding: 3px 6px;
 
     white-space: nowrap;
 
@@ -1902,7 +1899,7 @@ html[data-theme="grass"] .nav {
 
 .site-access-wallet .nav-wallet-button.is-primary .nav-wallet-address {
     min-width: 0;
-    font-size: clamp(16px, 2vw, 18px);
+    font-size: 15px;
     line-height: 1.2;
 }
 
