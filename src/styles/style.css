@@ -1779,9 +1779,9 @@ html[data-theme="grass"] .nav {
     padding: 3px 6px;
     border: 0;
     border-radius: 0;
-    background: var(--surface-solid);
+    background: var(--ar-text);
     background-image: none;
-    color: var(--ar-text);
+    color: var(--surface-solid);
     font-size: 15px;
     font-weight: 700;
     line-height: 1.2;
