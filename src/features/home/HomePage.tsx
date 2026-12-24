@@ -47,13 +47,12 @@ export function HomePage() {
           <div className="home-miner-ground">
             <i /><i /><i /><i /><i /><i /><i /><i /><i /><i /><i /><i /><i /><i /><i /><i /><i /><i />
           </div>
-          <div className="home-miner-character">
-            <span className="home-miner-pickaxe" />
-            <span className="home-miner-hat" />
-            <span className="home-miner-head" />
-            <span className="home-miner-body" />
-            <span className="home-miner-legs" />
-          </div>
+          <img
+            className="home-miner-character"
+            src="/images/miner/miner-workwear-hero-v2026.png"
+            alt=""
+            draggable={false}
+          />
           <span className="home-miner-art-label">DEPTH: UNKNOWN</span>
           <span className="home-miner-gem home-miner-gem--one">◆</span>
           <span className="home-miner-gem home-miner-gem--two">◆</span>

@@ -21,23 +21,27 @@ const BOARD_WIDTH = MINER_GRID_WIDTH * MINER_TILE_SIZE;
 const BOARD_HEIGHT = MINER_VIEW_ROWS * MINER_TILE_SIZE;
 const MINER_START_X = Math.floor(MINER_GRID_WIDTH / 2);
 const SPRITE_FRAME_SIZE = 312;
-const SPRITE_FRAME_DURATION = 128;
+const SPRITE_FRAME_DURATION = 118;
 
-let minerSpriteImage: HTMLImageElement | null = null;
-let minerSpriteRequested = false;
+let minerSpritePromise: Promise<HTMLImageElement> | null = null;
 
-function getMinerSpriteImage(): HTMLImageElement | null {
-  if (typeof Image === 'undefined') return null;
-  if (!minerSpriteRequested) {
-    minerSpriteRequested = true;
-    const image = new Image();
-    image.decoding = 'async';
-    image.onload = () => { minerSpriteImage = image; };
-    image.onerror = () => { minerSpriteImage = null; };
-    image.src = '/images/miner/miner-adventurer-sprites.png';
-    minerSpriteImage = image;
+/** Resolve only after the new orange-workwear atlas is loaded and decoded. */
+function loadMinerSpriteImage(): Promise<HTMLImageElement> {
+  if (!minerSpritePromise) {
+    minerSpritePromise = new Promise((resolve, reject) => {
+      const image = new Image();
+      image.decoding = 'async';
+      image.onload = () => {
+        void image.decode().catch(() => undefined).then(() => resolve(image));
+      };
+      image.onerror = () => reject(new Error('The Miner character atlas could not be loaded.'));
+      image.src = '/images/miner/miner-workwear-atlas-v2026.png';
+      if (image.complete && image.naturalWidth > 0) {
+        void image.decode().catch(() => undefined).then(() => resolve(image));
+      }
+    });
   }
-  return minerSpriteImage?.complete && minerSpriteImage.naturalWidth > 0 ? minerSpriteImage : null;
+  return minerSpritePromise;
 }
 
 type BestRun = { depth: number; score: number };
@@ -314,115 +318,8 @@ function drawTile(ctx: CanvasRenderingContext2D, x: number, y: number, size: num
   ctx.restore();
 }
 
-function drawMinerFallback(ctx: CanvasRenderingContext2D, x: number, y: number, size: number, time: number, action: MotionState['action']) {
-  const cx = x * size + size / 2;
-  const cy = y * size + size / 2;
-  const bob = Math.sin(time / 190) * 1.6;
-  const swing = action === 'mine' ? Math.sin(time / 55) * 0.8 : Math.sin(time / 700) * 0.12;
-  ctx.save();
-  ctx.translate(cx, cy + bob);
-
-  ctx.fillStyle = 'rgba(0,0,0,.42)';
-  ctx.beginPath();
-  ctx.ellipse(0, 15, 13, 4.5, 0, 0, Math.PI * 2);
-  ctx.fill();
-
-  // Backpack and suit silhouette.
-  ctx.shadowColor = '#54e6d3';
-  ctx.shadowBlur = 10;
-  roundedRect(ctx, -13, -2, 8, 19, 4);
-  ctx.fillStyle = '#1a7580';
-  ctx.fill();
-  ctx.shadowBlur = 0;
-  roundedRect(ctx, -10, -5, 20, 22, 6);
-  const suit = ctx.createLinearGradient(-9, -6, 10, 17);
-  suit.addColorStop(0, '#b8fff0');
-  suit.addColorStop(0.3, '#38c8b7');
-  suit.addColorStop(1, '#087e89');
-  ctx.fillStyle = suit;
-  ctx.fill();
-  ctx.strokeStyle = 'rgba(221,255,248,.72)';
-  ctx.lineWidth = 1.1;
-  ctx.stroke();
-
-  // Shoulder lamps and utility belt.
-  ctx.fillStyle = '#f6c56e';
-  ctx.beginPath();
-  ctx.arc(-8, -2, 2.5, 0, Math.PI * 2);
-  ctx.arc(8, -2, 2.5, 0, Math.PI * 2);
-  ctx.fill();
-  roundedRect(ctx, -9, 10, 18, 4, 2);
-  ctx.fillStyle = '#1b3c4d';
-  ctx.fill();
-  ctx.fillStyle = '#f6bd63';
-  ctx.fillRect(-2, 10, 4, 4);
-
-  // Boots.
-  ctx.fillStyle = '#12394d';
-  roundedRect(ctx, -9, 15, 7, 5, 2);
-  ctx.fill();
-  roundedRect(ctx, 3, 15, 7, 5, 2);
-  ctx.fill();
-  ctx.fillStyle = '#73f2dd';
-  ctx.fillRect(-8, 18, 5, 1.3);
-  ctx.fillRect(4, 18, 5, 1.3);
-
-  // Helmet with illuminated visor.
-  ctx.shadowColor = '#71f4ec';
-  ctx.shadowBlur = 13;
-  ctx.beginPath();
-  ctx.arc(0, -11, 12, Math.PI, 0);
-  ctx.lineTo(12, -8);
-  ctx.quadraticCurveTo(0, 1, -12, -8);
-  ctx.closePath();
-  const helmet = ctx.createLinearGradient(0, -24, 0, -3);
-  helmet.addColorStop(0, '#f2fff8');
-  helmet.addColorStop(0.38, '#8cebd9');
-  helmet.addColorStop(1, '#267f94');
-  ctx.fillStyle = helmet;
-  ctx.fill();
-  ctx.shadowBlur = 0;
-  ctx.beginPath();
-  ctx.ellipse(0, -10, 8.5, 5.3, 0, 0, Math.PI * 2);
-  const visor = ctx.createLinearGradient(-7, -15, 7, -5);
-  visor.addColorStop(0, '#2b667f');
-  visor.addColorStop(0.5, '#183e62');
-  visor.addColorStop(1, '#63e5d9');
-  ctx.fillStyle = visor;
-  ctx.fill();
-  ctx.strokeStyle = 'rgba(224,255,247,.8)';
-  ctx.lineWidth = 1;
-  ctx.stroke();
-  ctx.fillStyle = 'rgba(255,255,255,.72)';
-  ctx.beginPath();
-  ctx.ellipse(-3, -12, 2.3, 1, -0.5, 0, Math.PI * 2);
-  ctx.fill();
-
-  // Animated high-tech pickaxe.
-  ctx.save();
-  ctx.translate(11, -2);
-  ctx.rotate(-0.45 + swing);
-  roundedRect(ctx, -1.5, -1, 3, 19, 1.5);
-  ctx.fillStyle = '#c28b56';
-  ctx.fill();
-  ctx.shadowColor = '#c5f8ff';
-  ctx.shadowBlur = 7;
-  ctx.fillStyle = '#d9f4f3';
-  ctx.beginPath();
-  ctx.moveTo(-9, -4);
-  ctx.lineTo(9, -8);
-  ctx.lineTo(7, -3);
-  ctx.lineTo(0, 0);
-  ctx.lineTo(-8, 1);
-  ctx.closePath();
-  ctx.fill();
-  ctx.shadowBlur = 0;
-  ctx.restore();
-  ctx.restore();
-}
-
-
 function drawMiner(
+
   ctx: CanvasRenderingContext2D,
   x: number,
   y: number,
@@ -430,12 +327,11 @@ function drawMiner(
   time: number,
   motion: MotionState,
   status: MinerState['status'],
+  level: number,
+  sprite: HTMLImageElement | null,
 ) {
-  const sprite = getMinerSpriteImage();
-  if (!sprite) {
-    drawMinerFallback(ctx, x, y, size, time, motion.action);
-    return;
-  }
+  // Never paint a legacy placeholder: the canvas loop starts after the new atlas is decoded.
+  if (!sprite) return;
 
   const moving = (motion.fromX !== motion.toX || motion.fromY !== motion.toY)
     && time - motion.at < 245;
@@ -453,7 +349,7 @@ function drawMiner(
           ? 'walk'
           : 'idle';
 
-  const row = mode === 'mine' ? 1 : mode === 'hurt' ? 2 : mode === 'victory' ? 3 : 0;
+  const row = mode === 'mine' ? (level >= 3 ? 2 : 1) : mode === 'victory' ? 3 : 0;
   const animationAge = status === 'over' ? 0 : mode === 'mine' || mode === 'hurt' ? actionAge : Math.max(0, time - motion.at);
   const frameDuration = mode === 'walk' ? 58 : mode === 'victory' ? 150 : SPRITE_FRAME_DURATION;
   let frame = mode === 'idle' ? 0 : Math.floor(animationAge / frameDuration) % 4;
@@ -478,11 +374,13 @@ function drawMiner(
   ctx.ellipse(cx, cy + size * 0.47, size * 0.43, size * 0.13, 0, 0, Math.PI * 2);
   ctx.fill();
 
-  ctx.translate(cx, cy + bob);
+  const hurtShake = mode === 'hurt' ? Math.sin(animationAge / 24) * 2.4 : 0;
+  ctx.translate(cx + hurtShake, cy + bob);
   ctx.scale(motion.facing, 1);
-  ctx.imageSmoothingEnabled = false;
-  if (mode === 'hurt' && Math.floor(animationAge / 65) % 2 === 0) {
-    ctx.globalAlpha = 0.62;
+  ctx.imageSmoothingEnabled = true;
+  if (mode === 'hurt') {
+    ctx.filter = 'saturate(.55) sepia(.35)';
+    if (Math.floor(animationAge / 65) % 2 === 0) ctx.globalAlpha = 0.72;
   }
   ctx.shadowColor = mode === 'victory' ? 'rgba(111,235,255,.62)' : 'rgba(17,29,44,.48)';
   ctx.shadowBlur = mode === 'victory' ? 15 : 7;
@@ -500,7 +398,7 @@ function drawMiner(
   ctx.restore();
 }
 
-function drawMinerScene(ctx: CanvasRenderingContext2D, game: MinerState, time: number, motion: MotionState) {
+function drawMinerScene(ctx: CanvasRenderingContext2D, game: MinerState, time: number, motion: MotionState, sprite: HTMLImageElement | null) {
   const cameraTop = Math.max(0, game.y - 7);
   // Ease the opening camera down from the surface so the full miner sprite is visible on the first frame.
   const verticalOffset = Math.max(0, (7 - game.y) / 7) * MINER_TILE_SIZE;
@@ -606,7 +504,7 @@ function drawMinerScene(ctx: CanvasRenderingContext2D, game: MinerState, time: n
     }
   }
 
-  drawMiner(ctx, playerX, playerY, MINER_TILE_SIZE, time, motion, game.status);
+  drawMiner(ctx, playerX, playerY, MINER_TILE_SIZE, time, motion, game.status, game.level, sprite);
 
   const vignette = ctx.createRadialGradient(BOARD_WIDTH / 2, BOARD_HEIGHT / 2, BOARD_HEIGHT * 0.2, BOARD_WIDTH / 2, BOARD_HEIGHT / 2, BOARD_WIDTH * 0.65);
   vignette.addColorStop(0, 'rgba(0,0,0,0)');
@@ -736,23 +634,32 @@ export function MinerPage() {
     ctx.imageSmoothingEnabled = true;
 
     let frame = 0;
+    let cancelled = false;
     let lastPaint = 0;
     let lastRenderedGame: MinerState | null = null;
     const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const animate = (time: number) => {
-      const activeGame = gameRef.current;
-      const shouldPaint = reduceMotion
-        ? activeGame !== lastRenderedGame
-        : time - lastPaint > 30;
-      if (shouldPaint && activeGame) {
-        drawMinerScene(ctx, activeGame, time, motionRef.current);
-        lastRenderedGame = activeGame;
-        lastPaint = time;
-      }
+
+    // Gate the animation loop on the new atlas; no legacy miner is ever drawn during startup.
+    void loadMinerSpriteImage().catch(() => null).then((sprite) => {
+      if (cancelled) return;
+      const animate = (time: number) => {
+        const activeGame = gameRef.current;
+        const shouldPaint = reduceMotion
+          ? activeGame !== lastRenderedGame
+          : time - lastPaint > 30;
+        if (shouldPaint && activeGame) {
+          drawMinerScene(ctx, activeGame, time, motionRef.current, sprite);
+          lastRenderedGame = activeGame;
+          lastPaint = time;
+        }
+        frame = window.requestAnimationFrame(animate);
+      };
       frame = window.requestAnimationFrame(animate);
+    });
+    return () => {
+      cancelled = true;
+      if (frame) window.cancelAnimationFrame(frame);
     };
-    frame = window.requestAnimationFrame(animate);
-    return () => window.cancelAnimationFrame(frame);
   }, []);
 
   useEffect(() => {
@@ -777,19 +684,6 @@ export function MinerPage() {
 
   return (
     <section className="route-view miner-page" aria-label="Miner game">
-      <header className="miner-hero">
-        <div className="miner-hero-copy">
-          <span className="miner-eyebrow"><i /> HOLLlD EXPLORATION DIVISION <b>·</b> SEASON 2026</span>
-          <h1>THE <span>DEEP</span> RUN</h1>
-          <p>Descend into a living world. Read the geology, upgrade your drill, and extract what has never seen daylight.</p>
-          <div className="miner-hero-tags"><span>✦ ROGUELITE MINING</span><span>◈ PROCEDURAL GEOLOGY</span><span>⌁ LIVE EXPEDITION</span></div>
-        </div>
-        <div className="miner-mission-card">
-          <div className="miner-mission-orb"><span>✧</span></div>
-          <div className="miner-mission-copy"><small>PRIMARY SIGNAL</small><strong>THE ANCIENT CORE</strong><span>550 METRES BELOW</span></div>
-          <div className="miner-mission-ping"><i /></div>
-        </div>
-      </header>
 
       <section className="miner-hud" aria-live="polite">
         <div className="miner-stat miner-stat--depth"><span><i className="miner-stat-icon">⌖</i> DEPTH REACHED</span><strong>{formatNumber(depth)}<small>m</small></strong><em>{zone.name}</em></div>
