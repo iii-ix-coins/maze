@@ -1,4 +1,4 @@
-export const MINER_GRID_WIDTH = 25;
+export const MINER_GRID_WIDTH = 21;
 export const MINER_VIEW_ROWS = 15;
 export const MINER_TILE_SIZE = 40;
 export const MINER_TARGET_DEPTH = 55;

@@ -19,6 +19,26 @@ import './miner-page.css';
 const BEST_RUN_KEY = 'hollld-miner-best:v1';
 const BOARD_WIDTH = MINER_GRID_WIDTH * MINER_TILE_SIZE;
 const BOARD_HEIGHT = MINER_VIEW_ROWS * MINER_TILE_SIZE;
+const MINER_START_X = Math.floor(MINER_GRID_WIDTH / 2);
+const SPRITE_FRAME_SIZE = 312;
+const SPRITE_FRAME_DURATION = 128;
+
+let minerSpriteImage: HTMLImageElement | null = null;
+let minerSpriteRequested = false;
+
+function getMinerSpriteImage(): HTMLImageElement | null {
+  if (typeof Image === 'undefined') return null;
+  if (!minerSpriteRequested) {
+    minerSpriteRequested = true;
+    const image = new Image();
+    image.decoding = 'async';
+    image.onload = () => { minerSpriteImage = image; };
+    image.onerror = () => { minerSpriteImage = null; };
+    image.src = '/images/miner/miner-adventurer-sprites.png';
+    minerSpriteImage = image;
+  }
+  return minerSpriteImage?.complete && minerSpriteImage.naturalWidth > 0 ? minerSpriteImage : null;
+}
 
 type BestRun = { depth: number; score: number };
 type MotionState = {
@@ -28,7 +48,8 @@ type MotionState = {
   toY: number;
   at: number;
   actionAt: number;
-  action: 'mine' | 'blast' | null;
+  action: 'mine' | 'blast' | 'hurt' | null;
+  facing: -1 | 1;
 };
 
 function readBestRun(): BestRun {
@@ -141,9 +162,9 @@ function drawGem(ctx: CanvasRenderingContext2D, cx: number, cy: number, radius: 
   ctx.restore();
 }
 
-function drawTile(ctx: CanvasRenderingContext2D, x: number, y: number, size: number, tile: MinerTile, seed: number, worldY: number, time: number) {
+function drawTile(ctx: CanvasRenderingContext2D, x: number, y: number, size: number, tile: MinerTile, seed: number, worldY: number, time: number, verticalOffset = 0) {
   const px = x * size;
-  const py = y * size;
+  const py = y * size + verticalOffset;
   const colors = TILE_PALETTES[tile.type] ?? TILE_PALETTES.dirt!;
   const [deep, base, highlight, shadow] = colors;
   const inset = 1.4;
@@ -293,7 +314,7 @@ function drawTile(ctx: CanvasRenderingContext2D, x: number, y: number, size: num
   ctx.restore();
 }
 
-function drawMiner(ctx: CanvasRenderingContext2D, x: number, y: number, size: number, time: number, action: MotionState['action']) {
+function drawMinerFallback(ctx: CanvasRenderingContext2D, x: number, y: number, size: number, time: number, action: MotionState['action']) {
   const cx = x * size + size / 2;
   const cy = y * size + size / 2;
   const bob = Math.sin(time / 190) * 1.6;
@@ -400,8 +421,89 @@ function drawMiner(ctx: CanvasRenderingContext2D, x: number, y: number, size: nu
   ctx.restore();
 }
 
+
+function drawMiner(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  size: number,
+  time: number,
+  motion: MotionState,
+  status: MinerState['status'],
+) {
+  const sprite = getMinerSpriteImage();
+  if (!sprite) {
+    drawMinerFallback(ctx, x, y, size, time, motion.action);
+    return;
+  }
+
+  const moving = (motion.fromX !== motion.toX || motion.fromY !== motion.toY)
+    && time - motion.at < 245;
+  const actionAge = Math.max(0, time - motion.actionAt);
+  const actionActive = motion.action !== null && actionAge < 540;
+  const mode: 'idle' | 'walk' | 'mine' | 'hurt' | 'victory' = status === 'won'
+    ? 'victory'
+    : status === 'over'
+      ? 'hurt'
+    : actionActive && motion.action === 'mine'
+      ? 'mine'
+      : actionActive && (motion.action === 'blast' || motion.action === 'hurt')
+        ? 'hurt'
+        : moving
+          ? 'walk'
+          : 'idle';
+
+  const row = mode === 'mine' ? 1 : mode === 'hurt' ? 2 : mode === 'victory' ? 3 : 0;
+  const animationAge = status === 'over' ? 0 : mode === 'mine' || mode === 'hurt' ? actionAge : Math.max(0, time - motion.at);
+  const frameDuration = mode === 'walk' ? 58 : mode === 'victory' ? 150 : SPRITE_FRAME_DURATION;
+  let frame = mode === 'idle' ? 0 : Math.floor(animationAge / frameDuration) % 4;
+  if (mode === 'hurt') frame = Math.min(1, Math.floor(animationAge / 150));
+
+  const cx = x * size + size / 2;
+  const cy = y * size + size / 2;
+  const bob = mode === 'walk'
+    ? Math.abs(Math.sin(animationAge / 58 * Math.PI / 2)) * 2.2
+    : mode === 'victory'
+      ? Math.sin(animationAge / 150 * Math.PI * 2) * 3
+      : mode === 'mine'
+        ? Math.sin(animationAge / 95) * 1.5
+        : Math.sin(time / 330) * 0.7;
+  const drawWidth = size * 1.82;
+  const drawHeight = size * 1.9;
+  const drawTop = size * 1.25;
+
+  ctx.save();
+  ctx.fillStyle = 'rgba(0,0,0,.42)';
+  ctx.beginPath();
+  ctx.ellipse(cx, cy + size * 0.47, size * 0.43, size * 0.13, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.translate(cx, cy + bob);
+  ctx.scale(motion.facing, 1);
+  ctx.imageSmoothingEnabled = false;
+  if (mode === 'hurt' && Math.floor(animationAge / 65) % 2 === 0) {
+    ctx.globalAlpha = 0.62;
+  }
+  ctx.shadowColor = mode === 'victory' ? 'rgba(111,235,255,.62)' : 'rgba(17,29,44,.48)';
+  ctx.shadowBlur = mode === 'victory' ? 15 : 7;
+  ctx.drawImage(
+    sprite,
+    frame * SPRITE_FRAME_SIZE,
+    row * SPRITE_FRAME_SIZE,
+    SPRITE_FRAME_SIZE,
+    SPRITE_FRAME_SIZE,
+    -drawWidth / 2,
+    -drawTop,
+    drawWidth,
+    drawHeight,
+  );
+  ctx.restore();
+}
+
 function drawMinerScene(ctx: CanvasRenderingContext2D, game: MinerState, time: number, motion: MotionState) {
   const cameraTop = Math.max(0, game.y - 7);
+  // Ease the opening camera down from the surface so the full miner sprite is visible on the first frame.
+  const verticalOffset = Math.max(0, (7 - game.y) / 7) * MINER_TILE_SIZE;
   const background = ctx.createLinearGradient(0, 0, BOARD_WIDTH, BOARD_HEIGHT);
   background.addColorStop(0, '#08121e');
   background.addColorStop(0.55, '#111e2c');
@@ -426,7 +528,7 @@ function drawMinerScene(ctx: CanvasRenderingContext2D, game: MinerState, time: n
     for (let col = 0; col < MINER_GRID_WIDTH; col += 1) {
       const tile = getMinerTileAt(game, col, worldY);
       const px = col * MINER_TILE_SIZE;
-      const py = row * MINER_TILE_SIZE;
+      const py = row * MINER_TILE_SIZE + verticalOffset;
       if (!tile) {
         const open = ctx.createLinearGradient(px, py, px + MINER_TILE_SIZE, py + MINER_TILE_SIZE);
         open.addColorStop(0, worldY < 2 ? '#183d3d' : '#101f2d');
@@ -443,7 +545,7 @@ function drawMinerScene(ctx: CanvasRenderingContext2D, game: MinerState, time: n
           ctx.fill();
         }
       } else {
-        drawTile(ctx, col, row, MINER_TILE_SIZE, tile, game.seed, worldY, time);
+        drawTile(ctx, col, row, MINER_TILE_SIZE, tile, game.seed, worldY, time, verticalOffset);
         const key = minerTileKey(col, worldY);
         if (game.hits[key]) {
           const severity = game.hits[key] > 1 ? 1 : 0.75;
@@ -464,10 +566,10 @@ function drawMinerScene(ctx: CanvasRenderingContext2D, game: MinerState, time: n
     }
   }
 
-  const movementProgress = Math.min(1, Math.max(0, (time - motion.at) / 145));
+  const movementProgress = Math.min(1, Math.max(0, (time - motion.at) / 210));
   const eased = 1 - Math.pow(1 - movementProgress, 3);
   const playerX = motion.fromX + (motion.toX - motion.fromX) * eased;
-  const playerY = motion.fromY + (motion.toY - motion.fromY) * eased - cameraTop;
+  const playerY = motion.fromY + (motion.toY - motion.fromY) * eased - cameraTop + verticalOffset / MINER_TILE_SIZE;
   const px = playerX * MINER_TILE_SIZE + MINER_TILE_SIZE / 2;
   const py = playerY * MINER_TILE_SIZE + MINER_TILE_SIZE / 2;
 
@@ -483,13 +585,13 @@ function drawMinerScene(ctx: CanvasRenderingContext2D, game: MinerState, time: n
     const age = Math.max(0, time - motion.actionAt);
     const progress = age / 520;
     const burstX = (motion.toX * MINER_TILE_SIZE) + MINER_TILE_SIZE / 2;
-    const burstY = (motion.toY - cameraTop) * MINER_TILE_SIZE + MINER_TILE_SIZE / 2;
+    const burstY = (motion.toY - cameraTop) * MINER_TILE_SIZE + MINER_TILE_SIZE / 2 + verticalOffset;
     for (let i = 0; i < (motion.action === 'blast' ? 26 : 9); i += 1) {
       const angle = i * 2.399;
       const speed = 5 + (i % 5) * 2.2;
       const radius = progress * speed * 7;
       ctx.globalAlpha = Math.max(0, 1 - progress);
-      ctx.fillStyle = motion.action === 'blast' ? (i % 2 ? '#ffb36b' : '#83f0e2') : (i % 2 ? '#f5cb83' : '#8be9e2');
+      ctx.fillStyle = motion.action === 'blast' ? (i % 2 ? '#ffb36b' : '#83f0e2') : motion.action === 'hurt' ? (i % 2 ? '#ff8181' : '#ffd19a') : (i % 2 ? '#f5cb83' : '#8be9e2');
       ctx.beginPath();
       ctx.arc(burstX + Math.cos(angle) * radius, burstY + Math.sin(angle) * radius, motion.action === 'blast' ? 2.5 : 1.8, 0, Math.PI * 2);
       ctx.fill();
@@ -504,7 +606,7 @@ function drawMinerScene(ctx: CanvasRenderingContext2D, game: MinerState, time: n
     }
   }
 
-  drawMiner(ctx, playerX, playerY, MINER_TILE_SIZE, time, motion.action && time - motion.actionAt < 520 ? motion.action : null);
+  drawMiner(ctx, playerX, playerY, MINER_TILE_SIZE, time, motion, game.status);
 
   const vignette = ctx.createRadialGradient(BOARD_WIDTH / 2, BOARD_HEIGHT / 2, BOARD_HEIGHT * 0.2, BOARD_WIDTH / 2, BOARD_HEIGHT / 2, BOARD_WIDTH * 0.65);
   vignette.addColorStop(0, 'rgba(0,0,0,0)');
@@ -525,7 +627,7 @@ export function MinerPage() {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const gameRef = useRef<MinerState>(null);
   const previousGameRef = useRef<MinerState>(null);
-  const motionRef = useRef<MotionState>({ fromX: 12, fromY: 0, toX: 12, toY: 0, at: 0, actionAt: 0, action: null });
+  const motionRef = useRef<MotionState>({ fromX: MINER_START_X, fromY: 0, toX: MINER_START_X, toY: 0, at: 0, actionAt: 0, action: null, facing: 1 });
   const [game, setGame] = useState<MinerState>(() => createMinerState());
   const [best, setBest] = useState<BestRun>(() => readBestRun());
 
@@ -547,7 +649,7 @@ export function MinerPage() {
   const restart = useCallback(() => {
     const next = createMinerState();
     previousGameRef.current = null;
-    motionRef.current = { fromX: next.x, fromY: next.y, toX: next.x, toY: next.y, at: performance.now(), actionAt: 0, action: null };
+    motionRef.current = { fromX: next.x, fromY: next.y, toX: next.x, toY: next.y, at: performance.now(), actionAt: 0, action: null, facing: 1 };
     setGame(next);
   }, []);
 
@@ -574,16 +676,21 @@ export function MinerPage() {
           toX: game.x,
           toY: game.y,
           at: now,
+          facing: game.x < previous.x ? -1 : game.x > previous.x ? 1 : motionRef.current.facing,
         };
       }
-      if (previous.mined !== game.mined) {
+      if (previous.mined !== game.mined || previous.hits !== game.hits) {
+        // Play the pickaxe swing on every impact, including the first hit on reinforced stone.
         motionRef.current = { ...motionRef.current, actionAt: now, action: 'mine' };
+      }
+      if (previous.health > game.health) {
+        motionRef.current = { ...motionRef.current, actionAt: now, action: 'hurt' };
       }
       if (previous.dynamite !== game.dynamite) {
         motionRef.current = { ...motionRef.current, actionAt: now, action: 'blast' };
       }
     } else {
-      motionRef.current = { fromX: game.x, fromY: game.y, toX: game.x, toY: game.y, at: performance.now(), actionAt: 0, action: null };
+      motionRef.current = { fromX: game.x, fromY: game.y, toX: game.x, toY: game.y, at: performance.now(), actionAt: 0, action: null, facing: 1 };
     }
     previousGameRef.current = game;
   }, [game]);
@@ -710,7 +817,7 @@ export function MinerPage() {
         <section className="miner-board-panel">
           <div className="miner-board-topline">
             <div className="miner-board-live"><i /><span>EXCAVATION FEED</span><b>LIVE</b></div>
-            <div className="miner-board-location"><span>{zone.name}</span><b>SECTOR {String(Math.floor(depth / 100) + 1).padStart(2, '0')}</b></div>
+            <div className="miner-board-location"><span>{zone.name}</span><small className="miner-board-grid-size">21 BLOCKS WIDE</small><b>SECTOR {String(Math.floor(depth / 100) + 1).padStart(2, '0')}</b></div>
           </div>
           <div className="miner-canvas-wrap">
             <canvas
@@ -721,7 +828,7 @@ export function MinerPage() {
               aria-label="Animated underground excavation. Use the arrow keys or WASD to move and mine."
               role="img"
             />
-            <div className="miner-board-corner miner-board-corner--tl">DEPTH // {formatNumber(depth)}M</div>
+            <div className="miner-board-corner miner-board-corner--tl">DEPTH // {formatNumber(depth)}M · 21-BLOCK GRID</div>
             <div className="miner-board-corner miner-board-corner--tr">GEO-SCAN <i /></div>
             {game.status !== 'playing' ? (
               <div className={`miner-overlay miner-overlay--${game.status}`}>
@@ -778,7 +885,7 @@ export function MinerPage() {
           </section>
 
           <section className="miner-control-card miner-upgrade-card">
-            <header><span><b>03</b> DRILL PROGRESSION</span><small>LVL {String(game.level).padStart(2, '0')}</small></header>
+            <header><span className="miner-upgrade-title"><b>03</b><img src="/images/miner/pickaxe-icon.png" alt="" /> DRILL PROGRESSION</span><small>LVL {String(game.level).padStart(2, '0')}</small></header>
             <div className="miner-upgrade-head"><span>MK-{Math.min(9, game.level).toString().padStart(2, '0')} EXCAVATOR</span><strong>{formatNumber(game.xp)} <small>XP</small></strong></div>
             <div className="miner-xp-track"><i style={{ width: `${xpProgress}%` }} /></div>
             <p>Every extraction earns experience. Higher drill levels break reinforced material faster.</p>
