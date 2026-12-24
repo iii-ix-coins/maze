@@ -14,14 +14,16 @@ import {
   type MinerTile,
   type MinerTileType,
 } from './miner-engine';
+import { getMinerSpriteFrame, getMinerSpriteRow, shouldMirrorMiner, type MinerDirection } from './miner-character-animation';
 import './miner-page.css';
 
 const BEST_RUN_KEY = 'hollld-miner-best:v1';
 const BOARD_WIDTH = MINER_GRID_WIDTH * MINER_TILE_SIZE;
 const BOARD_HEIGHT = MINER_VIEW_ROWS * MINER_TILE_SIZE;
 const MINER_START_X = Math.floor(MINER_GRID_WIDTH / 2);
-const SPRITE_FRAME_SIZE = 312;
-const SPRITE_FRAME_DURATION = 118;
+const SPRITE_FRAME_WIDTH = 256;
+const SPRITE_FRAME_HEIGHT = 192;
+const SPRITE_FRAME_DURATION = 112;
 
 let minerSpritePromise: Promise<HTMLImageElement> | null = null;
 
@@ -35,7 +37,7 @@ function loadMinerSpriteImage(): Promise<HTMLImageElement> {
         void image.decode().catch(() => undefined).then(() => resolve(image));
       };
       image.onerror = () => reject(new Error('The Miner character atlas could not be loaded.'));
-      image.src = '/images/miner/miner-workwear-atlas-v2026.png';
+      image.src = '/images/miner/miner-workwear-directional-atlas-v2026.png';
       if (image.complete && image.naturalWidth > 0) {
         void image.decode().catch(() => undefined).then(() => resolve(image));
       }
@@ -53,7 +55,7 @@ type MotionState = {
   at: number;
   actionAt: number;
   action: 'mine' | 'blast' | 'hurt' | null;
-  facing: -1 | 1;
+  direction: MinerDirection;
 };
 
 function readBestRun(): BestRun {
@@ -319,7 +321,6 @@ function drawTile(ctx: CanvasRenderingContext2D, x: number, y: number, size: num
 }
 
 function drawMiner(
-
   ctx: CanvasRenderingContext2D,
   x: number,
   y: number,
@@ -330,66 +331,74 @@ function drawMiner(
   level: number,
   sprite: HTMLImageElement | null,
 ) {
-  // Never paint a legacy placeholder: the canvas loop starts after the new atlas is decoded.
+  // The atlas is a 4-column × 8-row directional animation sheet; no legacy placeholder is painted.
   if (!sprite) return;
 
   const moving = (motion.fromX !== motion.toX || motion.fromY !== motion.toY)
-    && time - motion.at < 245;
+    && time - motion.at < 280;
   const actionAge = Math.max(0, time - motion.actionAt);
-  const actionActive = motion.action !== null && actionAge < 540;
+  const actionDuration = motion.action === 'mine' ? (level >= 3 ? 88 : SPRITE_FRAME_DURATION) * 4 : motion.action ? 520 : 0;
+  const actionActive = motion.action !== null && actionAge < actionDuration;
   const mode: 'idle' | 'walk' | 'mine' | 'hurt' | 'victory' = status === 'won'
     ? 'victory'
     : status === 'over'
       ? 'hurt'
-    : actionActive && motion.action === 'mine'
-      ? 'mine'
-      : actionActive && (motion.action === 'blast' || motion.action === 'hurt')
-        ? 'hurt'
-        : moving
-          ? 'walk'
-          : 'idle';
+      : actionActive && motion.action === 'mine'
+        ? 'mine'
+        : actionActive && (motion.action === 'blast' || motion.action === 'hurt')
+          ? 'hurt'
+          : moving
+            ? 'walk'
+            : 'idle';
 
-  const row = mode === 'mine' ? (level >= 3 ? 2 : 1) : mode === 'victory' ? 3 : 0;
-  const animationAge = status === 'over' ? 0 : mode === 'mine' || mode === 'hurt' ? actionAge : Math.max(0, time - motion.at);
-  const frameDuration = mode === 'walk' ? 58 : mode === 'victory' ? 150 : SPRITE_FRAME_DURATION;
-  let frame = mode === 'idle' ? 0 : Math.floor(animationAge / frameDuration) % 4;
-  if (mode === 'hurt') frame = Math.min(1, Math.floor(animationAge / 150));
+  // Rows: side walk/mine, rear walk/up-mine, front walk/down-mine, victory, hurt.
+  const row = getMinerSpriteRow(mode, motion.direction);
+  const animationAge = mode === 'mine' || mode === 'hurt' ? actionAge : Math.max(0, time - motion.at);
+  const frameDuration = mode === 'walk'
+    ? 72
+    : mode === 'mine'
+      ? (level >= 3 ? 88 : SPRITE_FRAME_DURATION)
+      : mode === 'victory' ? 142 : mode === 'hurt' ? 118 : 160;
+  const frame = getMinerSpriteFrame(mode, animationAge, frameDuration);
 
   const cx = x * size + size / 2;
   const cy = y * size + size / 2;
   const bob = mode === 'walk'
-    ? Math.abs(Math.sin(animationAge / 58 * Math.PI / 2)) * 2.2
+    ? Math.abs(Math.sin(animationAge / 72 * Math.PI / 2)) * 1.35
     : mode === 'victory'
-      ? Math.sin(animationAge / 150 * Math.PI * 2) * 3
+      ? Math.sin(animationAge / 142 * Math.PI * 2) * 2.2
       : mode === 'mine'
-        ? Math.sin(animationAge / 95) * 1.5
-        : Math.sin(time / 330) * 0.7;
-  const drawWidth = size * 1.82;
-  const drawHeight = size * 1.9;
-  const drawTop = size * 1.25;
+        ? Math.sin(animationAge / 82) * 0.9
+        : Math.sin(time / 330) * 0.35;
+
+  // A deliberately shorter silhouette keeps the miner comfortably inside a 21-block viewport.
+  const drawWidth = size * 1.48;
+  const drawHeight = size * 1.52;
+  const drawTop = size * 0.94;
 
   ctx.save();
-  ctx.fillStyle = 'rgba(0,0,0,.42)';
+  ctx.fillStyle = 'rgba(0,0,0,.38)';
   ctx.beginPath();
-  ctx.ellipse(cx, cy + size * 0.47, size * 0.43, size * 0.13, 0, 0, Math.PI * 2);
+  ctx.ellipse(cx, cy + size * 0.45, size * 0.34, size * 0.105, 0, 0, Math.PI * 2);
   ctx.fill();
 
-  const hurtShake = mode === 'hurt' ? Math.sin(animationAge / 24) * 2.4 : 0;
+  const hurtShake = mode === 'hurt' ? Math.sin(animationAge / 22) * 1.8 : 0;
   ctx.translate(cx + hurtShake, cy + bob);
-  ctx.scale(motion.facing, 1);
+  // Only horizontal travel mirrors the side-view artwork; up/down use their own rear/front frames.
+  ctx.scale(shouldMirrorMiner(motion.direction) ? -1 : 1, 1);
   ctx.imageSmoothingEnabled = true;
   if (mode === 'hurt') {
-    ctx.filter = 'saturate(.55) sepia(.35)';
-    if (Math.floor(animationAge / 65) % 2 === 0) ctx.globalAlpha = 0.72;
+    ctx.filter = 'saturate(.58) sepia(.24)';
+    if (Math.floor(animationAge / 70) % 2 === 0) ctx.globalAlpha = 0.78;
   }
-  ctx.shadowColor = mode === 'victory' ? 'rgba(111,235,255,.62)' : 'rgba(17,29,44,.48)';
-  ctx.shadowBlur = mode === 'victory' ? 15 : 7;
+  ctx.shadowColor = mode === 'victory' ? 'rgba(255,171,76,.58)' : 'rgba(17,29,44,.4)';
+  ctx.shadowBlur = mode === 'victory' ? 11 : 5;
   ctx.drawImage(
     sprite,
-    frame * SPRITE_FRAME_SIZE,
-    row * SPRITE_FRAME_SIZE,
-    SPRITE_FRAME_SIZE,
-    SPRITE_FRAME_SIZE,
+    frame * SPRITE_FRAME_WIDTH,
+    row * SPRITE_FRAME_HEIGHT,
+    SPRITE_FRAME_WIDTH,
+    SPRITE_FRAME_HEIGHT,
     -drawWidth / 2,
     -drawTop,
     drawWidth,
@@ -525,7 +534,7 @@ export function MinerPage() {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const gameRef = useRef<MinerState>(null);
   const previousGameRef = useRef<MinerState>(null);
-  const motionRef = useRef<MotionState>({ fromX: MINER_START_X, fromY: 0, toX: MINER_START_X, toY: 0, at: 0, actionAt: 0, action: null, facing: 1 });
+  const motionRef = useRef<MotionState>({ fromX: MINER_START_X, fromY: 0, toX: MINER_START_X, toY: 0, at: 0, actionAt: 0, action: null, direction: 'down' });
   const [game, setGame] = useState<MinerState>(() => createMinerState());
   const [best, setBest] = useState<BestRun>(() => readBestRun());
 
@@ -535,6 +544,13 @@ export function MinerPage() {
   const xpProgress = Math.min(100, (game.xp / (game.level * 100)) * 100);
 
   const dispatchMove = useCallback((dx: number, dy: number) => {
+    const direction: MinerDirection = dx < 0 ? 'left' : dx > 0 ? 'right' : dy < 0 ? 'up' : 'down';
+    const now = performance.now();
+    motionRef.current = {
+      ...motionRef.current,
+      direction,
+      at: now,
+    };
     setGame((current) => moveMiner(current, dx, dy));
   }, []);
 
@@ -547,7 +563,7 @@ export function MinerPage() {
   const restart = useCallback(() => {
     const next = createMinerState();
     previousGameRef.current = null;
-    motionRef.current = { fromX: next.x, fromY: next.y, toX: next.x, toY: next.y, at: performance.now(), actionAt: 0, action: null, facing: 1 };
+    motionRef.current = { fromX: next.x, fromY: next.y, toX: next.x, toY: next.y, at: performance.now(), actionAt: 0, action: null, direction: 'down' };
     setGame(next);
   }, []);
 
@@ -574,7 +590,7 @@ export function MinerPage() {
           toX: game.x,
           toY: game.y,
           at: now,
-          facing: game.x < previous.x ? -1 : game.x > previous.x ? 1 : motionRef.current.facing,
+          direction: game.x < previous.x ? 'left' : game.x > previous.x ? 'right' : game.y < previous.y ? 'up' : 'down',
         };
       }
       if (previous.mined !== game.mined || previous.hits !== game.hits) {
@@ -588,7 +604,7 @@ export function MinerPage() {
         motionRef.current = { ...motionRef.current, actionAt: now, action: 'blast' };
       }
     } else {
-      motionRef.current = { fromX: game.x, fromY: game.y, toX: game.x, toY: game.y, at: performance.now(), actionAt: 0, action: null, facing: 1 };
+      motionRef.current = { fromX: game.x, fromY: game.y, toX: game.x, toY: game.y, at: performance.now(), actionAt: 0, action: null, direction: 'down' };
     }
     previousGameRef.current = game;
   }, [game]);

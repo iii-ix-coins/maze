@@ -49,3 +49,17 @@ src/features/notifications/notifications-page.css
 NOTIFICATIONS-FIRST-CLASS-ROUTE-FA.md
 REMOVED
 src/components/notifications/NotificationCenter.tsx
+
+
+MINER FOUR-DIRECTION CHARACTER ANIMATION (2026)
+CHANGED
+src/features/miner/MinerPage.tsx
+MINER-CHARACTER-AND-BOARD-UPDATE-FA.md
+PATCH-NOTES-FA.md
+ADDED
+public/images/miner/miner-workwear-directional-atlas-v2026.png
+src/features/miner/miner-character-animation.ts
+src/features/miner/miner-character-animation.test.ts
+MINER-DIRECTIONAL-ANIMATION-UPDATE-FA.md
+REMOVED
+public/images/miner/miner-workwear-atlas-v2026.png
