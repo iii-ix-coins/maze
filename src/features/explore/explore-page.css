@@ -25,7 +25,8 @@
 .explore-mineral-search input::placeholder { color: var(--ar-mute); }
 .explore-mineral-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 7px; }
 .explore-mineral-card { display: grid; grid-template-columns: 67px minmax(0, 1fr); min-width: 0; overflow: hidden; border: 1px solid var(--ar-line); background: var(--surface-solid); }
-.explore-mineral-visual { position: relative; display: grid; place-items: center; min-height: 100px; overflow: hidden; background: radial-gradient(circle at center, color-mix(in srgb, var(--mineral-color) 28%, transparent), transparent 68%), #19231f; color: var(--mineral-color); }
+.explore-mineral-visual { position: relative; display: grid; place-items: center; min-height: 100px; overflow: hidden; background: #19231f; color: var(--mineral-color); }
+.explore-mineral-visual::before { content: ""; position: absolute; inset: 0; pointer-events: none; background: radial-gradient(circle at center, var(--mineral-color), transparent 68%); opacity: .28; }
 .explore-mineral-visual > span { position: relative; z-index: 1; font-size: 32px; text-shadow: 0 0 16px currentColor; }
 .explore-mineral-visual > i { position: absolute; width: 5px; height: 5px; background: var(--mineral-color); opacity: .45; }
 .explore-mineral-visual > i:nth-child(2) { top: 17px; left: 15px; }.explore-mineral-visual > i:nth-child(3) { right: 12px; bottom: 20px; }.explore-mineral-visual > i:nth-child(4) { bottom: 13px; left: 24px; }
