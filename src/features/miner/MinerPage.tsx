@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   createMinerState,
   getMinerTileAt,
+  getMinerZone,
   MINER_GRID_WIDTH,
   MINER_TILE_SIZE,
   MINER_VIEW_ROWS,
@@ -20,6 +21,15 @@ const BOARD_WIDTH = MINER_GRID_WIDTH * MINER_TILE_SIZE;
 const BOARD_HEIGHT = MINER_VIEW_ROWS * MINER_TILE_SIZE;
 
 type BestRun = { depth: number; score: number };
+type MotionState = {
+  fromX: number;
+  fromY: number;
+  toX: number;
+  toY: number;
+  at: number;
+  actionAt: number;
+  action: 'mine' | 'blast' | null;
+};
 
 function readBestRun(): BestRun {
   try {
@@ -43,120 +53,464 @@ function writeBestRun(value: BestRun) {
   }
 }
 
-function drawPixelTile(ctx: CanvasRenderingContext2D, x: number, y: number, tileSize: number, tile: MinerTile, seed: number) {
-  const px = x * tileSize;
-  const py = y * tileSize;
-  const type = tile.type;
-  const palettes: Partial<Record<MinerTileType, [string, string, string]>> = {
-    grass: ['#497c31', '#80b94b', '#a8d66a'],
-    dirt: ['#704326', '#93613a', '#bd8b58'],
-    stone: ['#343b43', '#4b535c', '#68727c'],
-    coal: ['#292e33', '#414950', '#11161a'],
-    copper: ['#70452e', '#b86b3d', '#e7a060'],
-    silver: ['#58636b', '#b8c2c7', '#edf2ee'],
-    gold: ['#705322', '#d2a83c', '#ffe28a'],
-    ruby: ['#61243b', '#d94c68', '#ff9a99'],
-    emerald: ['#174e3c', '#36b77c', '#9affc2'],
-    crystal: ['#34476c', '#71b5e9', '#d5f3ff'],
-    airTank: ['#26495c', '#3ca4c5', '#a4f0ff'],
-    medkit: ['#5d3131', '#d75d5d', '#ffe0cf'],
-    lava: ['#5a241c', '#dc5b27', '#ffd06b'],
-    relic: ['#554321', '#e2bd5c', '#fff2a5'],
-  };
-  const colors = palettes[type] ?? palettes.dirt!;
+function roundedRect(ctx: CanvasRenderingContext2D, x: number, y: number, width: number, height: number, radius: number) {
+  const r = Math.min(radius, width / 2, height / 2);
+  ctx.beginPath();
+  ctx.moveTo(x + r, y);
+  ctx.arcTo(x + width, y, x + width, y + height, r);
+  ctx.arcTo(x + width, y + height, x, y + height, r);
+  ctx.arcTo(x, y + height, x, y, r);
+  ctx.arcTo(x, y, x + width, y, r);
+  ctx.closePath();
+}
 
-  ctx.fillStyle = colors[0];
-  ctx.fillRect(px, py, tileSize, tileSize);
-  ctx.fillStyle = colors[1];
+function hashNoise(seed: number, x: number, y: number, index: number) {
+  const value = Math.sin(seed * 0.00013 + x * 127.1 + y * 311.7 + index * 74.7) * 43_758.5453;
+  return value - Math.floor(value);
+}
 
-  if (type === 'grass') {
-    ctx.fillRect(px, py, tileSize, 5);
-    ctx.fillStyle = colors[2];
-    ctx.fillRect(px + 2, py + 1, 4, 2);
-    ctx.fillRect(px + 13, py + 1, 5, 2);
-    ctx.fillRect(px + 23, py + 1, 3, 2);
-  } else {
-    const seedValue = Math.abs(Math.sin(seed * 0.0001 + x * 12.9898 + y * 78.233) * 43_758.5453);
-    for (let i = 0; i < 7; i += 1) {
-      const n = (seedValue + i * 0.173) % 1;
-      const sx = Math.floor(n * (tileSize - 5));
-      const sy = Math.floor(((n * 7.13 + i * 0.31) % 1) * (tileSize - 5));
-      const swatch = i % 3 === 0 ? colors[2] : colors[1];
-      ctx.fillStyle = swatch;
-      ctx.fillRect(px + sx, py + sy, i % 2 === 0 ? 4 : 3, i % 2 === 0 ? 3 : 2);
+const TILE_PALETTES: Partial<Record<MinerTileType, [string, string, string, string]>> = {
+  grass: ['#294e46', '#477e63', '#9cdb92', '#18352f'],
+  dirt: ['#48372f', '#79513b', '#a97953', '#2b2427'],
+  stone: ['#303b4b', '#657487', '#a4b7c8', '#1d2634'],
+  coal: ['#1e2b36', '#3b4a57', '#75818c', '#101923'],
+  copper: ['#593d35', '#b76f50', '#f0ad79', '#382a29'],
+  silver: ['#3b4b5b', '#a2b9c9', '#ecf7ff', '#25313d'],
+  gold: ['#59451f', '#d2a643', '#ffed9a', '#392b1b'],
+  ruby: ['#4b203c', '#d94f83', '#ffb2c7', '#301a35'],
+  emerald: ['#143c3c', '#2cb48c', '#9bffe0', '#102d35'],
+  amethyst: ['#342957', '#9375e2', '#e3d4ff', '#241d43'],
+  sapphire: ['#163d63', '#4b9ce7', '#b4e6ff', '#122d4e'],
+  uranium: ['#344b25', '#9acb42', '#e6ff88', '#20321e'],
+  crystal: ['#28435a', '#70d4ec', '#e4ffff', '#19324c'],
+  airTank: ['#1e465a', '#39a8ce', '#b2f3ff', '#163247'],
+  medkit: ['#552b3d', '#d65e75', '#ffe4ea', '#392338'],
+  lava: ['#512519', '#dd6031', '#ffd06b', '#321b23'],
+  relic: ['#52401d', '#d9b552', '#fff1aa', '#382b21'],
+};
+
+function drawGem(ctx: CanvasRenderingContext2D, cx: number, cy: number, radius: number, colors: [string, string, string, string], pulse: number) {
+  const [base, middle, light, dark] = colors;
+  const glow = 5 + pulse * 8;
+  ctx.save();
+  ctx.shadowColor = light;
+  ctx.shadowBlur = glow;
+  ctx.beginPath();
+  ctx.moveTo(cx, cy - radius);
+  ctx.lineTo(cx + radius * 0.72, cy - radius * 0.2);
+  ctx.lineTo(cx + radius * 0.48, cy + radius * 0.75);
+  ctx.lineTo(cx, cy + radius);
+  ctx.lineTo(cx - radius * 0.48, cy + radius * 0.75);
+  ctx.lineTo(cx - radius * 0.72, cy - radius * 0.2);
+  ctx.closePath();
+  ctx.fillStyle = base;
+  ctx.fill();
+  ctx.shadowBlur = 0;
+  ctx.beginPath();
+  ctx.moveTo(cx, cy - radius);
+  ctx.lineTo(cx + radius * 0.72, cy - radius * 0.2);
+  ctx.lineTo(cx, cy + radius * 0.1);
+  ctx.lineTo(cx - radius * 0.72, cy - radius * 0.2);
+  ctx.closePath();
+  ctx.fillStyle = light;
+  ctx.globalAlpha = 0.86;
+  ctx.fill();
+  ctx.globalAlpha = 1;
+  ctx.beginPath();
+  ctx.moveTo(cx, cy + radius * 0.1);
+  ctx.lineTo(cx + radius * 0.72, cy - radius * 0.2);
+  ctx.lineTo(cx + radius * 0.48, cy + radius * 0.75);
+  ctx.lineTo(cx, cy + radius);
+  ctx.closePath();
+  ctx.fillStyle = middle;
+  ctx.fill();
+  ctx.beginPath();
+  ctx.moveTo(cx, cy + radius * 0.1);
+  ctx.lineTo(cx - radius * 0.72, cy - radius * 0.2);
+  ctx.lineTo(cx - radius * 0.48, cy + radius * 0.75);
+  ctx.lineTo(cx, cy + radius);
+  ctx.closePath();
+  ctx.fillStyle = dark;
+  ctx.fill();
+  ctx.strokeStyle = 'rgba(255,255,255,.52)';
+  ctx.lineWidth = 0.8;
+  ctx.beginPath();
+  ctx.moveTo(cx, cy - radius + 1);
+  ctx.lineTo(cx - radius * 0.58, cy - radius * 0.18);
+  ctx.stroke();
+  ctx.restore();
+}
+
+function drawTile(ctx: CanvasRenderingContext2D, x: number, y: number, size: number, tile: MinerTile, seed: number, worldY: number, time: number) {
+  const px = x * size;
+  const py = y * size;
+  const colors = TILE_PALETTES[tile.type] ?? TILE_PALETTES.dirt!;
+  const [deep, base, highlight, shadow] = colors;
+  const inset = 1.4;
+  ctx.save();
+
+  const gradient = ctx.createLinearGradient(px + 1, py + 1, px + size, py + size);
+  gradient.addColorStop(0, base);
+  gradient.addColorStop(0.52, deep);
+  gradient.addColorStop(1, shadow);
+  roundedRect(ctx, px + inset, py + inset, size - inset * 2, size - inset * 2, 5);
+  ctx.fillStyle = gradient;
+  ctx.fill();
+
+  ctx.fillStyle = 'rgba(255,255,255,.075)';
+  roundedRect(ctx, px + 2, py + 2, size - 4, 4, 2);
+  ctx.fill();
+  ctx.fillStyle = 'rgba(0,0,0,.2)';
+  roundedRect(ctx, px + 2, py + size - 6, size - 4, 4, 2);
+  ctx.fill();
+
+  const speckCount = tile.type === 'dirt' || tile.type === 'stone' ? 8 : 4;
+  for (let i = 0; i < speckCount; i += 1) {
+    const nx = hashNoise(seed, x, worldY, i * 2);
+    const ny = hashNoise(seed, x, worldY, i * 2 + 1);
+    const dotSize = 1 + (i % 3);
+    ctx.globalAlpha = 0.12 + hashNoise(seed + 11, x, worldY, i) * 0.22;
+    ctx.fillStyle = i % 2 ? highlight : shadow;
+    ctx.beginPath();
+    ctx.arc(px + 5 + nx * (size - 10), py + 6 + ny * (size - 12), dotSize * 0.55, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.globalAlpha = 1;
+
+  if (tile.type === 'grass') {
+    const turf = ctx.createLinearGradient(0, py, 0, py + 12);
+    turf.addColorStop(0, '#a7ed8a');
+    turf.addColorStop(1, '#4b9d71');
+    roundedRect(ctx, px + 1, py + 1, size - 2, 8, 3);
+    ctx.fillStyle = turf;
+    ctx.fill();
+    ctx.fillStyle = 'rgba(196,255,151,.6)';
+    ctx.fillRect(px + 6, py + 2, 9, 1.5);
+    ctx.fillRect(px + 25, py + 3, 5, 1.5);
+  } else if (tile.type === 'dirt') {
+    ctx.strokeStyle = 'rgba(241,190,133,.18)';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.moveTo(px + 8, py + 15);
+    ctx.lineTo(px + 13, py + 19);
+    ctx.lineTo(px + 10, py + 25);
+    ctx.moveTo(px + 25, py + 8);
+    ctx.lineTo(px + 29, py + 13);
+    ctx.stroke();
+  } else if (tile.type === 'stone' || tile.type === 'coal') {
+    ctx.fillStyle = tile.type === 'coal' ? 'rgba(6,12,20,.62)' : 'rgba(190,211,228,.16)';
+    ctx.beginPath();
+    ctx.moveTo(px + 8, py + 10);
+    ctx.lineTo(px + 17, py + 7);
+    ctx.lineTo(px + 29, py + 12);
+    ctx.lineTo(px + 25, py + 27);
+    ctx.lineTo(px + 12, py + 29);
+    ctx.closePath();
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(220,237,255,.18)';
+    ctx.beginPath();
+    ctx.moveTo(px + 8, py + 10);
+    ctx.lineTo(px + 17, py + 7);
+    ctx.lineTo(px + 22, py + 12);
+    ctx.stroke();
+  } else if (['copper', 'silver', 'gold', 'ruby', 'emerald', 'amethyst', 'sapphire', 'uranium', 'crystal'].includes(tile.type)) {
+    const pulse = 0.5 + Math.sin(time / 430 + x * 0.7 + worldY * 0.35) * 0.5;
+    const sizeFactor = tile.type === 'crystal' || tile.type === 'uranium' ? 0.76 : 0.62;
+    drawGem(ctx, px + size / 2, py + size / 2 + 1, size * sizeFactor * 0.5, colors, pulse);
+    if (tile.type === 'gold' || tile.type === 'silver' || tile.type === 'copper') {
+      ctx.strokeStyle = 'rgba(255,240,190,.5)';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(px + 7, py + 27);
+      ctx.lineTo(px + 13, py + 21);
+      ctx.lineTo(px + 17, py + 24);
+      ctx.stroke();
+    }
+  } else if (tile.type === 'airTank') {
+    ctx.shadowColor = '#69dfff';
+    ctx.shadowBlur = 8;
+    roundedRect(ctx, px + 12, py + 8, 16, 25, 6);
+    ctx.fillStyle = '#b7f4ff';
+    ctx.fill();
+    ctx.shadowBlur = 0;
+    roundedRect(ctx, px + 15, py + 5, 10, 6, 2);
+    ctx.fillStyle = '#4cc1e8';
+    ctx.fill();
+    ctx.fillStyle = '#237fa7';
+    roundedRect(ctx, px + 15, py + 17, 10, 8, 3);
+    ctx.fill();
+    ctx.fillStyle = '#e8ffff';
+    ctx.fillRect(px + 17, py + 11, 3, 4);
+  } else if (tile.type === 'medkit') {
+    roundedRect(ctx, px + 7, py + 10, 26, 21, 5);
+    ctx.fillStyle = '#fff0f1';
+    ctx.fill();
+    roundedRect(ctx, px + 16, py + 7, 9, 6, 2);
+    ctx.fillStyle = '#ef8b9b';
+    ctx.fill();
+    ctx.fillStyle = '#d94165';
+    ctx.fillRect(px + 18, py + 14, 4, 13);
+    ctx.fillRect(px + 13, py + 18, 14, 4);
+  } else if (tile.type === 'lava') {
+    const wave = Math.sin(time / 160 + x + worldY) * 2;
+    const lava = ctx.createLinearGradient(0, py + 8, 0, py + size);
+    lava.addColorStop(0, '#ffe16e');
+    lava.addColorStop(0.35, '#ff873b');
+    lava.addColorStop(1, '#ad2f31');
+    ctx.shadowColor = '#ff703b';
+    ctx.shadowBlur = 12;
+    ctx.fillStyle = lava;
+    ctx.beginPath();
+    ctx.moveTo(px + 4, py + 29);
+    ctx.lineTo(px + 7, py + 17 + wave);
+    ctx.lineTo(px + 15, py + 21 - wave);
+    ctx.lineTo(px + 23, py + 13 + wave);
+    ctx.lineTo(px + 34, py + 18);
+    ctx.lineTo(px + 35, py + 35);
+    ctx.lineTo(px + 4, py + 35);
+    ctx.closePath();
+    ctx.fill();
+    ctx.shadowBlur = 0;
+  } else if (tile.type === 'relic') {
+    const pulse = 0.55 + Math.sin(time / 280) * 0.25;
+    drawGem(ctx, px + size / 2, py + size / 2, size * 0.43, colors, pulse);
+    ctx.strokeStyle = `rgba(255,233,154,${0.4 + pulse * 0.5})`;
+    ctx.lineWidth = 1.4;
+    ctx.beginPath();
+    ctx.arc(px + size / 2, py + size / 2, size * (0.36 + pulse * 0.05), 0, Math.PI * 2);
+    ctx.stroke();
+  }
+
+  ctx.strokeStyle = 'rgba(220,242,255,.14)';
+  ctx.lineWidth = 0.9;
+  roundedRect(ctx, px + 1.2, py + 1.2, size - 2.4, size - 2.4, 5);
+  ctx.stroke();
+  ctx.strokeStyle = 'rgba(0,0,0,.36)';
+  ctx.beginPath();
+  ctx.moveTo(px + 3, py + size - 2);
+  ctx.lineTo(px + size - 3, py + size - 2);
+  ctx.stroke();
+  ctx.restore();
+}
+
+function drawMiner(ctx: CanvasRenderingContext2D, x: number, y: number, size: number, time: number, action: MotionState['action']) {
+  const cx = x * size + size / 2;
+  const cy = y * size + size / 2;
+  const bob = Math.sin(time / 190) * 1.6;
+  const swing = action === 'mine' ? Math.sin(time / 55) * 0.8 : Math.sin(time / 700) * 0.12;
+  ctx.save();
+  ctx.translate(cx, cy + bob);
+
+  ctx.fillStyle = 'rgba(0,0,0,.42)';
+  ctx.beginPath();
+  ctx.ellipse(0, 15, 13, 4.5, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Backpack and suit silhouette.
+  ctx.shadowColor = '#54e6d3';
+  ctx.shadowBlur = 10;
+  roundedRect(ctx, -13, -2, 8, 19, 4);
+  ctx.fillStyle = '#1a7580';
+  ctx.fill();
+  ctx.shadowBlur = 0;
+  roundedRect(ctx, -10, -5, 20, 22, 6);
+  const suit = ctx.createLinearGradient(-9, -6, 10, 17);
+  suit.addColorStop(0, '#b8fff0');
+  suit.addColorStop(0.3, '#38c8b7');
+  suit.addColorStop(1, '#087e89');
+  ctx.fillStyle = suit;
+  ctx.fill();
+  ctx.strokeStyle = 'rgba(221,255,248,.72)';
+  ctx.lineWidth = 1.1;
+  ctx.stroke();
+
+  // Shoulder lamps and utility belt.
+  ctx.fillStyle = '#f6c56e';
+  ctx.beginPath();
+  ctx.arc(-8, -2, 2.5, 0, Math.PI * 2);
+  ctx.arc(8, -2, 2.5, 0, Math.PI * 2);
+  ctx.fill();
+  roundedRect(ctx, -9, 10, 18, 4, 2);
+  ctx.fillStyle = '#1b3c4d';
+  ctx.fill();
+  ctx.fillStyle = '#f6bd63';
+  ctx.fillRect(-2, 10, 4, 4);
+
+  // Boots.
+  ctx.fillStyle = '#12394d';
+  roundedRect(ctx, -9, 15, 7, 5, 2);
+  ctx.fill();
+  roundedRect(ctx, 3, 15, 7, 5, 2);
+  ctx.fill();
+  ctx.fillStyle = '#73f2dd';
+  ctx.fillRect(-8, 18, 5, 1.3);
+  ctx.fillRect(4, 18, 5, 1.3);
+
+  // Helmet with illuminated visor.
+  ctx.shadowColor = '#71f4ec';
+  ctx.shadowBlur = 13;
+  ctx.beginPath();
+  ctx.arc(0, -11, 12, Math.PI, 0);
+  ctx.lineTo(12, -8);
+  ctx.quadraticCurveTo(0, 1, -12, -8);
+  ctx.closePath();
+  const helmet = ctx.createLinearGradient(0, -24, 0, -3);
+  helmet.addColorStop(0, '#f2fff8');
+  helmet.addColorStop(0.38, '#8cebd9');
+  helmet.addColorStop(1, '#267f94');
+  ctx.fillStyle = helmet;
+  ctx.fill();
+  ctx.shadowBlur = 0;
+  ctx.beginPath();
+  ctx.ellipse(0, -10, 8.5, 5.3, 0, 0, Math.PI * 2);
+  const visor = ctx.createLinearGradient(-7, -15, 7, -5);
+  visor.addColorStop(0, '#2b667f');
+  visor.addColorStop(0.5, '#183e62');
+  visor.addColorStop(1, '#63e5d9');
+  ctx.fillStyle = visor;
+  ctx.fill();
+  ctx.strokeStyle = 'rgba(224,255,247,.8)';
+  ctx.lineWidth = 1;
+  ctx.stroke();
+  ctx.fillStyle = 'rgba(255,255,255,.72)';
+  ctx.beginPath();
+  ctx.ellipse(-3, -12, 2.3, 1, -0.5, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Animated high-tech pickaxe.
+  ctx.save();
+  ctx.translate(11, -2);
+  ctx.rotate(-0.45 + swing);
+  roundedRect(ctx, -1.5, -1, 3, 19, 1.5);
+  ctx.fillStyle = '#c28b56';
+  ctx.fill();
+  ctx.shadowColor = '#c5f8ff';
+  ctx.shadowBlur = 7;
+  ctx.fillStyle = '#d9f4f3';
+  ctx.beginPath();
+  ctx.moveTo(-9, -4);
+  ctx.lineTo(9, -8);
+  ctx.lineTo(7, -3);
+  ctx.lineTo(0, 0);
+  ctx.lineTo(-8, 1);
+  ctx.closePath();
+  ctx.fill();
+  ctx.shadowBlur = 0;
+  ctx.restore();
+  ctx.restore();
+}
+
+function drawMinerScene(ctx: CanvasRenderingContext2D, game: MinerState, time: number, motion: MotionState) {
+  const cameraTop = Math.max(0, game.y - 7);
+  const background = ctx.createLinearGradient(0, 0, BOARD_WIDTH, BOARD_HEIGHT);
+  background.addColorStop(0, '#08121e');
+  background.addColorStop(0.55, '#111e2c');
+  background.addColorStop(1, '#101421');
+  ctx.fillStyle = background;
+  ctx.fillRect(0, 0, BOARD_WIDTH, BOARD_HEIGHT);
+
+  // Deep-space particles give the empty shafts a sense of scale.
+  for (let i = 0; i < 54; i += 1) {
+    const x = hashNoise(game.seed, i, 7, 2) * BOARD_WIDTH;
+    const drift = (time * (0.004 + (i % 4) * 0.001) + i * 31) % BOARD_HEIGHT;
+    const y = drift;
+    const alpha = 0.12 + (Math.sin(time / 800 + i) + 1) * 0.09;
+    ctx.fillStyle = `rgba(132,207,218,${alpha})`;
+    ctx.beginPath();
+    ctx.arc(x, y, 0.6 + (i % 3) * 0.35, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  for (let row = 0; row < MINER_VIEW_ROWS; row += 1) {
+    const worldY = cameraTop + row;
+    for (let col = 0; col < MINER_GRID_WIDTH; col += 1) {
+      const tile = getMinerTileAt(game, col, worldY);
+      const px = col * MINER_TILE_SIZE;
+      const py = row * MINER_TILE_SIZE;
+      if (!tile) {
+        const open = ctx.createLinearGradient(px, py, px + MINER_TILE_SIZE, py + MINER_TILE_SIZE);
+        open.addColorStop(0, worldY < 2 ? '#183d3d' : '#101f2d');
+        open.addColorStop(1, worldY < 2 ? '#102a35' : '#0b1524');
+        ctx.fillStyle = open;
+        ctx.fillRect(px, py, MINER_TILE_SIZE, MINER_TILE_SIZE);
+        ctx.strokeStyle = 'rgba(130,206,214,.055)';
+        ctx.lineWidth = 1;
+        ctx.strokeRect(px + 0.5, py + 0.5, MINER_TILE_SIZE - 1, MINER_TILE_SIZE - 1);
+        if ((col * 5 + worldY * 3) % 17 === 0) {
+          ctx.fillStyle = 'rgba(132,223,221,.2)';
+          ctx.beginPath();
+          ctx.arc(px + 10 + (col % 3) * 5, py + 12 + (worldY % 4) * 4, 1.1, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      } else {
+        drawTile(ctx, col, row, MINER_TILE_SIZE, tile, game.seed, worldY, time);
+        const key = minerTileKey(col, worldY);
+        if (game.hits[key]) {
+          const severity = game.hits[key] > 1 ? 1 : 0.75;
+          ctx.strokeStyle = `rgba(231,248,255,${severity})`;
+          ctx.lineWidth = 1.4;
+          ctx.beginPath();
+          ctx.moveTo(px + 9, py + 8);
+          ctx.lineTo(px + 21, py + 17);
+          ctx.lineTo(px + 15, py + 26);
+          ctx.moveTo(px + 21, py + 17);
+          ctx.lineTo(px + 31, py + 10);
+          ctx.stroke();
+          ctx.strokeStyle = 'rgba(3,10,19,.65)';
+          ctx.lineWidth = 2;
+          ctx.stroke();
+        }
+      }
     }
   }
 
-  if (['coal', 'copper', 'silver', 'gold', 'ruby', 'emerald', 'crystal'].includes(type)) {
-    ctx.fillStyle = colors[2];
-    ctx.fillRect(px + 10, py + 8, 8, 4);
-    ctx.fillRect(px + 7, py + 12, 14, 5);
-    ctx.fillStyle = colors[1];
-    ctx.fillRect(px + 11, py + 6, 6, 13);
-  }
-  if (type === 'airTank') {
-    ctx.fillStyle = '#d6f7ff';
-    ctx.fillRect(px + 10, py + 6, 9, 17);
-    ctx.fillStyle = '#2284a4';
-    ctx.fillRect(px + 12, py + 3, 5, 4);
-    ctx.fillRect(px + 12, py + 12, 5, 5);
-  }
-  if (type === 'medkit') {
-    ctx.fillStyle = '#f9eee2';
-    ctx.fillRect(px + 7, py + 8, 14, 12);
-    ctx.fillStyle = '#ce373f';
-    ctx.fillRect(px + 13, py + 9, 3, 10);
-    ctx.fillRect(px + 10, py + 12, 9, 3);
-  }
-  if (type === 'lava') {
-    ctx.fillStyle = '#ffb13b';
-    ctx.fillRect(px + 4, py + 7, 7, 3);
-    ctx.fillRect(px + 13, py + 15, 11, 4);
-    ctx.fillStyle = '#ffe478';
-    ctx.fillRect(px + 8, py + 12, 3, 5);
-  }
-  if (type === 'relic') {
-    ctx.fillStyle = '#fff4b1';
-    ctx.fillRect(px + 12, py + 4, 4, 20);
-    ctx.fillRect(px + 4, py + 12, 20, 4);
-    ctx.fillStyle = '#f6d66e';
-    ctx.fillRect(px + 9, py + 9, 10, 10);
+  const movementProgress = Math.min(1, Math.max(0, (time - motion.at) / 145));
+  const eased = 1 - Math.pow(1 - movementProgress, 3);
+  const playerX = motion.fromX + (motion.toX - motion.fromX) * eased;
+  const playerY = motion.fromY + (motion.toY - motion.fromY) * eased - cameraTop;
+  const px = playerX * MINER_TILE_SIZE + MINER_TILE_SIZE / 2;
+  const py = playerY * MINER_TILE_SIZE + MINER_TILE_SIZE / 2;
+
+  // Dynamic miner headlamp.
+  const lamp = ctx.createRadialGradient(px, py, 8, px, py, 178);
+  lamp.addColorStop(0, 'rgba(106,238,218,.18)');
+  lamp.addColorStop(0.42, 'rgba(75,168,191,.075)');
+  lamp.addColorStop(1, 'rgba(5,12,22,0)');
+  ctx.fillStyle = lamp;
+  ctx.fillRect(0, 0, BOARD_WIDTH, BOARD_HEIGHT);
+
+  if (motion.action && time - motion.actionAt < 520) {
+    const age = Math.max(0, time - motion.actionAt);
+    const progress = age / 520;
+    const burstX = (motion.toX * MINER_TILE_SIZE) + MINER_TILE_SIZE / 2;
+    const burstY = (motion.toY - cameraTop) * MINER_TILE_SIZE + MINER_TILE_SIZE / 2;
+    for (let i = 0; i < (motion.action === 'blast' ? 26 : 9); i += 1) {
+      const angle = i * 2.399;
+      const speed = 5 + (i % 5) * 2.2;
+      const radius = progress * speed * 7;
+      ctx.globalAlpha = Math.max(0, 1 - progress);
+      ctx.fillStyle = motion.action === 'blast' ? (i % 2 ? '#ffb36b' : '#83f0e2') : (i % 2 ? '#f5cb83' : '#8be9e2');
+      ctx.beginPath();
+      ctx.arc(burstX + Math.cos(angle) * radius, burstY + Math.sin(angle) * radius, motion.action === 'blast' ? 2.5 : 1.8, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+    if (motion.action === 'blast') {
+      ctx.strokeStyle = `rgba(255,187,115,${Math.max(0, 0.65 - progress)})`;
+      ctx.lineWidth = 3 + progress * 5;
+      ctx.beginPath();
+      ctx.arc(burstX, burstY, progress * 125, 0, Math.PI * 2);
+      ctx.stroke();
+    }
   }
 
-  ctx.strokeStyle = type === 'grass' ? '#3d662c' : 'rgba(10, 13, 14, .38)';
-  ctx.lineWidth = 1;
-  ctx.strokeRect(px + 0.5, py + 0.5, tileSize - 1, tileSize - 1);
-}
+  drawMiner(ctx, playerX, playerY, MINER_TILE_SIZE, time, motion.action && time - motion.actionAt < 520 ? motion.action : null);
 
-function drawMiner(ctx: CanvasRenderingContext2D, x: number, y: number, tileSize: number) {
-  const px = x * tileSize;
-  const py = y * tileSize;
-  const unit = tileSize / 28;
-  const rect = (rx: number, ry: number, rw: number, rh: number, color: string) => {
-    ctx.fillStyle = color;
-    ctx.fillRect(px + rx * unit, py + ry * unit, rw * unit, rh * unit);
-  };
-
-  rect(4, 24, 20, 3, 'rgba(0,0,0,.32)');
-  rect(7, 20, 5, 6, '#183d8e');
-  rect(17, 20, 5, 6, '#183d8e');
-  rect(6, 25, 7, 2, '#30231b');
-  rect(16, 25, 7, 2, '#30231b');
-  rect(5, 10, 18, 12, '#d83c25');
-  rect(2, 12, 5, 8, '#ed4b2c');
-  rect(21, 12, 5, 8, '#ed4b2c');
-  rect(8, 7, 12, 9, '#f2b66e');
-  rect(8, 5, 12, 4, '#a35f2d');
-  rect(10, 10, 2, 2, '#35231c');
-  rect(16, 10, 2, 2, '#35231c');
-  rect(12, 13, 5, 2, '#7b3828');
-  rect(6, 4, 17, 3, '#d38a32');
-  rect(9, 1, 11, 4, '#8a4c24');
-  rect(12, 0, 5, 2, '#bb7430');
-  // Pickaxe, angled over the miner's shoulder.
-  rect(21, 4, 2, 10, '#8c603d');
-  rect(19, 3, 8, 2, '#aeb8bf');
-  rect(24, 1, 3, 3, '#69747d');
+  const vignette = ctx.createRadialGradient(BOARD_WIDTH / 2, BOARD_HEIGHT / 2, BOARD_HEIGHT * 0.2, BOARD_WIDTH / 2, BOARD_HEIGHT / 2, BOARD_WIDTH * 0.65);
+  vignette.addColorStop(0, 'rgba(0,0,0,0)');
+  vignette.addColorStop(1, 'rgba(2,7,17,.36)');
+  ctx.fillStyle = vignette;
+  ctx.fillRect(0, 0, BOARD_WIDTH, BOARD_HEIGHT);
 }
 
 function formatNumber(value: number) {
@@ -169,11 +523,16 @@ function statLabel(value: number) {
 
 export function MinerPage() {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const gameRef = useRef<MinerState>(null);
+  const previousGameRef = useRef<MinerState>(null);
+  const motionRef = useRef<MotionState>({ fromX: 12, fromY: 0, toX: 12, toY: 0, at: 0, actionAt: 0, action: null });
   const [game, setGame] = useState<MinerState>(() => createMinerState());
   const [best, setBest] = useState<BestRun>(() => readBestRun());
 
   const depth = game.y * 10;
   const depthProgress = Math.min(100, (depth / (MINER_TARGET_DEPTH * 10)) * 100);
+  const zone = getMinerZone(game.y);
+  const xpProgress = Math.min(100, (game.xp / (game.level * 100)) * 100);
 
   const dispatchMove = useCallback((dx: number, dy: number) => {
     setGame((current) => moveMiner(current, dx, dy));
@@ -181,24 +540,58 @@ export function MinerPage() {
 
   const startOrResume = useCallback(() => {
     setGame((current) => current.status === 'ready' || current.status === 'paused'
-      ? { ...current, status: 'playing', message: current.status === 'ready' ? 'Expedition started. Keep your oxygen above zero.' : 'Back to the mine.' }
+      ? { ...current, status: 'playing', message: current.status === 'ready' ? 'Drop sequence confirmed. Keep your oxygen above zero.' : 'Systems online. Back to the excavation.' }
       : current);
   }, []);
 
-  const restart = useCallback(() => setGame(createMinerState()), []);
+  const restart = useCallback(() => {
+    const next = createMinerState();
+    previousGameRef.current = null;
+    motionRef.current = { fromX: next.x, fromY: next.y, toX: next.x, toY: next.y, at: performance.now(), actionAt: 0, action: null };
+    setGame(next);
+  }, []);
 
   const pause = useCallback(() => {
     setGame((current) => current.status === 'playing'
-      ? { ...current, status: 'paused', message: 'Expedition paused.' }
+      ? { ...current, status: 'paused', message: 'Expedition suspended. All systems are safe.' }
       : current.status === 'paused'
-        ? { ...current, status: 'playing', message: 'Back to the mine.' }
+        ? { ...current, status: 'playing', message: 'Systems online. Back to the excavation.' }
         : current);
   }, []);
 
   const blast = useCallback(() => setGame((current) => useMinerDynamite(current)), []);
 
   useEffect(() => {
+    const previous = previousGameRef.current;
+    gameRef.current = game;
+    if (previous) {
+      const now = performance.now();
+      if (previous.x !== game.x || previous.y !== game.y) {
+        motionRef.current = {
+          ...motionRef.current,
+          fromX: previous.x,
+          fromY: previous.y,
+          toX: game.x,
+          toY: game.y,
+          at: now,
+        };
+      }
+      if (previous.mined !== game.mined) {
+        motionRef.current = { ...motionRef.current, actionAt: now, action: 'mine' };
+      }
+      if (previous.dynamite !== game.dynamite) {
+        motionRef.current = { ...motionRef.current, actionAt: now, action: 'blast' };
+      }
+    } else {
+      motionRef.current = { fromX: game.x, fromY: game.y, toX: game.x, toY: game.y, at: performance.now(), actionAt: 0, action: null };
+    }
+    previousGameRef.current = game;
+  }, [game]);
+
+  useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
+      const target = event.target as HTMLElement | null;
+      if (target && ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName)) return;
       const key = event.key.toLowerCase();
       const direction: Record<string, [number, number]> = {
         arrowup: [0, -1], w: [0, -1],
@@ -215,60 +608,45 @@ export function MinerPage() {
         pause();
       } else if (key === 'enter') {
         startOrResume();
+      } else if (key === 'e') {
+        blast();
       }
     };
 
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [dispatchMove, pause, startOrResume]);
+  }, [blast, dispatchMove, pause, startOrResume]);
 
   useEffect(() => {
     const canvas = canvasRef.current;
-    const ctx = canvas?.getContext('2d');
-    if (!canvas || !ctx) return;
+    const ctx = canvas?.getContext('2d', { alpha: false });
+    if (!canvas || !ctx) return undefined;
 
     const pixelRatio = Math.min(2, window.devicePixelRatio || 1);
     canvas.width = BOARD_WIDTH * pixelRatio;
     canvas.height = BOARD_HEIGHT * pixelRatio;
     ctx.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0);
-    ctx.imageSmoothingEnabled = false;
+    ctx.imageSmoothingEnabled = true;
 
-    ctx.fillStyle = '#111a1d';
-    ctx.fillRect(0, 0, BOARD_WIDTH, BOARD_HEIGHT);
-    const cameraTop = Math.max(0, game.y - 8);
-
-    for (let row = 0; row < MINER_VIEW_ROWS; row += 1) {
-      const worldY = cameraTop + row;
-      for (let col = 0; col < MINER_GRID_WIDTH; col += 1) {
-        const tile = getMinerTileAt(game, col, worldY);
-        if (!tile) {
-          ctx.fillStyle = worldY < 2 ? '#182a2d' : '#1a2428';
-          ctx.fillRect(col * MINER_TILE_SIZE, row * MINER_TILE_SIZE, MINER_TILE_SIZE, MINER_TILE_SIZE);
-          if ((col + worldY) % 5 === 0) {
-            ctx.fillStyle = 'rgba(150,185,173,.12)';
-            ctx.fillRect(col * MINER_TILE_SIZE + 12, row * MINER_TILE_SIZE + 10, 2, 2);
-          }
-        } else {
-          drawPixelTile(ctx, col, row, MINER_TILE_SIZE, tile, game.seed);
-          const key = minerTileKey(col, worldY);
-          if (game.hits[key]) {
-            ctx.strokeStyle = 'rgba(255,235,184,.9)';
-            ctx.lineWidth = 2;
-            ctx.beginPath();
-            ctx.moveTo(col * MINER_TILE_SIZE + 7, row * MINER_TILE_SIZE + 7);
-            ctx.lineTo(col * MINER_TILE_SIZE + 15, row * MINER_TILE_SIZE + 15);
-            ctx.lineTo(col * MINER_TILE_SIZE + 10, row * MINER_TILE_SIZE + 23);
-            ctx.stroke();
-          }
-        }
+    let frame = 0;
+    let lastPaint = 0;
+    let lastRenderedGame: MinerState | null = null;
+    const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const animate = (time: number) => {
+      const activeGame = gameRef.current;
+      const shouldPaint = reduceMotion
+        ? activeGame !== lastRenderedGame
+        : time - lastPaint > 30;
+      if (shouldPaint && activeGame) {
+        drawMinerScene(ctx, activeGame, time, motionRef.current);
+        lastRenderedGame = activeGame;
+        lastPaint = time;
       }
-    }
-
-    const playerScreenY = game.y - cameraTop;
-    if (playerScreenY >= 0 && playerScreenY < MINER_VIEW_ROWS) {
-      drawMiner(ctx, game.x, playerScreenY, MINER_TILE_SIZE);
-    }
-  }, [game]);
+      frame = window.requestAnimationFrame(animate);
+    };
+    frame = window.requestAnimationFrame(animate);
+    return () => window.cancelAnimationFrame(frame);
+  }, []);
 
   useEffect(() => {
     const currentDepth = game.y * 10;
@@ -283,51 +661,56 @@ export function MinerPage() {
   }, [best, game.score, game.y]);
 
   const overlayTitle = game.status === 'won'
-    ? 'Core recovered!'
+    ? 'Core recovered'
     : game.status === 'over'
-      ? 'Expedition ended'
+      ? 'Expedition complete'
       : game.status === 'paused'
-        ? 'Taking a breather?'
-        : 'Ready to dig?';
+        ? 'Systems on standby'
+        : 'Ready to descend?';
 
   return (
     <section className="route-view miner-page" aria-label="Miner game">
-      <header className="miner-heading">
-        <div>
-          <span className="miner-eyebrow"><span className="miner-eyebrow-dot" /> UNDERGROUND EXPEDITION</span>
-          <h1>MINER <span>—</span> DEEP DOWN</h1>
-          <p>Dig through the earth, collect rare minerals and bring the ancient core back to the surface.</p>
+      <header className="miner-hero">
+        <div className="miner-hero-copy">
+          <span className="miner-eyebrow"><i /> HOLLlD EXPLORATION DIVISION <b>·</b> SEASON 2026</span>
+          <h1>THE <span>DEEP</span> RUN</h1>
+          <p>Descend into a living world. Read the geology, upgrade your drill, and extract what has never seen daylight.</p>
+          <div className="miner-hero-tags"><span>✦ ROGUELITE MINING</span><span>◈ PROCEDURAL GEOLOGY</span><span>⌁ LIVE EXPEDITION</span></div>
         </div>
-        <div className="miner-mission-chip">
-          <span className="miner-mission-icon" aria-hidden="true">✦</span>
-          <span><small>MAIN OBJECTIVE</small><strong>Find the core · 550 m</strong></span>
+        <div className="miner-mission-card">
+          <div className="miner-mission-orb"><span>✧</span></div>
+          <div className="miner-mission-copy"><small>PRIMARY SIGNAL</small><strong>THE ANCIENT CORE</strong><span>550 METRES BELOW</span></div>
+          <div className="miner-mission-ping"><i /></div>
         </div>
       </header>
 
-      <div className="miner-hud" aria-live="polite">
-        <div className="miner-stat"><span>DEPTH</span><strong>{formatNumber(depth)}<small>m</small></strong></div>
-        <div className="miner-stat"><span>ORE SCORE</span><strong>{formatNumber(game.score)}</strong></div>
-        <div className="miner-stat miner-stat--oxygen">
-          <span>OXYGEN</span>
+      <section className="miner-hud" aria-live="polite">
+        <div className="miner-stat miner-stat--depth"><span><i className="miner-stat-icon">⌖</i> DEPTH REACHED</span><strong>{formatNumber(depth)}<small>m</small></strong><em>{zone.name}</em></div>
+        <div className="miner-stat miner-stat--score"><span><i className="miner-stat-icon">✧</i> EXTRACTION VALUE</span><strong>{formatNumber(game.score)}</strong><em>{game.combo >= 2 ? `${game.combo}× mineral streak active` : 'Keep the haul coming'}</em></div>
+        <div className={`miner-stat miner-stat--oxygen ${game.oxygen < 30 ? 'is-critical' : ''}`}>
+          <span><i className="miner-stat-icon">◉</i> OXYGEN RESERVE</span>
           <strong>{statLabel(game.oxygen)}<small>%</small></strong>
-          <i><b style={{ width: `${game.oxygen}%` }} /></i>
+          <i className="miner-meter"><b style={{ width: `${game.oxygen}%` }} /></i>
+          <em>{game.oxygen < 30 ? 'Critical · find an air capsule' : 'Life-support nominal'}</em>
         </div>
         <div className="miner-stat miner-stat--health">
-          <span>HEARTS</span>
-          <strong aria-label={`${game.health} of 3 hearts`}>{'♥'.repeat(game.health)}<small>{'♡'.repeat(3 - game.health)}</small></strong>
+          <span><i className="miner-stat-icon">♡</i> SUIT INTEGRITY</span>
+          <strong>{'◆'.repeat(game.health)}<small>{'◇'.repeat(3 - game.health)}</small></strong>
+          <em>{game.health}/3 protection cells</em>
         </div>
-      </div>
+      </section>
 
-      <div className="miner-progress" aria-label={`Expedition progress ${Math.round(depthProgress)} percent`}>
-        <div><span>DESCENT PROGRESS</span><strong>{formatNumber(depth)} / 550 m</strong></div>
-        <i><b style={{ width: `${depthProgress}%` }} /></i>
+      <div className="miner-progress-wrap">
+        <div className="miner-progress-copy"><span>DESCENT TELEMETRY <b>·</b> {zone.subtitle}</span><strong>{formatNumber(depth)} <small>/ 550 m</small></strong></div>
+        <div className="miner-progress-track"><i style={{ width: `${depthProgress}%` }} /><b style={{ left: `${depthProgress}%` }} /></div>
+        <div className="miner-progress-labels"><span>SURFACE</span><span>CORE SIGNAL</span></div>
       </div>
 
       <div className="miner-layout">
-        <div className="miner-board-frame">
+        <section className="miner-board-panel">
           <div className="miner-board-topline">
-            <span><i /> LIVE EXCAVATION</span>
-            <span>SECTOR {String(Math.floor(depth / 100) + 1).padStart(2, '0')}</span>
+            <div className="miner-board-live"><i /><span>EXCAVATION FEED</span><b>LIVE</b></div>
+            <div className="miner-board-location"><span>{zone.name}</span><b>SECTOR {String(Math.floor(depth / 100) + 1).padStart(2, '0')}</b></div>
           </div>
           <div className="miner-canvas-wrap">
             <canvas
@@ -335,90 +718,104 @@ export function MinerPage() {
               className="miner-canvas"
               width={BOARD_WIDTH}
               height={BOARD_HEIGHT}
-              aria-label="Pixel-art underground mine. Use the arrow keys or the controls to dig in four directions."
+              aria-label="Animated underground excavation. Use the arrow keys or WASD to move and mine."
               role="img"
             />
+            <div className="miner-board-corner miner-board-corner--tl">DEPTH // {formatNumber(depth)}M</div>
+            <div className="miner-board-corner miner-board-corner--tr">GEO-SCAN <i /></div>
             {game.status !== 'playing' ? (
               <div className={`miner-overlay miner-overlay--${game.status}`}>
                 <div className="miner-overlay-card">
-                  <span className="miner-overlay-pick" aria-hidden="true">⛏</span>
-                  <small>{game.status === 'won' ? 'MISSION COMPLETE' : game.status === 'over' ? 'SHIFT COMPLETE' : 'EXPEDITION CONTROL'}</small>
+                  <div className="miner-overlay-emblem"><span>{game.status === 'won' ? '✧' : game.status === 'over' ? '◈' : '⛏'}</span></div>
+                  <small>{game.status === 'won' ? 'MISSION ACCOMPLISHED' : game.status === 'over' ? 'EXPEDITION REPORT' : game.status === 'paused' ? 'SYSTEMS PAUSED' : 'READY FOR DESCENT'}</small>
                   <h2>{overlayTitle}</h2>
                   <p>{game.status === 'won'
-                    ? `You recovered the core with ${formatNumber(game.score)} points.`
+                    ? `The core is secured. ${formatNumber(game.score)} extraction points recorded.`
                     : game.status === 'over'
-                      ? `You reached ${formatNumber(depth)} metres and collected ${formatNumber(game.score)} points.`
+                      ? `You reached ${formatNumber(depth)} metres and recovered ${formatNumber(game.score)} points.`
                       : game.status === 'paused'
-                        ? 'Your miner is safe. Resume when you are ready.'
-                        : 'A forgotten core is waiting 550 metres below. Keep an eye on your oxygen.'}</p>
-                  {game.status === 'ready' ? <button type="button" className="miner-primary-button" onClick={startOrResume}>START EXPEDITION <span>↘</span></button> : null}
-                  {game.status === 'paused' ? <button type="button" className="miner-primary-button" onClick={startOrResume}>RESUME DIGGING <span>↗</span></button> : null}
-                  {game.status === 'over' || game.status === 'won' ? <button type="button" className="miner-primary-button" onClick={restart}>NEW EXPEDITION <span>↻</span></button> : null}
+                        ? 'Your equipment is secure. Resume the expedition when ready.'
+                        : 'A signal is pulsing 550 metres below. Your drill is charged. The rest is up to you.'}</p>
+                  {game.status === 'ready' ? <button type="button" className="miner-primary-button" onClick={startOrResume}>INITIALISE EXPEDITION <span>↘</span></button> : null}
+                  {game.status === 'paused' ? <button type="button" className="miner-primary-button" onClick={startOrResume}>RESUME DESCENT <span>↗</span></button> : null}
+                  {game.status === 'over' || game.status === 'won' ? <button type="button" className="miner-primary-button" onClick={restart}>START NEW RUN <span>↻</span></button> : null}
                 </div>
               </div>
             ) : null}
           </div>
           <div className="miner-board-footer">
-            <span>{game.message}</span>
-            <span>BEST {formatNumber(best.depth)} m</span>
+            <div className="miner-message-pulse"><i /><span>{game.message}</span></div>
+            <span className="miner-best-inline">PERSONAL BEST <b>{formatNumber(best.depth)}M</b></span>
           </div>
-        </div>
+        </section>
 
         <aside className="miner-side-panel">
-          <section className="miner-control-card">
-            <header><span>01 / MOVEMENT</span><small>KEYBOARD</small></header>
-            <div className="miner-dpad" aria-label="Mining movement controls">
-              <button type="button" className="miner-dpad-up" onClick={() => dispatchMove(0, -1)} aria-label="Dig up">↑</button>
-              <button type="button" className="miner-dpad-left" onClick={() => dispatchMove(-1, 0)} aria-label="Dig left">←</button>
-              <button type="button" className="miner-dpad-down" onClick={() => dispatchMove(0, 1)} aria-label="Dig down">↓</button>
-              <button type="button" className="miner-dpad-right" onClick={() => dispatchMove(1, 0)} aria-label="Dig right">→</button>
+          <section className="miner-control-card miner-pilot-card">
+            <header><span><b>01</b> PILOT CONTROL</span><small>INPUT READY</small></header>
+            <div className="miner-pilot-layout">
+              <div className="miner-dpad" aria-label="Mining movement controls">
+                <button type="button" className="miner-dpad-up" onClick={() => dispatchMove(0, -1)} aria-label="Dig up">↑</button>
+                <button type="button" className="miner-dpad-left" onClick={() => dispatchMove(-1, 0)} aria-label="Dig left">←</button>
+                <button type="button" className="miner-dpad-down" onClick={() => dispatchMove(0, 1)} aria-label="Dig down">↓</button>
+                <button type="button" className="miner-dpad-right" onClick={() => dispatchMove(1, 0)} aria-label="Dig right">→</button>
+              </div>
+              <div className="miner-key-guide"><span><kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd></span><small>OR ARROW KEYS</small><small className="miner-key-alt"><kbd>E</kbd> BLAST</small></div>
             </div>
-            <p>Use <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> or the arrow keys to move and mine.</p>
             <div className="miner-control-actions">
               <button type="button" onClick={pause} disabled={game.status === 'ready' || game.status === 'over' || game.status === 'won'}>{game.status === 'paused' ? 'RESUME' : 'PAUSE'} <span>Ⅱ</span></button>
-              <button type="button" onClick={restart}>RESTART <span>↻</span></button>
+              <button type="button" onClick={restart}>NEW RUN <span>↻</span></button>
             </div>
           </section>
 
           <section className="miner-control-card miner-tools-card">
-            <header><span>02 / EQUIPMENT</span><small>LIMITED</small></header>
+            <header><span><b>02</b> FIELD EQUIPMENT</span><small>TACTICAL</small></header>
             <button type="button" className="miner-dynamite-button" onClick={blast} disabled={game.status !== 'playing' || game.dynamite <= 0}>
               <span className="miner-dynamite-icon" aria-hidden="true">✹</span>
-              <span><strong>BLAST ZONE</strong><small>Clear the 3 × 3 area around you</small></span>
+              <span><strong>SEISMIC CHARGE</strong><small>Clear a 3 × 3 extraction zone</small></span>
               <b>×{game.dynamite}</b>
             </button>
-            <p className="miner-tool-note">Stone and rare gems need two hits. Dynamite clears nearby blocks in one blast.</p>
+            <p className="miner-tool-note">A controlled blast clears nearby rock and exposes hidden deposits. Charges are limited.</p>
+          </section>
+
+          <section className="miner-control-card miner-upgrade-card">
+            <header><span><b>03</b> DRILL PROGRESSION</span><small>LVL {String(game.level).padStart(2, '0')}</small></header>
+            <div className="miner-upgrade-head"><span>MK-{Math.min(9, game.level).toString().padStart(2, '0')} EXCAVATOR</span><strong>{formatNumber(game.xp)} <small>XP</small></strong></div>
+            <div className="miner-xp-track"><i style={{ width: `${xpProgress}%` }} /></div>
+            <p>Every extraction earns experience. Higher drill levels break reinforced material faster.</p>
           </section>
 
           <section className="miner-control-card miner-haul-card">
-            <header><span>03 / YOUR HAUL</span><small>THIS RUN</small></header>
+            <header><span><b>04</b> LIVE MANIFEST</span><small>{game.mined} RECOVERED</small></header>
             <div className="miner-haul-grid">
-              <HaulItem color="#66737c" label="Coal" count={game.inventory.coal} />
-              <HaulItem color="#d58b54" label="Copper" count={game.inventory.copper} />
-              <HaulItem color="#d4dfe3" label="Silver" count={game.inventory.silver} />
-              <HaulItem color="#f2c65f" label="Gold" count={game.inventory.gold} />
-              <HaulItem color="#e76e83" label="Ruby" count={game.inventory.ruby} />
-              <HaulItem color="#4fd18b" label="Emerald" count={game.inventory.emerald} />
-              <HaulItem color="#91d8ff" label="Crystal" count={game.inventory.crystal} />
+              <HaulItem color="#9ba8b5" label="Coal" count={game.inventory.coal} icon="⬡" />
+              <HaulItem color="#e9a16f" label="Copper" count={game.inventory.copper} icon="◈" />
+              <HaulItem color="#d9e8f4" label="Silver" count={game.inventory.silver} icon="✧" />
+              <HaulItem color="#ffdb75" label="Gold" count={game.inventory.gold} icon="✦" />
+              <HaulItem color="#ff759e" label="Ruby" count={game.inventory.ruby} icon="◆" />
+              <HaulItem color="#63e6b1" label="Emerald" count={game.inventory.emerald} icon="◆" />
+              <HaulItem color="#bd9bff" label="Amethyst" count={game.inventory.amethyst} icon="◆" />
+              <HaulItem color="#7acbff" label="Sapphire" count={game.inventory.sapphire} icon="◆" />
+              <HaulItem color="#c3ee67" label="Uranium" count={game.inventory.uranium} icon="☢" />
+              <HaulItem color="#a8f4ff" label="Crystal" count={game.inventory.crystal} icon="✧" />
             </div>
           </section>
 
           <section className="miner-record-card">
-            <span>PERSONAL BEST</span>
+            <div><span>BEST EXPEDITION</span><small>LOCAL RECORD</small></div>
             <strong>{formatNumber(best.depth)}<small>m</small></strong>
-            <div><b>{formatNumber(best.score)}</b><span>best score</span></div>
+            <div className="miner-record-score"><b>{formatNumber(best.score)}</b><span>total score</span></div>
           </section>
         </aside>
       </div>
-      <p className="miner-disclaimer">Expedition records are saved in this browser. Wallet balance and site tokens are not affected by in-game ore scores.</p>
+      <footer className="miner-footer-note"><span>◈ PROCEDURAL WORLD / SEED {game.seed.toString(16).toUpperCase()}</span><span>LOCAL SAVE ONLY · WALLET AND TOKEN BALANCES ARE NOT AFFECTED</span></footer>
     </section>
   );
 }
 
-function HaulItem({ color, label, count }: { color: string; label: string; count: number }) {
+function HaulItem({ color, label, count, icon }: { color: string; label: string; count: number; icon: string }) {
   return (
     <div className="miner-haul-item">
-      <i style={{ background: color }} />
+      <i style={{ color, borderColor: `${color}66` }}>{icon}</i>
       <span>{label}</span>
       <strong>{count}</strong>
     </div>
