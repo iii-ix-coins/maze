@@ -8,17 +8,17 @@
 /* The fixed header and dock are shared by every route. */
 /* One shared horizontal frame for the topbar, route content and bottom dock. */
 :root {
-    --site-frame-max-width: 900px;
-    --site-frame-side-gutter: clamp(8px, 1.8vw, 16px);
-    --site-frame-width: min(var(--site-frame-max-width), calc(100vw - 2 * var(--site-frame-side-gutter)));
-    --site-frame-edge-gap: 7px;
-    --site-frame-content-gap: clamp(6px, 2.5vh, 9px);
+    --site-frame-max-width: none;
+    --site-frame-side-gutter: 0px;
+    --site-frame-width: 100%;
+    --site-frame-edge-gap: 0px;
+    --site-frame-content-gap: clamp(4px, 1.1vh, 8px);
     --site-scrollbar-track-width: 3px;
     --site-scrollbar-hit-width: 4px;
     --site-scrollbar-inset: clamp(2px, 0.55vw, 3px);
     /* One symmetric content inset. Its size also keeps the custom scrollbar's
        hit target outside the content on every route and at every viewport size. */
-    --site-frame-content-padding: calc(var(--site-scrollbar-inset) + var(--site-scrollbar-hit-width));
+    --site-frame-content-padding: clamp(8px, 1.4vw, 18px);
     --site-scrollbar-cut: 2px;
     --site-frame-cut: 18px;
     --site-header-cut: 18px;
@@ -41,18 +41,30 @@
 #root>#site-topbar {
     position: fixed;
     top: calc(var(--site-frame-edge-gap) + env(safe-area-inset-top));
-    left: 50%;
+    left: 0;
+    right: 0;
     z-index: 1002;
     display: flex;
     align-items: center;
     justify-content: flex-start;
-    width: var(--site-frame-width);
+    width: 100%;
     height: var(--site-header-height);
     min-height: var(--site-header-height);
     margin: 0;
     padding: 0;
-    transform: translateX(-50%);
+    padding-inline: env(safe-area-inset-left) env(safe-area-inset-right);
+    transform: none;
     pointer-events: none;
+    box-sizing: border-box;
+    border: 0;
+    border-radius: 0;
+    background: none;
+    background-image: none;
+    box-shadow: none;
+    color: inherit;
+    filter: none;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
 }
 
 @supports (height: 100dvh) {
@@ -61,25 +73,13 @@
     }
 }
 
-/* Header frame matches the dock chamfer direction while keeping its interior clear. */
+/* The header is now a transparent, full-width control row with no frame painter. */
 #site-topbar::before {
-    content: "";
-    position: absolute;
-    z-index: 0;
-    inset: 0;
-    border: 2px solid var(--ar-line);
-    background: transparent;
-    clip-path: polygon(0 0,
-            100% 0,
-            100% calc(100% - var(--site-header-cut)),
-            calc(100% - var(--site-header-cut)) 100%,
-            0 100%);
-    -webkit-clip-path: polygon(0 0,
-            100% 0,
-            100% calc(100% - var(--site-header-cut)),
-            calc(100% - var(--site-header-cut)) 100%,
-            0 100%);
-    pointer-events: none;
+    content: none;
+    display: none;
+    border: 0;
+    background: none;
+    box-shadow: none;
 }
 
 #site-brand {
@@ -316,16 +316,27 @@
 #site-header {
     position: fixed;
     top: auto;
-    left: 50%;
-    right: auto;
+    left: 0;
+    right: 0;
     bottom: calc(var(--site-frame-edge-gap) + env(safe-area-inset-bottom));
     z-index: 1000;
     display: flex;
     justify-content: center;
-    width: var(--site-frame-width);
+    width: 100%;
     margin: 0;
-    transform: translateX(-50%);
+    padding-inline: env(safe-area-inset-left) env(safe-area-inset-right);
+    transform: none;
     pointer-events: none;
+    box-sizing: border-box;
+    border: 0;
+    border-radius: 0;
+    background: none;
+    background-image: none;
+    box-shadow: none;
+    color: inherit;
+    filter: none;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
 }
 
 /* One document geometry shared by every route. */
@@ -387,41 +398,37 @@ body::before {
     z-index: 1;
     display: block;
     top: var(--site-frame-top-space);
-    right: auto;
+    right: 0;
     bottom: var(--site-frame-bottom-space);
-    left: 50%;
-    width: var(--site-frame-width);
+    left: 0;
+    width: 100%;
     min-width: 0;
     min-height: 0;
     max-height: none;
     margin: 0;
     padding: 0;
+    padding-inline: env(safe-area-inset-left) env(safe-area-inset-right);
     overflow: hidden;
     box-sizing: border-box;
-    transform: translateX(-50%);
+    transform: none;
+    border: 0;
+    border-radius: 0;
+    background: none;
+    background-image: none;
+    box-shadow: none;
+    color: inherit;
+    filter: none;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
 }
 
-/* Every destination uses this exact single outer border and shared content surface. */
+/* The route content host has no border, fill, filter, shadow or decorative frame. */
 .route-page::before {
-    content: "";
-    position: absolute;
-    z-index: 2;
-    inset: 0;
-    border: 2px solid var(--ar-line);
-    background: transparent;
-    clip-path: polygon(0 0,
-            calc(100% - var(--site-frame-cut)) 0,
-            100% var(--site-frame-cut),
-            100% 100%,
-            var(--site-frame-cut) 100%,
-            0 calc(100% - var(--site-frame-cut)));
-    -webkit-clip-path: polygon(0 0,
-            calc(100% - var(--site-frame-cut)) 0,
-            100% var(--site-frame-cut),
-            100% 100%,
-            var(--site-frame-cut) 100%,
-            0 calc(100% - var(--site-frame-cut)));
-    pointer-events: none;
+    content: none;
+    display: none;
+    border: 0;
+    background: none;
+    box-shadow: none;
 }
 
 /* One content surface owns route layout, scrolling, gutters and transitions. */
@@ -440,6 +447,15 @@ body::before {
     --site-frame-content-padding-inline-end: var(--site-frame-content-padding);
     padding: var(--site-frame-content-padding);
     box-sizing: border-box;
+    border: 0;
+    border-radius: 0;
+    background: none;
+    background-image: none;
+    box-shadow: none;
+    color: inherit;
+    filter: none;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
     overflow-x: hidden;
     overflow-y: auto;
     overscroll-behavior: contain;
@@ -620,8 +636,20 @@ body::before {
 }
 
 #site-header>.header {
+    display: block;
     width: 100%;
     min-width: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: none;
+    background-image: none;
+    box-shadow: none;
+    color: inherit;
+    filter: none;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
     pointer-events: auto;
 }
 
@@ -639,36 +667,23 @@ body::before {
     padding: 0;
     border: 0;
     border-radius: 0;
-    background: transparent;
+    background: none;
+    background-image: none;
     box-shadow: none;
+    color: inherit;
+    filter: none;
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
     overflow: visible;
 }
 
-/* Paint the clipped dock surface on a pseudo-element so popovers can extend outside it. */
+/* No decorative border, fill or filter is painted behind the navigation icons. */
 .nav.site-bottom-nav::before {
-    --dock-cut: 18px;
-    content: "";
-    position: absolute;
-    z-index: 0;
-    inset: 0;
-    border: 2px solid var(--ar-line);
-    box-shadow: var(--ar-glow);
-
-    clip-path: polygon(var(--dock-cut) 0,
-            100% 0,
-            100% 100%,
-            0 100%,
-            0 var(--dock-cut));
-
-    -webkit-clip-path: polygon(var(--dock-cut) 0,
-            100% 0,
-            100% 100%,
-            0 100%,
-            0 var(--dock-cut));
-
-    pointer-events: none;
+    content: none;
+    display: none;
+    border: 0;
+    background: none;
+    box-shadow: none;
 }
 
 .site-bottom-nav .nav-inner {
@@ -813,10 +828,11 @@ body::before {
 
     #site-header {
         bottom: var(--site-frame-edge-gap);
-        left: 50%;
-        width: var(--site-frame-width);
-        max-width: var(--site-frame-max-width);
-        transform: translateX(-50%);
+        left: 0;
+        right: 0;
+        width: 100%;
+        max-width: none;
+        transform: none;
     }
 
     #site-header>.header {
