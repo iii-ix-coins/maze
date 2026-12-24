@@ -719,6 +719,16 @@
     border-bottom: 1px solid var(--profile-line);
   }
 
+  .profile-filter-tabs--static span {
+    grid-column: 1 / -1;
+    display: block;
+    padding: 8px 10px;
+    color: var(--ar-mute);
+    font-size: 9px;
+    font-weight: 900;
+    letter-spacing: .1em;
+  }
+
   .profile-filter-tabs button {
     position: relative;
     min-width: 0;

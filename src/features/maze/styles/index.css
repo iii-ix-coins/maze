@@ -1,6 +1,0 @@
-/* One ordered stylesheet entry for the React-owned Maze feature. */
-@import './maze-site.css';
-@import './maze-unify.css';
-@import './create-game.css';
-@import './lobby.css';
-@import './maze-theme.css';

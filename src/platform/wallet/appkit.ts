@@ -4,7 +4,7 @@ import { solana } from '@reown/appkit/networks';
 import { installWalletModalVisuals } from './walletModalVisuals';
 
 /**
- * Official Reown AppKit initialization for Maze.
+ * Official Reown AppKit initialization for Hollld.
  * The AppKit UI keeps Reown's default theme and components, with two small
  * presentation preferences: the site's Nunito font and a theme-colored
  * ambient glow behind the modal.
@@ -25,8 +25,8 @@ function initWalletModal() {
     networks: [solana],
     projectId,
     metadata: {
-      name: 'Maze',
-      description: 'Maze mining and multiplayer maze game',
+      name: 'Hollld',
+      description: 'Hollld Miner and digital asset tools',
       url: appOrigin,
       icons: [`${appOrigin}/css/images/maze-logo-white.svg`],
     },
@@ -34,7 +34,7 @@ function initWalletModal() {
       analytics: false,
       email: false,
       socials: [],
-      // Maze intentionally uses one Solana wallet per Maze account.
+      // Hollld intentionally uses one Solana wallet per account.
       // Do not enable or consume Reown's Multiwallet Linking feature.
       // Keep Multiwallet Linking disabled for this Project ID in Reown Cloud.
     },
@@ -45,7 +45,6 @@ function initWalletModal() {
     },
   });
 
-  // Keep MazeBackground's existing optimization without changing Reown's UI flow.
   const root = document.documentElement;
   modal.subscribeState((state) => {
     if (state.open) {

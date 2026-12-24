@@ -16,6 +16,7 @@ const RATE_WINDOW_MS = 5 * 60 * 1000;
 const ED25519_SPKI_PREFIX = Buffer.from('302a300506032b6570032100', 'hex');
 const secureCookie = process.env.NODE_ENV === 'production'
     || String(process.env.AUTH_COOKIE_SECURE || '').toLowerCase() === 'true';
+// Legacy cookie key retained for session continuity across the game replacement.
 const cookieName = secureCookie ? '__Host-maze_session' : 'maze_session';
 const rateBuckets = new Map();
 
@@ -256,7 +257,7 @@ function createSiwsInput({ origin, address, nonce, issuedAt, expirationTime }) {
     return {
         domain: new URL(origin).host,
         address,
-        statement: 'Sign in to Maze. This request will not trigger a blockchain transaction or transfer assets.',
+        statement: 'Sign in to Hollld. This request will not trigger a blockchain transaction or transfer assets.',
         uri: origin,
         version: '1',
         chainId: 'solana:mainnet',
@@ -334,7 +335,6 @@ function publicProfile(profile) {
         followersCount: profile.followersCount,
         followingCount: profile.followingCount,
         isFollowing: profile.isFollowing,
-        mazeCount: profile.mazeCount
     };
 }
 

@@ -125,7 +125,7 @@ class IdentityStore {
         `);
 
         // Enforce the product invariant atomically: one verified wallet address
-        // belongs to one Maze account, and one Maze account owns exactly one wallet.
+        // belongs to one Hollld account, and one Hollld account owns exactly one wallet.
         // A session must always authenticate that exact wallet for that exact user.
         // Never silently merge or delete existing identities if legacy data violates it.
         const enforceSingleWalletPolicy = this.db.transaction(() => {
@@ -202,7 +202,7 @@ class IdentityStore {
                 BEFORE UPDATE OF address, user_id ON identity_wallets
                 WHEN NEW.address IS NOT OLD.address OR NEW.user_id IS NOT OLD.user_id
                 BEGIN
-                    SELECT RAISE(ABORT, 'wallet identity is immutable; use a separate Maze account for a different wallet');
+                    SELECT RAISE(ABORT, 'wallet identity is immutable; use a separate Hollld account for a different wallet');
                 END;
 
                 CREATE TRIGGER IF NOT EXISTS identity_sessions_wallet_match_insert
@@ -212,7 +212,7 @@ class IdentityStore {
                     WHERE user_id = NEW.user_id AND address = NEW.wallet_address
                 )
                 BEGIN
-                    SELECT RAISE(ABORT, 'session wallet must belong to the same Maze account');
+                    SELECT RAISE(ABORT, 'session wallet must belong to the same Hollld account');
                 END;
 
                 CREATE TRIGGER IF NOT EXISTS identity_sessions_wallet_match_update
@@ -222,7 +222,7 @@ class IdentityStore {
                     WHERE user_id = NEW.user_id AND address = NEW.wallet_address
                 )
                 BEGIN
-                    SELECT RAISE(ABORT, 'session wallet must belong to the same Maze account');
+                    SELECT RAISE(ABORT, 'session wallet must belong to the same Hollld account');
                 END;
             `);
         });
@@ -483,8 +483,6 @@ class IdentityStore {
             followersCount: Number(row.followers_count || 0),
             followingCount: Number(row.following_count || 0),
             isFollowing: Boolean(row.is_following),
-            // Game/Treasury archives are not persisted by this version yet.
-            mazeCount: null
         };
     }
 

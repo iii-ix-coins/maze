@@ -122,15 +122,6 @@ export function replaceTo(href: string): void {
     emitPath();
 }
 
-function confirmMazeRouteExit(nextPath: string): boolean {
-    const currentIsMaze = resolveSiteRoute(currentPath)?.id === 'maze';
-    const nextIsMaze = resolveSiteRoute(nextPath)?.id === 'maze';
-    if (!currentIsMaze || nextIsMaze) return true;
-    if (document.documentElement.dataset.mazeEngineReady !== 'true'
-        || document.documentElement.dataset.mazeActiveRun !== 'true') return true;
-    return window.confirm('You have an unfinished Maze run. Leaving now will stop this run. Continue?');
-}
-
 export function navigateTo(href: string) {
     const url = new URL(href, window.location.href);
     if (url.origin !== window.location.origin) {
@@ -142,7 +133,6 @@ export function navigateTo(href: string) {
         cancelPendingNavigation();
         return;
     }
-    if (!confirmMazeRouteExit(url.pathname)) return;
     if (!canSoftNavigateBetween(window.location.pathname, url.pathname)) {
         cancelPendingNavigation();
         void navigateDocument(url);
@@ -193,15 +183,8 @@ function onPopState() {
         return;
     }
 
-    if (!confirmMazeRouteExit(nextPath)) {
-        cancelPendingNavigation();
-        // popstate has already changed the URL; restore the last committed SPA URL.
-        const previous = new URL(currentLocationKey, window.location.origin);
-        window.history.pushState(null, '', previous.href);
-        return;
-    }
 
-    // All registered site routes, including Maze, share one document and one
+    // All registered site routes, including every registered route, share one document and one
     // transition coordinator. Only paths outside the client route set reload.
     if (!canSoftNavigateBetween(currentPath, nextPath)) {
         window.location.reload();

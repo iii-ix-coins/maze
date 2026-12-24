@@ -1,6 +1,6 @@
 import { normalizePath } from '../app/routes';
 
-const PENDING_ENTRY_KEY = 'maze:document-transition:v1';
+const PENDING_ENTRY_KEY = 'hollld:document-transition:v1';
 const PENDING_ENTRY_MAX_AGE_MS = 15_000;
 const NAVIGATION_RECOVERY_DELAY_MS = 1_800;
 const NATIVE_TRANSITION_FAILSAFE_EXTRA_MS = 1_200;
@@ -431,7 +431,7 @@ export function waitForTransitionQueueIdle(): Promise<void> {
 }
 
 function destinationKey(url: URL): string {
-  // Maze may normalize/remove invite parameters during boot; path is the stable identity.
+  // The app may normalize query parameters during boot; path is the stable identity.
   return normalizePath(url.pathname);
 }
 
@@ -662,7 +662,7 @@ export async function navigateDocument(
     return;
   }
 
-  // beforeunload may ask the user to confirm an unfinished race. If navigation
+  // beforeunload may ask the user to confirm an unfinished route transition. If navigation
   // is cancelled, restore the content and allow another navigation attempt.
   pendingRecoveryTimer = window.setTimeout(() => {
     pendingRecoveryTimer = null;

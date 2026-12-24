@@ -86,8 +86,8 @@ export function IdentityProvider({ children }: { children: ReactNode }) {
     expectedRequestVersion?: number,
   ) => {
     if (priority === 'urgent') {
-      cancelPendingContentViewTransition('maze-menu');
-      cancelPendingContentViewTransition('maze-engine-ready');
+      cancelPendingContentViewTransition('identity');
+      cancelPendingContentViewTransition('route-content');
     }
     const transitioned = startContentViewTransition(() => {
       if (expectedRequestVersion !== undefined && expectedRequestVersion !== requestVersionRef.current) return;
@@ -130,7 +130,7 @@ export function IdentityProvider({ children }: { children: ReactNode }) {
         // update, no transition, no re-render.
         if (bootstrap && isSameSession(bootstrap, response)) return;
 
-        // Every route, including Maze, is one same-document React surface.
+        // Every route is one same-document React surface.
         // Preload authenticated page code without mounting it, then settle any
         // cross-document entry marker before applying one shared content transition.
         const nextStatus = response.authenticated && response.user ? 'authenticated' : 'anonymous';
@@ -226,7 +226,7 @@ export function IdentityProvider({ children }: { children: ReactNode }) {
         const expectedMessage = new TextEncoder().encode(challenge.message);
         if (output.signedMessage.length !== expectedMessage.length
           || !output.signedMessage.every((byte, index) => byte === expectedMessage[index])) {
-          throw new Error('The wallet signed a message that does not match the Maze sign-in challenge.');
+          throw new Error('The wallet signed a message that does not match the Hollld sign-in challenge.');
         }
 
         if (isWalletConnected && !isWalletConnected()) {
@@ -306,9 +306,8 @@ export function IdentityProvider({ children }: { children: ReactNode }) {
     try {
       await revokeIdentitySession();
       if (requestVersion === requestVersionRef.current) {
-        // Identity and the Maze Engine share the same route lifecycle. The
-        // identity transition hides the authenticated Maze surface; MazePage's
-        // cleanup then disposes its listeners, RAF loop and WebSocket in place.
+        // The identity transition hides the authenticated route surface before
+        // route components clean up their own local listeners and UI state.
         commitWithContentTransition('anonymous', null, 'urgent', requestVersion);
       }
     } catch (logoutError) {

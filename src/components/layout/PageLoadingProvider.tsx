@@ -32,11 +32,9 @@ const PageLoadingContext = createContext<PageLoadingContextValue | null>(null);
 
 export function PageLoadingProvider({
     children,
-    waitForMazeEngine = false,
     identityStatus,
 }: {
     children: ReactNode;
-    waitForMazeEngine?: boolean;
     identityStatus?: IdentityStatus;
 }) {
     const [loading, setLoading] = useState(true);
@@ -81,16 +79,6 @@ export function PageLoadingProvider({
     useEffect(() => {
         const identityPending = identityStatus === 'checking' && !identityWaitExpired;
 
-        if (waitForMazeEngine) {
-            // Keep the initial document loader visible while the server session
-            // is restored. Guests must see the access gate rather than an endless
-            // loader; an initially authenticated session waits for engine-ready.
-            if (identityPending || identityStatus === 'authenticating' || !identityStatus) return;
-            if (identityStatus === 'authenticated') return;
-            // anonymous, error, or a session check that exceeded the wait cap.
-            finishPageLoading();
-            return;
-        }
 
         if (identityPending) return;
 
@@ -119,7 +107,7 @@ export function PageLoadingProvider({
             cancelled = true;
             window.removeEventListener('load', onLoad);
         };
-    }, [waitForMazeEngine, identityStatus, identityWaitExpired, finishPageLoading]);
+    }, [identityStatus, identityWaitExpired, finishPageLoading]);
 
     return (
         <PageLoadingContext.Provider value={{ finishPageLoading }}>

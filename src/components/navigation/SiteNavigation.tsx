@@ -1,12 +1,11 @@
 import type { ReactNode } from 'react';
 import { usePathname } from '../../app/navigation';
 import { getSiteRoutePath, normalizePath, resolveSiteRoute } from '../../app/routes';
-import { MAZE_VIEW_URLS } from '../../features/maze/maze-routes';
 import { useIdentity } from '../../platform/identity/IdentityProvider';
 import { UserAvatar } from '../account/UserAvatar';
 import { ThemedSvgIcon } from '../media/ThemedSvgIcon';
 
-type NavIconName = 'maze' | 'home' | 'explore' | 'create' | 'notifications' | 'profile';
+type NavIconName = 'home' | 'explore' | 'miner' | 'notifications' | 'profile';
 type NavItem = {
   label: string;
   href: string;
@@ -19,17 +18,10 @@ function getCurrentPageKey(): string | null {
   return resolveSiteRoute(path)?.navKey ?? null;
 }
 
-function isCreateViewActive(): boolean {
-  if (getCurrentPageKey() !== 'maze') return false;
-  const view = new URLSearchParams(window.location.search).get('view');
-  return view === null || view === 'create';
-}
-
 const NAV_ICON_SOURCES: Record<NavIconName, string> = {
-  maze: '/css/images/nav/nav-maze.svg',
   home: '/css/images/nav/nav-home.svg',
   explore: '/css/images/nav/nav-explore.svg',
-  create: '/css/images/nav/nav-create.svg',
+  miner: '/css/images/nav/nav-miner.svg',
   notifications: '/css/images/nav/nav-notifications.svg',
   profile: '/css/images/nav/nav-profile.svg',
 };
@@ -65,28 +57,22 @@ export function SiteNavigation() {
   const profileAvatar = isAuthenticated && user
     ? <UserAvatar label="Profile" shape="square" src={user.avatarUrl} />
     : undefined;
+  const items: NavItem[] = [
+    { label: 'Home', href: getSiteRoutePath('home'), key: 'index', icon: 'home' },
+    { label: 'Explore', href: getSiteRoutePath('explore'), key: 'explore', icon: 'explore' },
+    { label: 'Miner', href: getSiteRoutePath('miner'), key: 'miner', icon: 'miner' },
+    { label: 'Notifications', href: getSiteRoutePath('notifications'), key: 'notifications', icon: 'notifications' },
+    { label: 'Profile', href: getSiteRoutePath('profile'), key: 'profile', icon: 'profile' },
+  ];
 
   return (
     <header className="header">
       <nav className="nav site-bottom-nav" aria-label="Main navigation" data-current-route={pathname}>
         <div className="nav-inner">
           <div className="nav-links">
-            <DockLink item={{ label: 'Home', href: getSiteRoutePath('home'), key: 'index', icon: 'home' }} guestMode={guestMode} />
-            <DockLink item={{ label: 'Explore', href: getSiteRoutePath('explore'), key: 'explore', icon: 'explore' }} guestMode={guestMode} />
-            <DockLink item={{ label: 'Maze', href: getSiteRoutePath('maze-hub'), key: 'maze-hub', icon: 'maze' }} guestMode={guestMode} />
-            <a
-              className={`nav-link nav-dock-link${!guestMode && isCreateViewActive() ? ' active' : ''}${guestMode ? ' nav-link--guest-disabled' : ''}`}
-              href={guestMode ? undefined : MAZE_VIEW_URLS.create}
-              data-nav-key="maze"
-              aria-disabled={guestMode || undefined}
-              tabIndex={guestMode ? -1 : undefined}
-              aria-current={!guestMode && isCreateViewActive() ? 'page' : undefined}
-              aria-label="Create a Maze"
-            >
-              <span className="nav-dock-icon" aria-hidden="true"><NavIcon name="create" /></span>
-            </a>
-            <DockLink item={{ label: 'Notifications', href: getSiteRoutePath('notifications'), key: 'notifications', icon: 'notifications' }} guestMode={guestMode} />
-            <DockLink item={{ label: 'Profile', href: getSiteRoutePath('profile'), key: 'profile', icon: 'profile' }} avatar={profileAvatar} guestMode={guestMode} />
+            {items.map((item) => (
+              <DockLink key={item.key} item={item} avatar={item.key === 'profile' ? profileAvatar : undefined} guestMode={guestMode} />
+            ))}
           </div>
         </div>
       </nav>

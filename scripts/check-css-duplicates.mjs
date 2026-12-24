@@ -9,15 +9,13 @@ const postcss = require('postcss');
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const entryPoints = [
   'src/styles/site.css',
-  'src/features/home/game-feed.css',
-  'src/features/maze/maze-hub.css',
-  'src/styles/home-style.css',
-  'src/components/home/home-hero-slider.css',
+  'src/styles/style.css',
+  'src/features/home/home-page.css',
+  'src/features/miner/miner-page.css',
   'src/features/explore/explore-page.css',
   'src/features/profile/profile-page.css',
   'src/features/notifications/notifications-page.css',
   'src/components/access/page-access-gate.css',
-  'src/features/maze/styles/index.css',
 ];
 const visited = new Set();
 const activeFiles = [];

@@ -244,7 +244,7 @@ export function WalletConnectButton({ compactAuthenticated = false, variant = 'n
     setActionError(null);
     try {
       await disconnect();
-      setActionError('This wallet cannot sign in to Maze. Connect a compatible Solana wallet.');
+      setActionError('This wallet cannot sign in to Hollld. Connect a compatible Solana wallet.');
     } catch (error) {
       setActionError(getErrorMessage(error, 'The unsupported wallet could not be disconnected. Please try again.'));
     } finally {
@@ -258,7 +258,7 @@ export function WalletConnectButton({ compactAuthenticated = false, variant = 'n
     if (previous.address === next.address && previous.isConnected === next.isConnected && previous.status === next.status) return;
     snapshotRef.current = next;
     setSnapshot(next);
-    window.dispatchEvent(new CustomEvent('maze:wallet-snapshot', { detail: next }));
+    window.dispatchEvent(new CustomEvent('hollld:wallet-snapshot', { detail: next }));
     // Record connection edges synchronously with the provider event. This avoids
     // missing a fast connect/disconnect pair before React commits the next effect.
     if (next.isConnected && next.address) {
@@ -383,7 +383,7 @@ export function WalletConnectButton({ compactAuthenticated = false, variant = 'n
   }, [login, closeWalletMenu]);
 
   /**
-   * Ends the Maze account session and the active wallet connection as one user action.
+   * Ends the Hollld account session and the active wallet connection as one user action.
    * Revoke the server session first; if that fails, keep the wallet connected so the
    * user is not left in an ambiguous half-signed-out state.
    */
@@ -423,7 +423,7 @@ export function WalletConnectButton({ compactAuthenticated = false, variant = 'n
         if (snapshotRef.current.isConnected) {
           setDisconnectRecoveryRequired(true);
           setActionError(
-            'Your Maze session is closed, but the wallet is still connected. Click the wallet button to retry disconnecting it.'
+            'Your Hollld session is closed, but the wallet is still connected. Click the wallet button to retry disconnecting it.'
           );
         } else {
           setDisconnectRecoveryRequired(false);
@@ -445,7 +445,7 @@ export function WalletConnectButton({ compactAuthenticated = false, variant = 'n
 
   /**
    * A disconnect made the Reown modal or in the wallet itself is also an
-   * explicit disconnect intent. Keep the Maze session in sync with that action.
+   * explicit disconnect intent. Keep the Hollld session in sync with that action.
    */
   const logoutAfterWalletChange = useCallback(async (reason: 'disconnected' | 'account-changed') => {
     if (!isAuthenticated || endSessionInFlightRef.current || walletSyncLogoutInFlightRef.current) return;
@@ -464,8 +464,8 @@ export function WalletConnectButton({ compactAuthenticated = false, variant = 'n
     } catch (syncError) {
       const detail = getErrorMessage(syncError, 'Please try signing out again.');
       setActionError(reason === 'disconnected'
-        ? `The wallet is disconnected, but the Maze session could not be closed. ${detail}`
-        : `The active wallet changed, but the previous Maze session could not be closed. ${detail}`);
+        ? `The wallet is disconnected, but the Hollld session could not be closed. ${detail}`
+        : `The active wallet changed, but the previous Hollld session could not be closed. ${detail}`);
       if (reason === 'account-changed') setLoginRequested(false);
       // With no connected wallet, the authenticated account menu is the only
       // place that can expose a retryable Log out action. For account mismatch,
@@ -487,7 +487,7 @@ export function WalletConnectButton({ compactAuthenticated = false, variant = 'n
     return scheduleIdle(loadRuntime);
   }, [loadRuntime]);
 
-  // Keep an authenticated Maze account bound to the wallet that proved ownership.
+  // Keep an authenticated Hollld account bound to the wallet that proved ownership.
   // A stable external disconnect or account switch revokes that account session.
   // AppKit's reconnecting/connecting states are transient and must never log users out.
   useEffect(() => {
@@ -675,8 +675,8 @@ export function WalletConnectButton({ compactAuthenticated = false, variant = 'n
       pendingOpenIntentRef.current = null;
       const isAlreadyConnected = snapshotRef.current.isConnected;
 
-      // The only AppKit view Maze opens is Connect. Account management and
-      // wallet switching stay inside Maze's single-wallet account controls.
+      // The only AppKit view Hollld opens is Connect. Account management and
+      // wallet switching stay inside Hollld's single-wallet account controls.
       if (intent === 'connect-login' && isAlreadyConnected) return;
 
       if (connectModalCancelTimerRef.current !== null) {
@@ -757,22 +757,22 @@ export function WalletConnectButton({ compactAuthenticated = false, variant = 'n
           aria-label={disconnectRecoveryRequired
             ? 'Retry wallet disconnect'
             : showAuthenticatedAccount
-              ? `Maze account ${displayName}. Open account menu`
+              ? `Hollld account ${displayName}. Open account menu`
               : isConnected && signingStatus === 'unsupported'
                 ? 'Disconnect the unsupported wallet before connecting a compatible Solana wallet'
                 : isConnected
-                  ? `Connected wallet ${address ?? ''}. Click to sign in to Maze`
+                  ? `Connected wallet ${address ?? ''}. Click to sign in to Hollld`
                 : 'Connect Solana wallet'}
           title={actionError || (showAuthenticatedAccount && compactAuthenticated
             ? `Account options for ${displayName}`
             : disconnectRecoveryRequired
-            ? 'The Maze session is closed. Click to retry wallet disconnect.'
+            ? 'The Hollld session is closed. Click to retry wallet disconnect.'
             : loadState === 'error'
               ? 'Wallet failed to load. Click to retry.'
               : isConnected && !showAuthenticatedAccount && signingStatus === 'unsupported'
-                ? 'This wallet cannot sign in to Maze. Click to disconnect it before choosing another wallet.'
+                ? 'This wallet cannot sign in to Hollld. Click to disconnect it before choosing another wallet.'
                 : isConnected && !showAuthenticatedAccount
-                  ? 'Wallet connected. Click to sign in to Maze.'
+                  ? 'Wallet connected. Click to sign in to Hollld.'
                 : undefined)}
           onPointerEnter={loadRuntime}
           onFocus={loadRuntime}
@@ -800,14 +800,14 @@ export function WalletConnectButton({ compactAuthenticated = false, variant = 'n
             }
 
             // A connected provider without the required signer cannot be used
-            // for Maze Identity. Disconnect it here; a replacement must use the
+            // for Hollld Identity. Disconnect it here; a replacement must use the
             // single Connect Wallet flow rather than Reown's Account/switch UI.
             if (isConnected && signingStatus === 'unsupported') {
               void handleUnsupportedWalletDisconnect();
               return;
             }
 
-            // Already-connected wallets go straight to the single Maze sign-in
+            // Already-connected wallets go straight to the single Hollld sign-in
             // request. A disconnected wallet opens Connect, then the effect above
             // continues automatically once AppKit publishes the stable account.
             setLoginRequested(true);

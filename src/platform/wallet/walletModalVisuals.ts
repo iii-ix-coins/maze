@@ -1,8 +1,8 @@
 const MODAL_HOST = /^(w3m|appkit)-modal$/;
 const STYLE_MARKERS = {
-  font: 'data-maze-wallet-font',
-  desktop: 'data-maze-wallet-desktop-layout',
-  root: 'data-maze-wallet-modal-root',
+  font: 'data-hollld-wallet-font',
+  desktop: 'data-hollld-wallet-desktop-layout',
+  root: 'data-hollld-wallet-modal-root',
 } as const;
 
 const FONT_CSS = `
@@ -46,9 +46,9 @@ const ROOT_GLOW_CSS = `
   pointer-events: none;
   background: radial-gradient(
     ellipse 76% 78% at 50% 50%,
-    rgba(var(--maze-wallet-rgb, 34, 229, 255), .34) 0%,
-    rgba(var(--maze-wallet-rgb, 34, 229, 255), .18) 38%,
-    rgba(var(--maze-wallet-rgb, 34, 229, 255), .05) 64%,
+    rgba(var(--hollld-wallet-rgb, 34, 229, 255), .34) 0%,
+    rgba(var(--hollld-wallet-rgb, 34, 229, 255), .18) 38%,
+    rgba(var(--hollld-wallet-rgb, 34, 229, 255), .05) 64%,
     transparent 82%
   );
 }
@@ -80,8 +80,8 @@ function applyThemeTokens(): void {
   const { rgb, overlay } = readAccent();
   const host = document.querySelector('w3m-modal, appkit-modal');
   if (host instanceof HTMLElement) {
-    host.style.setProperty('--maze-wallet-rgb', rgb);
-    host.style.setProperty('--maze-wallet-overlay', overlay);
+    host.style.setProperty('--hollld-wallet-rgb', rgb);
+    host.style.setProperty('--hollld-wallet-overlay', overlay);
   }
 }
 
@@ -141,7 +141,7 @@ function scan(node: ParentNode): void {
   node.querySelectorAll?.('w3m-modal, appkit-modal').forEach((host) => installOnHost(host));
 }
 
-/** Installs Maze's limited visual preferences without replacing Reown's UI. */
+/** Installs Hollld's limited visual preferences without replacing Reown's UI. */
 export function installWalletModalVisuals(): void {
   if (installed || typeof document === 'undefined') return;
   installed = true;

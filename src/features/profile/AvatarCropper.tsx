@@ -156,7 +156,7 @@ export function AvatarCropper({ file, onCancel, onConfirm, busy = false }: Avata
       canvas.height = OUTPUT_SIZE;
       const context = canvas.getContext('2d', { alpha: false });
       if (!context) throw new Error('Image processing is unavailable in this browser.');
-      // Composite transparent PNG/WebP pixels onto the active MAZE surface before JPEG export.
+      // Composite transparent PNG/WebP pixels onto the active Hollld theme before JPEG export.
       const pageBackground = getComputedStyle(document.body).backgroundColor || '#ffffff';
       context.fillStyle = pageBackground;
       context.fillRect(0, 0, OUTPUT_SIZE, OUTPUT_SIZE);

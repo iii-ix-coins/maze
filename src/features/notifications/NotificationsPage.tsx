@@ -3,12 +3,12 @@ import { MegaMenu } from '../../components/layout/MegaMenu';
 import { ThemedSvgIcon } from '../../components/media/ThemedSvgIcon';
 import './notifications-page.css';
 
-type NotificationSection = 'treasury' | 'maze';
+type NotificationSection = 'treasury' | 'miner';
 
 /** First-class Notifications route with shared category controls. */
 export function NotificationsPage() {
   const [section, setSection] = useState<NotificationSection>('treasury');
-  const sectionLabel = section === 'treasury' ? 'Treasury' : 'Maze';
+  const sectionLabel = section === 'treasury' ? 'Treasury' : 'Miner';
 
   return (
     <section className="route-view notifications-page" aria-label="Notifications">
@@ -18,7 +18,7 @@ export function NotificationsPage() {
         onSelect={(id) => setSection(id as NotificationSection)}
         items={[
           { id: 'treasury', label: 'Treasury' },
-          { id: 'maze', label: 'Maze' },
+          { id: 'miner', label: 'Miner' },
         ]}
       />
 
@@ -30,7 +30,7 @@ export function NotificationsPage() {
           <h2>No {sectionLabel.toLocaleLowerCase()} notifications yet</h2>
           <p>{section === 'treasury'
             ? 'Treasury deposits and balance updates will appear here when notification events are connected.'
-            : 'Updates about your rooms, races and Maze activity will appear here when notification events are connected.'}</p>
+            : 'Expedition milestones, rare mineral finds and personal records will appear here when notification events are connected.'}</p>
         </div>
       </section>
     </section>

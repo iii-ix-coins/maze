@@ -50,7 +50,7 @@ export async function runWalletSessionTeardown({
       sessionRevoked = true;
     } catch (error) {
       throw new WalletSessionTeardownError(
-        'Could not revoke the Maze session. The wallet connection was left unchanged.',
+        'Could not revoke the Hollld session. The wallet connection was left unchanged.',
         'logout',
         false,
         error,
@@ -64,7 +64,7 @@ export async function runWalletSessionTeardown({
     } catch (error) {
       throw new WalletSessionTeardownError(
         sessionRevoked
-          ? 'The Maze session was closed, but the wallet could not be disconnected.'
+          ? 'The Hollld session was closed, but the wallet could not be disconnected.'
           : 'The wallet could not be disconnected.',
         'disconnect',
         sessionRevoked,

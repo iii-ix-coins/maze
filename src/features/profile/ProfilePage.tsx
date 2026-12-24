@@ -7,8 +7,7 @@ import { useIdentity } from '../../platform/identity/IdentityProvider';
 import { getPublicProfile, setProfileFollow, type PublicProfile } from '../../platform/identity/identity-client';
 import './profile-page.css';
 
-type ProfileSurface = 'games' | 'treasuries';
-type GameFilter = 'finished' | 'waiting' | 'live';
+type ProfileSurface = 'miner' | 'treasuries';
 type TreasuryFilter = 'active' | 'finished' | 'all';
 type OwnerPanel = 'content' | 'edit' | 'settings';
 
@@ -43,8 +42,15 @@ export function ProfilePage() {
   const [profileError, setProfileError] = useState<string | null>(null);
   const [followPending, setFollowPending] = useState(false);
   const [ownerPanel, setOwnerPanel] = useState<OwnerPanel>('content');
-  const [surface, setSurface] = useState<ProfileSurface>('games');
-  const [gameFilter, setGameFilter] = useState<GameFilter>('finished');
+  const [surface, setSurface] = useState<ProfileSurface>('miner');
+  const [minerBestDepth] = useState(() => {
+    try {
+      const saved = JSON.parse(window.localStorage.getItem('hollld-miner-best:v1') || '{}') as { depth?: number };
+      return Math.max(0, Number(saved.depth) || 0);
+    } catch {
+      return 0;
+    }
+  });
   const [treasuryFilter, setTreasuryFilter] = useState<TreasuryFilter>('active');
   const [username, setUsername] = useState('');
   const [bio, setBio] = useState('');
@@ -179,7 +185,7 @@ export function ProfilePage() {
     try {
       const updatedUser = await resetAvatar();
       setProfile((current) => current ? { ...current, avatarUrl: updatedUser.avatarUrl ?? null } : current);
-      setNotice('Default MAZE avatar restored.');
+      setNotice('Default profile avatar restored.');
       setResetAvatarConfirm(false);
     } catch (error) {
       setAvatarError(error instanceof Error ? error.message : 'The profile photo could not be reset.');
@@ -212,20 +218,20 @@ export function ProfilePage() {
     }
   }
 
-  const displayName = profile?.username || (isOwner && user ? shortenAddress(user.walletAddress) : 'Maze Player');
-  const activeFilterLabel = surface === 'games' ? gameFilter : treasuryFilter;
-  const emptyTitle = surface === 'games'
-    ? `No ${gameFilter} maze games yet`
+  const displayName = profile?.username || (isOwner && user ? shortenAddress(user.walletAddress) : 'Hollld Explorer');
+  const activeFilterLabel = surface === 'miner' ? 'best run' : treasuryFilter;
+  const emptyTitle = surface === 'miner'
+    ? isOwner ? 'Your next record starts underground' : 'No Miner records shared yet'
     : treasuryFilter === 'all' ? 'No Treasury activity yet' : `No ${treasuryFilter} Treasuries yet`;
-  const emptyDescription = surface === 'games'
-    ? isOwner ? 'Mazes you play or publish will appear here.' : 'This profile has not published any maze games in this category.'
-    : isOwner ? 'Your Maze Treasury posts and positions will appear here.' : 'This profile has no Treasury posts in this category.';
+  const emptyDescription = surface === 'miner'
+    ? isOwner ? 'Your deepest descent is saved in this browser. Start an expedition to build your Miner record.' : 'This explorer has not shared any Miner expedition records yet.'
+    : isOwner ? 'Your Treasury posts and positions will appear here.' : 'This profile has no Treasury posts in this category.';
 
   return (
     <section className="route-view profile-page" data-profile-screen={isOwner && ownerPanel !== 'content' ? ownerPanel : undefined} aria-label={isOwner && ownerPanel !== 'content' ? (ownerPanel === 'edit' ? 'Edit profile' : 'Profile settings') : `${displayName} profile`}>
       {status === 'checking' || profileLoading ? (
         <section className="profile-state" role="status">
-          <span className="profile-state-mark" aria-hidden="true">M</span>
+          <span className="profile-state-mark" aria-hidden="true">H</span>
           <span>Loading profile…</span>
         </section>
       ) : null}
@@ -281,8 +287,8 @@ export function ProfilePage() {
                 </section>
                 {avatarError ? <p className="profile-form-message is-error" role="alert">{avatarError}</p> : null}
                 <form className="profile-edit-form" onSubmit={handleProfileSave}>
-                  <label className="profile-field"><span>Username</span><input type="text" name="username" value={username} onChange={(event) => { setUsername(event.target.value); setSaved(false); }} minLength={3} maxLength={20} pattern="[A-Za-z0-9_]{3,20}" autoComplete="nickname" placeholder="maze_player" /><small>3–20 characters · Letters, numbers and underscores.</small></label>
-                  <label className="profile-field profile-field--bio"><span>Bio</span><textarea name="bio" value={bio} onChange={(event) => { setBio(event.target.value); setSaved(false); }} maxLength={160} rows={5} placeholder="Tell the MAZE community about yourself" /><small>{bio.length}/160</small></label>
+                  <label className="profile-field"><span>Username</span><input type="text" name="username" value={username} onChange={(event) => { setUsername(event.target.value); setSaved(false); }} minLength={3} maxLength={20} pattern="[A-Za-z0-9_]{3,20}" autoComplete="nickname" placeholder="hollld_explorer" /><small>3–20 characters · Letters, numbers and underscores.</small></label>
+                  <label className="profile-field profile-field--bio"><span>Bio</span><textarea name="bio" value={bio} onChange={(event) => { setBio(event.target.value); setSaved(false); }} maxLength={160} rows={5} placeholder="Tell the Hollld community about yourself" /><small>{bio.length}/160</small></label>
                   <label className="profile-field"><span>Website</span><input type="url" name="websiteUrl" value={websiteUrl} onChange={(event) => { setWebsiteUrl(event.target.value); setSaved(false); }} maxLength={2048} placeholder="https://example.fun" /></label>
                   <label className="profile-field"><span>Telegram</span><input type="url" name="telegram" value={socialLinks.telegram ?? ''} onChange={(event) => { setSocialLinks((current) => ({ ...current, telegram: event.target.value || null })); setSaved(false); }} maxLength={2048} placeholder="https://t.me/username" /></label>
                   <label className="profile-field"><span>X</span><input type="url" name="x" value={socialLinks.x ?? ''} onChange={(event) => { setSocialLinks((current) => ({ ...current, x: event.target.value || null })); setSaved(false); }} maxLength={2048} placeholder="https://x.com/username" /></label>
@@ -309,7 +315,7 @@ export function ProfilePage() {
                   <div className="profile-confirm-backdrop" role="presentation">
                     <section className="profile-confirm-dialog" role="alertdialog" aria-modal="true" aria-labelledby="profile-reset-avatar-title">
                       <h2 id="profile-reset-avatar-title">Remove uploaded photo?</h2>
-                      <p>The uploaded image will be deleted and your default MAZE avatar will be restored.</p>
+                      <p>The uploaded image will be deleted and your default profile avatar will be restored.</p>
                       <div className="profile-form-actions">
                         <button className="profile-button profile-button--secondary" type="button" onClick={() => setResetAvatarConfirm(false)} disabled={avatarBusy}>Cancel</button>
                         <button className="profile-button" type="button" onClick={() => { void confirmResetAvatar(); }} disabled={avatarBusy}>{avatarBusy ? 'Removing…' : 'Remove photo'}</button>
@@ -336,9 +342,9 @@ export function ProfilePage() {
                 </div>
                 {notice ? <p className="profile-inline-notice" role="status">{notice}</p> : null}
                 <div className="profile-settings-list">
-                  <div className="profile-setting-row"><div><strong>Profile link</strong><span>Share your public MAZE profile.</span></div><button className="profile-button profile-button--small" type="button" onClick={() => { void copyProfileLink(); }}>Copy link</button></div>
+                  <div className="profile-setting-row"><div><strong>Profile link</strong><span>Share your public Hollld profile.</span></div><button className="profile-button profile-button--small" type="button" onClick={() => { void copyProfileLink(); }}>Copy link</button></div>
                   <div className="profile-setting-row"><div><strong>Connected wallet</strong><span>{shortenAddress(user?.walletAddress ?? '')}</span></div><span className="profile-setting-status">Verified</span></div>
-                  <div className="profile-setting-row"><div><strong>Profile visibility</strong><span>Your profile is available to signed-in MAZE members.</span></div><span className="profile-setting-status">Members</span></div>
+                  <div className="profile-setting-row"><div><strong>Profile visibility</strong><span>Your profile is available to signed-in Hollld members.</span></div><span className="profile-setting-status">Members</span></div>
                 </div>
               </>
             )}
@@ -369,8 +375,8 @@ export function ProfilePage() {
 
               <div className="profile-stat-list" aria-label="Profile statistics">
                 <div className="profile-stat">
-                  <strong>{profile.mazeCount ?? '—'}</strong>
-                  <span>Mazes</span>
+                  <strong>{isOwner ? minerBestDepth.toLocaleString() : '—'}</strong>
+                  <span>Best depth (m)</span>
                 </div>
                 <div className="profile-stat">
                   <strong>{profile.followersCount.toLocaleString()}</strong>
@@ -416,15 +422,13 @@ export function ProfilePage() {
 
             <section className="profile-content" aria-label="Profile content">
               <div className="profile-primary-tabs" role="tablist" aria-label="Profile content type">
-                <button id="profile-tab-games" type="button" role="tab" aria-controls="profile-panel-content" aria-selected={surface === 'games'} className={surface === 'games' ? 'is-active' : ''} onClick={() => setSurface('games')}>Games</button>
+                <button id="profile-tab-miner" type="button" role="tab" aria-controls="profile-panel-content" aria-selected={surface === 'miner'} className={surface === 'miner' ? 'is-active' : ''} onClick={() => setSurface('miner')}>Miner</button>
                 <button id="profile-tab-treasuries" type="button" role="tab" aria-controls="profile-panel-content" aria-selected={surface === 'treasuries'} className={surface === 'treasuries' ? 'is-active' : ''} onClick={() => setSurface('treasuries')}>Treasuries</button>
               </div>
 
-              {surface === 'games' ? (
-                <div className="profile-filter-tabs" role="tablist" aria-label="Maze game status">
-                  {(['finished', 'waiting', 'live'] as const).map((filter) => (
-                    <button key={filter} type="button" role="tab" aria-selected={gameFilter === filter} className={gameFilter === filter ? 'is-active' : ''} onClick={() => setGameFilter(filter)}>{filter}</button>
-                  ))}
+              {surface === 'miner' ? (
+                <div className="profile-filter-tabs profile-filter-tabs--static" aria-label="Miner records">
+                  <span>PERSONAL BEST · THIS DEVICE</span>
                 </div>
               ) : (
                 <div className="profile-filter-tabs" role="tablist" aria-label="Treasury status">
@@ -434,9 +438,9 @@ export function ProfilePage() {
                 </div>
               )}
 
-              <div id="profile-panel-content" className="profile-content-grid" role="tabpanel" aria-labelledby={surface === 'games' ? 'profile-tab-games' : 'profile-tab-treasuries'} aria-label={`${surface} ${activeFilterLabel}`}>
+              <div id="profile-panel-content" className="profile-content-grid" role="tabpanel" aria-labelledby={surface === 'miner' ? 'profile-tab-miner' : 'profile-tab-treasuries'} aria-label={`${surface} ${activeFilterLabel}`}>
                 <div className="profile-empty-state">
-                  <span className="profile-empty-mark" aria-hidden="true">{surface === 'games' ? 'M' : 'T'}</span>
+                  <span className="profile-empty-mark" aria-hidden="true">{surface === 'miner' ? '⛏' : 'T'}</span>
                   <h2>{emptyTitle}</h2>
                   <p>{emptyDescription}</p>
                 </div>

@@ -24,9 +24,6 @@
     "paths": {
       "@/*": [
         "./src/*"
-      ],
-      "@maze/shared": [
-        "./shared/maze/src/index.ts"
       ]
     },
     "types": [
@@ -40,9 +37,7 @@
     "src/**/*.ts",
     "src/**/*.tsx",
     "vite.config.mts",
-    "vitest.config.mts",
-    "shared/maze/src/**/*.ts",
-    "engines/maze-server/src/**/*.ts"
+    "vitest.config.mts"
   ],
   "exclude": [
     "node_modules",

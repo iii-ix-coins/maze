@@ -4,7 +4,6 @@ CREATE SCHEMA IF NOT EXISTS platform;
 CREATE SCHEMA IF NOT EXISTS identity;
 CREATE SCHEMA IF NOT EXISTS social;
 CREATE SCHEMA IF NOT EXISTS media;
-CREATE SCHEMA IF NOT EXISTS games;
 CREATE SCHEMA IF NOT EXISTS treasury;
 CREATE SCHEMA IF NOT EXISTS chain;
 CREATE SCHEMA IF NOT EXISTS market;
@@ -131,8 +130,7 @@ CREATE TABLE IF NOT EXISTS social.user_blocks (
 
 CREATE TABLE IF NOT EXISTS social.posts (
     post_id         uuid PRIMARY KEY,
-    post_type       varchar(24) NOT NULL CHECK (post_type IN ('game', 'treasury_fund', 'media', 'announcement')),
-    source_game_id  uuid,
+    post_type       varchar(24) NOT NULL CHECK (post_type IN ('treasury_fund', 'media', 'announcement')),
     source_fund_id  uuid,
     caption         text,
     visibility      varchar(16) NOT NULL DEFAULT 'public'
@@ -143,7 +141,6 @@ CREATE TABLE IF NOT EXISTS social.posts (
     created_at      timestamptz NOT NULL DEFAULT now(),
     published_at    timestamptz,
     updated_at      timestamptz NOT NULL DEFAULT now(),
-    CHECK ((post_type <> 'game') OR source_game_id IS NOT NULL),
     CHECK ((post_type <> 'treasury_fund') OR source_fund_id IS NOT NULL)
 );
 CREATE INDEX IF NOT EXISTS idx_social_posts_published
@@ -197,7 +194,7 @@ CREATE TABLE IF NOT EXISTS media.assets (
     owner_user_id   uuid REFERENCES identity.users(user_id),
     object_key      text NOT NULL UNIQUE,
     bucket_name     varchar(120) NOT NULL,
-    media_type      varchar(24) NOT NULL CHECK (media_type IN ('image', 'video', 'thumbnail', 'replay', 'checkpoint', 'other')),
+    media_type      varchar(24) NOT NULL CHECK (media_type IN ('image', 'video', 'thumbnail', 'other')),
     mime_type       varchar(160) NOT NULL,
     byte_size       bigint NOT NULL CHECK (byte_size >= 0),
     checksum_sha256 char(64),
@@ -217,81 +214,6 @@ CREATE TABLE IF NOT EXISTS social.post_assets (
     sort_order      integer NOT NULL DEFAULT 0,
     created_at      timestamptz NOT NULL DEFAULT now(),
     PRIMARY KEY (post_id, asset_id)
-);
-
--- Game records are durable metadata. High-volume ordered events and binary
--- checkpoints live in event/object storage, not in a hot OLTP table.
-CREATE TABLE IF NOT EXISTS games.sessions (
-    game_id         uuid PRIMARY KEY,
-    public_code     varchar(24),
-    game_mode       varchar(24) NOT NULL CHECK (game_mode IN ('friendly', 'competitive', 'solo')),
-    status          varchar(20) NOT NULL DEFAULT 'created'
-                    CHECK (status IN ('created', 'waiting', 'preparing', 'playing', 'finished', 'aborted')),
-    host_user_id    uuid REFERENCES identity.users(user_id),
-    region_id       varchar(80) NOT NULL,
-    cell_id         varchar(80) NOT NULL,
-    engine_version  varchar(80) NOT NULL,
-    protocol_version integer NOT NULL,
-    maze_seed       text,
-    maze_config     jsonb NOT NULL DEFAULT '{}'::jsonb,
-    started_at      timestamptz,
-    finished_at     timestamptz,
-    created_at      timestamptz NOT NULL DEFAULT now(),
-    updated_at      timestamptz NOT NULL DEFAULT now()
-);
-CREATE INDEX IF NOT EXISTS idx_games_sessions_region_status
-    ON games.sessions (region_id, status, created_at DESC);
-CREATE INDEX IF NOT EXISTS idx_games_sessions_host
-    ON games.sessions (host_user_id, created_at DESC);
-
-CREATE TABLE IF NOT EXISTS games.participants (
-    game_id         uuid NOT NULL REFERENCES games.sessions(game_id),
-    user_id         uuid NOT NULL REFERENCES identity.users(user_id),
-    role            varchar(16) NOT NULL DEFAULT 'player' CHECK (role = 'player'),
-    joined_at       timestamptz NOT NULL,
-    left_at         timestamptz,
-    seat_number     integer,
-    final_rank      integer,
-    score           numeric(30, 8),
-    PRIMARY KEY (game_id, user_id, role)
-);
-CREATE INDEX IF NOT EXISTS idx_games_participants_user
-    ON games.participants (user_id, joined_at DESC);
-
-CREATE TABLE IF NOT EXISTS games.results (
-    game_id         uuid PRIMARY KEY REFERENCES games.sessions(game_id),
-    winner_user_id  uuid REFERENCES identity.users(user_id),
-    result_payload  jsonb NOT NULL,
-    finalized_at    timestamptz NOT NULL,
-    integrity_hash  char(64)
-);
-
-CREATE TABLE IF NOT EXISTS games.replay_archives (
-    replay_id       uuid PRIMARY KEY,
-    game_id         uuid NOT NULL UNIQUE REFERENCES games.sessions(game_id),
-    schema_version  integer NOT NULL,
-    engine_version  varchar(80) NOT NULL,
-    event_count     bigint NOT NULL DEFAULT 0 CHECK (event_count >= 0),
-    object_key      text NOT NULL UNIQUE,
-    checksum_sha256 char(64),
-    byte_size       bigint NOT NULL DEFAULT 0 CHECK (byte_size >= 0),
-    status          varchar(20) NOT NULL DEFAULT 'recording'
-                    CHECK (status IN ('recording', 'finalizing', 'ready', 'failed', 'quarantined')),
-    started_at      timestamptz NOT NULL,
-    completed_at    timestamptz,
-    created_at      timestamptz NOT NULL DEFAULT now()
-);
-CREATE INDEX IF NOT EXISTS idx_games_replays_status ON games.replay_archives (status, created_at);
-
-CREATE TABLE IF NOT EXISTS games.replay_checkpoints (
-    checkpoint_id  uuid PRIMARY KEY,
-    game_id        uuid NOT NULL REFERENCES games.sessions(game_id),
-    sequence_number bigint NOT NULL CHECK (sequence_number >= 0),
-    event_sequence  bigint NOT NULL CHECK (event_sequence >= 0),
-    object_key      text NOT NULL UNIQUE,
-    checksum_sha256 char(64),
-    created_at      timestamptz NOT NULL DEFAULT now(),
-    UNIQUE (game_id, sequence_number)
 );
 
 -- Treasury is a separate schema and intended to be deployed on a separately

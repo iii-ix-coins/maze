@@ -1,12 +1,11 @@
 @import "./style.css";
-@import "./maze-camera.css";
 @import "./theme-tokens.css";
 @import "./page-loader.css";
 @import "./page-transition.css";
 @import "./home-shared.css";
 @import "../components/layout/mega-menu.css";
 
-/* The fixed header and dock are shared by every route and every Maze state. */
+/* The fixed header and dock are shared by every route. */
 /* One shared horizontal frame for the topbar, route content and bottom dock. */
 :root {
     --site-frame-max-width: 900px;
@@ -329,8 +328,7 @@
     pointer-events: none;
 }
 
-/* One document geometry for all routes. Maze menu/game state is local to
-   #mazeApp and must never change body or #root layout. */
+/* One document geometry shared by every route. */
 body {
     position: relative;
     display: block;
@@ -354,32 +352,13 @@ body::before {
     inset: 0;
     z-index: 0;
     pointer-events: none;
-
-    background-color: var(--site-maze-pattern-color);
-
-    opacity: 0.1;
-
+    opacity: .14;
+    background-image:
+        radial-gradient(ellipse at 18% 22%, color-mix(in srgb, var(--site-mineral-pattern-color) 45%, transparent), transparent 42%),
+        radial-gradient(ellipse at 82% 72%, color-mix(in srgb, var(--site-mineral-pattern-color) 30%, transparent), transparent 46%),
+        repeating-linear-gradient(135deg, transparent 0 34px, color-mix(in srgb, var(--site-mineral-pattern-color) 8%, transparent) 35px 36px);
     transform: scale(1.05);
     transform-origin: center center;
-
-    -webkit-mask-image: url("/css/images/backgrounds/horizontal-maze-bg.svg");
-    mask-image: url("/css/images/backgrounds/horizontal-maze-bg.svg");
-
-    -webkit-mask-repeat: no-repeat;
-    mask-repeat: no-repeat;
-
-    -webkit-mask-position: center center;
-    mask-position: center center;
-
-    -webkit-mask-size: cover;
-    mask-size: cover;
-}
-
-@media (orientation: portrait) {
-    body::before {
-        -webkit-mask-image: url("/css/images/backgrounds/vertical-maze-bg.svg");
-        mask-image: url("/css/images/backgrounds/vertical-maze-bg.svg");
-    }
 }
 
 #root {
@@ -422,8 +401,7 @@ body::before {
     transform: translateX(-50%);
 }
 
-/* Every destination uses this exact single outer border. All route content,
-   including the Maze Engine host, lives inside one shared content surface. */
+/* Every destination uses this exact single outer border and shared content surface. */
 .route-page::before {
     content: "";
     position: absolute;
@@ -446,14 +424,7 @@ body::before {
     pointer-events: none;
 }
 
-/* During the first Engine mount only the local menu contents wait for the
-   restore/showMenu decision. The shared route frame remains fully stable. */
-html:not([data-maze-engine-ready="true"]) body:not([data-maze-bootstrap-error]) #mazeApp.maze-app>#createGame {
-    visibility: hidden;
-}
-
-/* One content surface owns route layout, scrolling, gutters and transitions.
-   Ordinary features and the persistent Maze host are children of this same node. */
+/* One content surface owns route layout, scrolling, gutters and transitions. */
 .route-page>.feature-page-shell {
     position: relative;
     z-index: 1;
@@ -568,9 +539,8 @@ html:not([data-maze-engine-ready="true"]) body:not([data-maze-bootstrap-error]) 
     display: none !important;
 }
 
-/* Maze is a regular .route-view. The only Site-owned scrolling surface is
-   .feature-page-shell; no Maze-specific root geometry or overflow exception. */
-/* One named transition surface across all site pages, Maze menus and gameplay. */
+/* Every active destination is a regular .route-view with one shared scrolling surface. */
+/* One named transition surface across all site pages and the Miner game. */
 .route-page>.feature-page-shell>.route-view:not([hidden]) {
     view-transition-name: site-route-content;
 }
@@ -716,7 +686,7 @@ html:not([data-maze-engine-ready="true"]) body:not([data-maze-bootstrap-error]) 
 
 .site-bottom-nav .nav-links {
     display: grid;
-    grid-template-columns: repeat(6, minmax(0, 1fr));
+    grid-template-columns: repeat(5, minmax(0, 1fr));
     grid-template-rows: minmax(0, 1fr);
     align-items: stretch;
     gap: 3px;

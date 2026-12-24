@@ -1,9 +1,8 @@
 /* ==========================================================================
-   HOLLLD → MAZE  ·  "OBSIDIAN LABYRINTH" design system
+   HOLLLD  ·  shared site design system
    style.css  —  GLOBAL layer (tokens, base, backdrop FX, shell, shared UI)
 
-   Page styles live in dedicated feature sheets. The Maze feature is loaded
-   through src/features/maze/styles/index.css; this file owns shared site UI.
+   Page styles live in dedicated feature sheets; this file owns shared site UI.
 
    Architecture
    ------------
@@ -90,8 +89,8 @@
 }
 
 /* Keep cross-document transitions under the coordinator's WAAPI lifecycle.
-   This is deliberate: the app is client-rendered and Maze content is gated on
-   server identity + asynchronous engine readiness, so auto MPA snapshots could
+   This is deliberate: the app is client-rendered and route content is gated on
+   server identity + asynchronous page readiness, so auto MPA snapshots could
    capture the loader instead of the final destination surface. Same-document
    View Transitions remain enabled through startViewTransition(). */
 @view-transition {
@@ -408,7 +407,7 @@
 
 @layer fx {
 
-    /* —— 4.1 Backdrop: aurora + living maze + grain + vignette ——————————— */
+    /* —— 4.1 Backdrop: aurora + strata + grain + vignette ——————————— */
     .backdrop {
         position: fixed;
         inset: 0;
@@ -480,17 +479,11 @@
         }
     }
 
-    .backdrop-maze,
     .backdrop-runner {
         position: absolute;
         inset: 0;
         width: 100%;
         height: 100%;
-    }
-
-    .backdrop-maze--glow {
-        -webkit-mask-image: radial-gradient(circle 340px at var(--px, 72%) var(--py, 18%), #000 0%, transparent 100%);
-        mask-image: radial-gradient(circle 340px at var(--px, 72%) var(--py, 18%), #000 0%, transparent 100%);
     }
 
     .backdrop-grain {
@@ -1381,66 +1374,6 @@
     }
 }
 
-/* ==========================================================================
-   SHARED · generative maze illustration (js/components/MazeArt.js)
-   used by the home teaser and the maze hub hero
-   ========================================================================== */
-@layer components {
-    .maze-art-walls {
-        fill: none;
-        stroke: oklch(0.85 0.06 230 / 0.42);
-        stroke-width: 1.6;
-        stroke-linecap: round;
-    }
-
-    .maze-art-route {
-        fill: none;
-        stroke: var(--mint);
-        stroke-width: 3.2;
-        stroke-linecap: round;
-        stroke-linejoin: round;
-        stroke-dasharray: 1;
-        stroke-dashoffset: 1;
-        filter: drop-shadow(0 0 7px var(--mint));
-        animation: maze-solve 7s var(--ease-in-out) infinite;
-    }
-
-    @keyframes maze-solve {
-        0% {
-            stroke-dashoffset: 1;
-        }
-
-        62%,
-        88% {
-            stroke-dashoffset: 0;
-        }
-
-        100% {
-            stroke-dashoffset: -1;
-        }
-    }
-
-    .maze-art-start {
-        fill: var(--mint);
-    }
-
-    .maze-art-goal {
-        fill: none;
-        stroke: var(--gold);
-        stroke-width: 2;
-        animation: goal-pulse 2.4s ease-in-out infinite;
-        transform-box: fill-box;
-        transform-origin: center;
-    }
-
-    @keyframes goal-pulse {
-        50% {
-            scale: 1.35;
-            opacity: 0.55;
-        }
-    }
-}
-
 /* Keep one typography family across all site and game UI surfaces. */
 @layer base {
 
@@ -1465,7 +1398,7 @@
 /* ==========================================================================
    HEADER NAVIGATION  ·  .nav  —  single source of truth
    --------------------------------------------------------------------------
-   • Intentionally UNLAYERED: it has to out-rank maze-camera.css (.nav-actions)
+   • Intentionally UNLAYERED: it has to out-rank feature-specific navigation actions
      and any other sheet that ships outside the cascade layers.
    • theme-tokens.css is the sole owner of theme colour tokens; this file owns
      navigation geometry, typography and non-colour presentation.
@@ -1690,7 +1623,7 @@ html[data-theme="grass"] .nav {
 }
 
 
-/* MAZE profile avatars use the bundled default or one server-managed uploaded image. */
+/* Profile avatars use the bundled default or one server-managed uploaded image. */
 .user-avatar {
     display: inline-grid;
     place-items: center;

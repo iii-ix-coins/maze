@@ -20,10 +20,10 @@ describe('shared site route manifest', () => {
 
   it('resolves aliases to the same page definition', () => {
     expect(resolveSiteRoute('/explore')?.id).toBe('explore');
-    expect(resolveSiteRoute('/maze')?.id).toBe('maze-hub');
-    expect(resolveSiteRoute('/maze')?.navKey).toBe('maze-hub');
-    expect(SOFT_NAVIGATION_PATHS.has('/maze')).toBe(true);
-    expect(getSiteRoutePathByNavKey('maze-hub')).toBe('/maze');
+    expect(resolveSiteRoute('/miner')?.id).toBe('miner');
+    expect(resolveSiteRoute('/miner')?.navKey).toBe('miner');
+    expect(SOFT_NAVIGATION_PATHS.has('/miner')).toBe(true);
+    expect(getSiteRoutePathByNavKey('miner')).toBe('/miner');
     expect(resolveSiteRoute('/explore')?.navKey).toBe('explore');
     expect(SOFT_NAVIGATION_PATHS.has('/explore')).toBe(true);
     expect(getSiteRoutePathByNavKey('explore')).toBe('/explore');
@@ -42,20 +42,21 @@ describe('shared site route manifest', () => {
     expect(SOFT_NAVIGATION_PATHS.has('/notifications')).toBe(true);
   });
 
-  it('registers Maze as a soft route in the shared SPA document', () => {
-    expect(CLIENT_ROUTE_PATHS.has('/maze.html')).toBe(true);
-    expect(CLIENT_ROUTE_PATHS.has('/play')).toBe(true);
-    expect(resolveSiteRoute('/play')?.id).toBe('maze');
-    expect(SOFT_NAVIGATION_PATHS.has('/maze.html')).toBe(true);
+  it('registers Miner as a soft route in the shared SPA document', () => {
+    expect(CLIENT_ROUTE_PATHS.has('/miner')).toBe(true);
+    expect(resolveSiteRoute('/miner')?.page).toBe('miner');
+    expect(SOFT_NAVIGATION_PATHS.has('/miner')).toBe(true);
+    expect(CLIENT_ROUTE_PATHS.has('/maze')).toBe(false);
+    expect(CLIENT_ROUTE_PATHS.has('/maze.html')).toBe(false);
+    expect(CLIENT_ROUTE_PATHS.has('/play')).toBe(false);
     expect(SOFT_NAVIGATION_PATHS.has('/profile')).toBe(true);
   });
 
   it('allows all registered site routes to share same-document transitions', () => {
     expect(canSoftNavigateBetween('/', '/profile')).toBe(true);
-    expect(canSoftNavigateBetween('/maze.html', '/')).toBe(true);
-    expect(canSoftNavigateBetween('/play', '/explore')).toBe(true);
-    expect(canSoftNavigateBetween('/profile', '/maze.html')).toBe(true);
-    expect(canSoftNavigateBetween('/maze', '/profile')).toBe(true);
+    expect(canSoftNavigateBetween('/miner', '/')).toBe(true);
+    expect(canSoftNavigateBetween('/miner', '/explore')).toBe(true);
+    expect(canSoftNavigateBetween('/profile', '/miner')).toBe(true);
     expect(canSoftNavigateBetween('/profile', '/notifications')).toBe(true);
     expect(canSoftNavigateBetween('/notifications', '/explore')).toBe(true);
   });
@@ -65,12 +66,12 @@ describe('shared site route manifest', () => {
     expect(normalizePath('/profile/')).toBe('/profile');
   });
 
-  it('allows guests to access only Profile, including no Maze subroutes', () => {
+  it('allows guests to access only Profile, including no Miner route', () => {
     expect(GUEST_DEFAULT_ROUTE_ID).toBe('profile');
     expect(isGuestAllowedPath('/profile')).toBe(true);
     expect(isGuestAllowedPath('/profile/')).toBe(true);
 
-    for (const path of ['/', '/explore', '/maze', '/maze.html', '/play', '/notifications', '/not-a-route']) {
+    for (const path of ['/', '/explore', '/miner', '/notifications', '/not-a-route']) {
       expect(isGuestAllowedPath(path)).toBe(false);
     }
   });

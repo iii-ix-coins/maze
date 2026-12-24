@@ -10,7 +10,7 @@ const { test } = require('node:test');
 
 // Set these before loading the module because the exact-origin allowlist is
 // intentionally parsed once at process start, rather than on each request.
-process.env.IDENTITY_ALLOWED_ORIGINS = 'https://maze.example,https://other.example';
+process.env.IDENTITY_ALLOWED_ORIGINS = 'https://hollld.example,https://other.example';
 process.env.IDENTITY_CHALLENGE_TTL_SECONDS = '300';
 process.env.IDENTITY_SESSION_TTL_DAYS = '30';
 
@@ -40,7 +40,7 @@ function createWallet() {
   return { ...pair, address };
 }
 
-function createRequest({ body = {}, origin = 'https://maze.example', cookie = '', ip = '127.0.0.1' } = {}) {
+function createRequest({ body = {}, origin = 'https://hollld.example', cookie = '', ip = '127.0.0.1' } = {}) {
   const headers = {
     origin,
     cookie,
@@ -99,7 +99,7 @@ function cookiePair(response) {
 }
 
 test('SIWS issues a one-time challenge, creates a durable session, updates profile, and revokes logout', (t) => {
-  const tempDir = fs.mkdtempSync(path.join(os.tmpdir(), 'maze-identity-'));
+  const tempDir = fs.mkdtempSync(path.join(os.tmpdir(), 'hollld-identity-'));
   const dbPath = path.join(tempDir, 'identity.sqlite3');
   const store = new IdentityStore({ dbPath });
   const handlers = createIdentityHandlers({ store });
@@ -121,14 +121,14 @@ test('SIWS issues a one-time challenge, creates a durable session, updates profi
     true,
   );
   assert.equal(challengeResponse.statusCode, 200);
-  assert.match(challengeResponse.body.message, /^maze\.example wants you to sign in with your Solana account:/);
+  assert.match(challengeResponse.body.message, /^hollld\.example wants you to sign in with your Solana account:/);
   assert.match(challengeResponse.body.message, /Chain ID: solana:mainnet/);
   assert.match(challengeResponse.body.nonce, /^[a-f0-9]{32}$/);
   assert.deepEqual(challengeResponse.body.signInInput, {
-    domain: 'maze.example',
+    domain: 'hollld.example',
     address: wallet.address,
-    statement: 'Sign in to Maze. This request will not trigger a blockchain transaction or transfer assets.',
-    uri: 'https://maze.example',
+    statement: 'Sign in to Hollld. This request will not trigger a blockchain transaction or transfer assets.',
+    uri: 'https://hollld.example',
     version: '1',
     chainId: 'solana:mainnet',
     nonce: challengeResponse.body.nonce,
@@ -205,7 +205,7 @@ test('SIWS issues a one-time challenge, creates a durable session, updates profi
   assert.match(verifyResponse.getHeader('set-cookie'), /HttpOnly/);
   assert.match(verifyResponse.getHeader('set-cookie'), /SameSite=Lax/);
 
-  // A second wallet creates a distinct Maze account; it is never linked to
+  // A second wallet creates a distinct Hollld account; it is never linked to
   // the first user's identity. The database constraint also rejects manual linking.
   const secondWalletChallenge = createResponse();
   invokeWithOrigin(
@@ -261,7 +261,7 @@ test('SIWS issues a one-time challenge, creates a durable session, updates profi
   assert.throws(() => {
     store.db.prepare(`INSERT INTO identity_sessions (token_hash, user_id, wallet_address, created_at, expires_at) VALUES (?, ?, ?, ?, ?)`)
       .run('mismatched-session', firstUserId, wrongWallet.address, Date.now(), Date.now() + 60_000);
-  }, /session wallet must belong to the same Maze account/);
+  }, /session wallet must belong to the same Hollld account/);
   assert.throws(() => {
     store.db.prepare(`INSERT INTO identity_wallets (address, user_id, verified_at) VALUES (?, ?, ?)`)
       .run('', 'empty-wallet-user', Date.now());
@@ -280,7 +280,7 @@ test('SIWS issues a one-time challenge, creates a durable session, updates profi
 
   // Profile changes are protected by both trusted Origin and a valid session.
   const profileRequest = createRequest({
-    body: { username: 'Maze_Player', avatarUrl: 'https://cdn.example/avatar.png', bio: 'Maze player' },
+    body: { username: 'Hollld_Player', avatarUrl: 'https://cdn.example/avatar.png', bio: 'Hollld player' },
     cookie,
     ip: '127.0.0.11',
   });
@@ -292,9 +292,9 @@ test('SIWS issues a one-time challenge, creates a durable session, updates profi
     middleware(profileRequest, profileResponse, () => { profileContinued = true; });
   }
   assert.equal(profileResponse.statusCode, 200);
-  assert.equal(profileResponse.body.user.username, 'maze_player');
+  assert.equal(profileResponse.body.user.username, 'hollld_player');
   assert.equal(profileResponse.body.user.avatarUrl, undefined, 'custom avatar URLs are no longer part of the identity API');
-  assert.equal(profileResponse.body.user.bio, 'Maze player');
+  assert.equal(profileResponse.body.user.bio, 'Hollld player');
 
   // The nonce is single-use: replaying the original valid proof is rejected.
   const replayResponse = createResponse();
@@ -330,7 +330,7 @@ test('SIWS issues a one-time challenge, creates a durable session, updates profi
 });
 
 test('SIWS verification rejects a different Origin and an unapproved browser origin', (t) => {
-  const tempDir = fs.mkdtempSync(path.join(os.tmpdir(), 'maze-identity-origin-'));
+  const tempDir = fs.mkdtempSync(path.join(os.tmpdir(), 'hollld-identity-origin-'));
   const store = new IdentityStore({ dbPath: path.join(tempDir, 'identity.sqlite3') });
   const handlers = createIdentityHandlers({ store });
   const wallet = createWallet();
@@ -358,7 +358,7 @@ test('SIWS verification rejects a different Origin and an unapproved browser ori
         nonce: challengeResponse.body.nonce,
         signature: signedMessage(wallet, challengeResponse.body.message),
       },
-      origin: 'https://maze.example',
+      origin: 'https://hollld.example',
       ip: '127.0.0.20',
     }),
     wrongOriginResponse,
@@ -378,7 +378,7 @@ test('SIWS verification rejects a different Origin and an unapproved browser ori
 
 
 test('IdentityStore refuses legacy accounts with multiple wallets without deleting identity data', (t) => {
-  const tempDir = fs.mkdtempSync(path.join(os.tmpdir(), 'maze-identity-multi-wallet-guard-'));
+  const tempDir = fs.mkdtempSync(path.join(os.tmpdir(), 'hollld-identity-multi-wallet-guard-'));
   const dbPath = path.join(tempDir, 'identity.sqlite3');
   const seedDb = new Database(dbPath);
   seedDb.exec(`

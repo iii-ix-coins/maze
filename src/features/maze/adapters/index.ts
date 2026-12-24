@@ -1,1 +1,0 @@
-export { MazePage } from '../MazePage';

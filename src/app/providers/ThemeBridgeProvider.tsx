@@ -15,7 +15,7 @@ export function ThemeBridgeProvider({ children }: { children: ReactNode }) {
     };
 
     const onStorage = (event: StorageEvent) => {
-      if ((event.key === 'hollld-theme' || event.key === 'maze-theme') && event.newValue) {
+      if (event.key === 'hollld-theme' && event.newValue) {
         applySiteTheme(event.newValue, false);
       } else {
         syncTheme();

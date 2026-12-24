@@ -1,3 +1,3 @@
 # Explore
 
-The Explore page is the site's single navigation entry point for the Maze Live and Rooms sections. Its links reuse `MAZE_VIEW_URLS.live` and `MAZE_VIEW_URLS.rooms`; the existing Maze tabs, room store, live-race loading and game engine remain the source of behavior.
+Explore is a companion mineral atlas for the Miner expedition. It introduces the underground strata, ore families and support supplies. The catalogue is informational and does not represent a token balance or a live marketplace inventory.

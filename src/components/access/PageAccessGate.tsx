@@ -5,7 +5,6 @@ import './page-access-gate.css';
 export type AccessPage =
   | 'home'
   | 'explore'
-  | 'maze-hub'
   | 'profile'
   | 'notifications'
   | 'create'
@@ -27,7 +26,7 @@ export function PageAccessGate({ page, status, error, onRetry }: PageAccessGateP
   return (
     <section
       className="site-access-gate"
-      aria-label="MAZE guest access"
+      aria-label="Hollld guest access"
       data-access-page={page}
       data-access-status={status}
     >

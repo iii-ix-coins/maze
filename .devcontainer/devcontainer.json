@@ -1,5 +1,5 @@
 {
-  "name": "Maze Cloud Development",
+  "name": "Hollld Miner Development",
   "image": "mcr.microsoft.com/devcontainers/base:bookworm",
   "features": {
     "ghcr.io/devcontainers/features/node:2": {
@@ -20,7 +20,7 @@
       "onAutoForward": "notify"
     },
     "8081": {
-      "label": "Maze WebSocket Server",
+      "label": "Hollld Web Server",
       "onAutoForward": "notify"
     }
   }

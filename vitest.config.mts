@@ -8,7 +8,6 @@ export default defineConfig({
   resolve: {
     alias: {
       '@': path.resolve(root, 'src'),
-      '@maze/shared': path.resolve(root, 'shared/maze/src/index.ts'),
     },
   },
   test: {

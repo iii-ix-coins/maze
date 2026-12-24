@@ -31,12 +31,12 @@
         height: 69px;
 
         transform: none;
-        animation: maze-logo-pulse 1.8s ease-in-out infinite;
+        animation: site-logo-pulse 1.8s ease-in-out infinite;
 
         will-change: opacity;
     }
 
-    @keyframes maze-logo-pulse {
+    @keyframes site-logo-pulse {
 
         0%,
         100% {

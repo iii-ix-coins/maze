@@ -2,7 +2,7 @@
  * Page readiness coordination for the shared React application.
  *
  * This module deliberately does not own fetching, routing, rendering, or the
- * Maze engine. Features register only their first, display-critical request;
+ * application shell. Features register only their first, display-critical request;
  * recurring polling and sockets must never block page visibility.
  */
 

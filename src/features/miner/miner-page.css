@@ -1,0 +1,333 @@
+.miner-page {
+  display: grid;
+  gap: 12px;
+  width: 100%;
+  max-width: 100%;
+  color: var(--ar-text);
+  font-variant-numeric: tabular-nums;
+}
+
+.miner-heading {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 2px 2px 4px;
+}
+
+.miner-heading h1 {
+  margin: 5px 0 3px;
+  font-size: clamp(24px, 4vw, 36px);
+  font-weight: 900;
+  letter-spacing: .045em;
+  line-height: 1;
+}
+
+.miner-heading h1 span { color: var(--ar-accent); }
+.miner-heading p {
+  max-width: 540px;
+  margin: 7px 0 0;
+  color: var(--ar-soft);
+  font-size: 12px;
+  line-height: 1.55;
+}
+
+.miner-eyebrow,
+.miner-mission-chip small,
+.miner-stat > span,
+.miner-progress > div,
+.miner-board-topline,
+.miner-control-card > header,
+.miner-record-card > span,
+.miner-disclaimer {
+  font-size: 9px;
+  font-weight: 900;
+  letter-spacing: .12em;
+}
+
+.miner-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--ar-accent);
+}
+
+.miner-eyebrow-dot,
+.miner-board-topline i {
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #75d87b;
+  box-shadow: 0 0 0 3px rgba(117, 216, 123, .12);
+}
+
+.miner-mission-chip {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-width: 172px;
+  padding: 10px 12px;
+  border: 1px solid var(--ar-line);
+  background: var(--surface-solid);
+}
+
+.miner-mission-icon {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  color: #1b1710;
+  background: #e6bd5d;
+  font-size: 18px;
+}
+
+.miner-mission-chip small,
+.miner-mission-chip strong { display: block; }
+.miner-mission-chip small { color: var(--ar-mute); font-size: 8px; }
+.miner-mission-chip strong { margin-top: 3px; font-size: 11px; }
+
+.miner-hud {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  border: 1px solid var(--ar-line);
+  background: var(--surface-solid);
+}
+
+.miner-stat {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  padding: 9px 12px 10px;
+  border-right: 1px solid var(--ar-line);
+}
+.miner-stat:last-child { border-right: 0; }
+.miner-stat > span { color: var(--ar-mute); font-size: 8px; }
+.miner-stat strong { overflow: hidden; color: var(--ar-text); font-size: clamp(15px, 2vw, 20px); font-weight: 900; line-height: 1; text-overflow: ellipsis; white-space: nowrap; }
+.miner-stat strong small { padding-left: 3px; color: var(--ar-mute); font-size: 10px; }
+.miner-stat--oxygen i,
+.miner-progress i {
+  display: block;
+  height: 4px;
+  overflow: hidden;
+  margin-top: 3px;
+  background: rgba(130, 150, 140, .22);
+}
+.miner-stat--oxygen i b,
+.miner-progress i b { display: block; height: 100%; background: #72c6aa; transition: width 180ms ease; }
+.miner-stat--health strong { color: #e66c69; letter-spacing: .04em; }
+.miner-stat--health strong small { color: var(--ar-mute); }
+
+.miner-progress { display: grid; gap: 6px; padding: 0 2px; }
+.miner-progress > div { display: flex; justify-content: space-between; gap: 10px; color: var(--ar-mute); font-size: 8px; }
+.miner-progress > div strong { color: var(--ar-soft); font-size: 9px; }
+.miner-progress i { height: 5px; background: rgba(130, 150, 140, .18); }
+.miner-progress i b { background: linear-gradient(90deg, #72c6aa, #d6b257); }
+
+.miner-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 220px;
+  align-items: start;
+  gap: 10px;
+}
+
+.miner-board-frame,
+.miner-control-card,
+.miner-record-card {
+  min-width: 0;
+  border: 1px solid var(--ar-line);
+  background: var(--surface-solid);
+}
+
+.miner-board-topline {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 9px 11px;
+  color: var(--ar-mute);
+  font-size: 8px;
+}
+.miner-board-topline > span:first-child { display: flex; align-items: center; gap: 8px; }
+.miner-board-topline i { width: 5px; height: 5px; }
+.miner-canvas-wrap {
+  position: relative;
+  overflow: hidden;
+  background: #111a1d;
+  border-top: 1px solid var(--ar-line);
+  border-bottom: 1px solid var(--ar-line);
+}
+.miner-canvas {
+  display: block;
+  width: 100%;
+  height: auto;
+  image-rendering: pixelated;
+  touch-action: none;
+}
+
+.miner-overlay {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 14px;
+  background: rgba(7, 13, 14, .72);
+  backdrop-filter: blur(3px);
+}
+.miner-overlay-card {
+  width: min(100%, 330px);
+  padding: 20px 18px 18px;
+  border: 1px solid rgba(202, 220, 194, .36);
+  background: rgba(18, 30, 28, .96);
+  color: #f0f3e8;
+  text-align: center;
+  box-shadow: 0 14px 40px rgba(0, 0, 0, .28);
+}
+.miner-overlay-pick { display: block; margin-bottom: 5px; color: #e7c56e; font-size: 27px; }
+.miner-overlay-card > small { color: #8fba9c; font-size: 8px; font-weight: 900; letter-spacing: .18em; }
+.miner-overlay-card h2 { margin: 5px 0 7px; color: #fff; font-size: clamp(18px, 3vw, 24px); font-weight: 900; }
+.miner-overlay-card p { margin: 0 auto 15px; color: #bec9bd; font-size: 11px; line-height: 1.55; }
+.miner-primary-button {
+  min-height: 36px;
+  padding: 0 15px;
+  border: 0;
+  background: #b6d77f;
+  color: #14251b;
+  cursor: pointer;
+  font-size: 9px;
+  font-weight: 900;
+  letter-spacing: .08em;
+  transition: filter 150ms ease, transform 150ms ease;
+}
+.miner-primary-button:hover { filter: brightness(1.08); transform: translateY(-1px); }
+.miner-primary-button span { padding-left: 10px; font-size: 14px; }
+
+.miner-board-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 34px;
+  padding: 7px 10px;
+  color: var(--ar-soft);
+  font-size: 10px;
+}
+.miner-board-footer > span:first-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.miner-board-footer > span:last-child { flex: 0 0 auto; color: var(--ar-accent); font-size: 8px; font-weight: 900; letter-spacing: .08em; }
+
+.miner-side-panel { display: grid; gap: 9px; }
+.miner-control-card { padding: 10px; }
+.miner-control-card > header { display: flex; align-items: center; justify-content: space-between; gap: 8px; color: var(--ar-text); font-size: 8px; }
+.miner-control-card > header small { color: var(--ar-mute); font-size: 7px; }
+.miner-dpad {
+  display: grid;
+  grid-template-columns: repeat(3, 37px);
+  grid-template-rows: repeat(2, 35px);
+  justify-content: center;
+  gap: 4px;
+  margin: 13px auto 10px;
+}
+.miner-dpad button {
+  display: grid;
+  place-items: center;
+  min-width: 0;
+  border: 1px solid var(--ar-line);
+  background: var(--ar-fill-2);
+  color: var(--ar-text);
+  cursor: pointer;
+  font-size: 18px;
+  font-weight: 800;
+  touch-action: manipulation;
+}
+.miner-dpad button:hover { border-color: var(--ar-accent); color: var(--ar-accent); }
+.miner-dpad button:active { background: var(--ar-accent); color: var(--ar-on-accent); }
+.miner-dpad-up { grid-column: 2; grid-row: 1; }
+.miner-dpad-left { grid-column: 1; grid-row: 2; }
+.miner-dpad-down { grid-column: 2; grid-row: 2; }
+.miner-dpad-right { grid-column: 3; grid-row: 2; }
+.miner-control-card p,
+.miner-tool-note { margin: 0; color: var(--ar-mute); font-size: 9px; line-height: 1.55; text-align: center; }
+.miner-control-card kbd { display: inline-grid; place-items: center; min-width: 17px; height: 17px; margin: 0 2px; border: 1px solid var(--ar-line); color: var(--ar-text); font: inherit; font-size: 8px; }
+.miner-control-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; margin-top: 12px; }
+.miner-control-actions button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 5px;
+  min-height: 29px;
+  padding: 0 7px;
+  border: 1px solid var(--ar-line);
+  background: transparent;
+  color: var(--ar-text);
+  cursor: pointer;
+  font-size: 8px;
+  font-weight: 900;
+}
+.miner-control-actions button:hover:not(:disabled) { border-color: var(--ar-accent); color: var(--ar-accent); }
+.miner-control-actions button:disabled { opacity: .35; cursor: not-allowed; }
+.miner-control-actions button span { font-size: 13px; }
+
+.miner-dynamite-button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  margin: 12px 0 7px;
+  padding: 9px 7px;
+  border: 1px solid var(--ar-line);
+  background: var(--ar-fill-2);
+  color: var(--ar-text);
+  text-align: left;
+  cursor: pointer;
+}
+.miner-dynamite-button:hover:not(:disabled) { border-color: #df8d5d; }
+.miner-dynamite-button:disabled { opacity: .35; cursor: not-allowed; }
+.miner-dynamite-icon { display: grid; place-items: center; width: 27px; height: 27px; flex: 0 0 27px; background: #6d3225; color: #ffbf78; font-size: 19px; }
+.miner-dynamite-button > span:nth-child(2) { display: grid; flex: 1; gap: 2px; min-width: 0; }
+.miner-dynamite-button strong { font-size: 8px; letter-spacing: .08em; }
+.miner-dynamite-button small { color: var(--ar-mute); font-size: 8px; line-height: 1.3; }
+.miner-dynamite-button > b { color: var(--ar-accent); font-size: 12px; }
+.miner-tools-card .miner-tool-note { text-align: left; }
+
+.miner-haul-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 7px 6px; margin-top: 12px; }
+.miner-haul-item { display: grid; grid-template-columns: 8px minmax(0, 1fr) auto; align-items: center; gap: 5px; min-width: 0; }
+.miner-haul-item i { width: 7px; height: 7px; border: 1px solid rgba(0,0,0,.2); }
+.miner-haul-item span { overflow: hidden; color: var(--ar-mute); font-size: 8px; text-overflow: ellipsis; white-space: nowrap; }
+.miner-haul-item strong { color: var(--ar-text); font-size: 9px; }
+
+.miner-record-card { display: grid; grid-template-columns: 1fr auto; align-items: end; gap: 5px 8px; padding: 11px; }
+.miner-record-card > span { grid-column: 1 / -1; color: var(--ar-mute); font-size: 8px; }
+.miner-record-card > strong { color: var(--ar-accent); font-size: 25px; font-weight: 900; line-height: 1; }
+.miner-record-card > strong small { padding-left: 3px; color: var(--ar-mute); font-size: 10px; }
+.miner-record-card > div { display: grid; justify-items: end; gap: 2px; }
+.miner-record-card > div b { font-size: 11px; }
+.miner-record-card > div span { color: var(--ar-mute); font-size: 8px; }
+.miner-disclaimer { margin: 0; color: var(--ar-mute); font-size: 8px; font-weight: 600; letter-spacing: .02em; line-height: 1.5; }
+
+.miner-page button:focus-visible { outline: 2px solid var(--ar-accent); outline-offset: 2px; }
+
+@media (max-width: 760px) {
+  .miner-layout { grid-template-columns: minmax(0, 1fr); }
+  .miner-side-panel { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .miner-control-card:first-child { grid-row: span 2; }
+  .miner-record-card { min-height: 100%; }
+  .miner-heading { align-items: flex-start; }
+  .miner-mission-chip { min-width: 0; padding: 8px; }
+  .miner-mission-chip strong { font-size: 9px; }
+}
+
+@media (max-width: 480px) {
+  .miner-page { gap: 9px; }
+  .miner-heading { flex-direction: column; gap: 9px; }
+  .miner-heading h1 { font-size: 25px; }
+  .miner-heading p { max-width: 100%; font-size: 11px; }
+  .miner-mission-chip { align-self: stretch; }
+  .miner-hud { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .miner-stat:nth-child(2) { border-right: 0; }
+  .miner-stat:nth-child(-n + 2) { border-bottom: 1px solid var(--ar-line); }
+  .miner-stat { padding: 8px 10px; }
+  .miner-side-panel { grid-template-columns: minmax(0, 1fr); }
+  .miner-control-card:first-child { grid-row: auto; }
+  .miner-dpad { grid-template-columns: repeat(3, 44px); grid-template-rows: repeat(2, 40px); }
+}

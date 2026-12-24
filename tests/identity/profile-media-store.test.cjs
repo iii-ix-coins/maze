@@ -9,7 +9,7 @@ const { ProfileMediaStore, isValidAvatarFileKey } = require('../../shared/identi
 const { createIdentityHandlers, normalizeSocialLinks, readJpegDimensions } = require('../../shared/identity/identity-routes');
 
 test('profile media store writes one private versioned avatar and rejects unsafe keys', async (t) => {
-    const directory = await fs.mkdtemp(path.join(os.tmpdir(), 'maze-profile-media-'));
+    const directory = await fs.mkdtemp(path.join(os.tmpdir(), 'hollld-profile-media-'));
     const store = new ProfileMediaStore({ directory });
     const userId = '123e4567-e89b-12d3-a456-426614174000';
     const bytes = Buffer.from('cropped-avatar-test');
@@ -25,17 +25,17 @@ test('profile media store writes one private versioned avatar and rejects unsafe
 
 test('social links accept only HTTPS URLs belonging to their matching platforms', () => {
     const links = normalizeSocialLinks({
-        telegram: 'https://t.me/maze_user',
-        x: 'https://x.com/maze_user',
-        instagram: 'https://www.instagram.com/maze_user',
-        discord: 'https://discord.gg/maze',
-        linkedin: 'https://www.linkedin.com/in/maze-user'
+        telegram: 'https://t.me/hollld_user',
+        x: 'https://x.com/hollld_user',
+        instagram: 'https://www.instagram.com/hollld_user',
+        discord: 'https://discord.gg/hollld',
+        linkedin: 'https://www.linkedin.com/in/hollld-user'
     });
-    assert.equal(links.telegram, 'https://t.me/maze_user');
-    assert.equal(links.instagram, 'https://www.instagram.com/maze_user');
-    assert.equal(links.linkedin, 'https://www.linkedin.com/in/maze-user');
-    assert.equal(normalizeSocialLinks({ ...links, telegram: 'https://evil.example/maze' }), undefined);
-    assert.equal(normalizeSocialLinks({ ...links, x: 'http://x.com/maze_user' }), undefined);
+    assert.equal(links.telegram, 'https://t.me/hollld_user');
+    assert.equal(links.instagram, 'https://www.instagram.com/hollld_user');
+    assert.equal(links.linkedin, 'https://www.linkedin.com/in/hollld-user');
+    assert.equal(normalizeSocialLinks({ ...links, telegram: 'https://evil.example/hollld' }), undefined);
+    assert.equal(normalizeSocialLinks({ ...links, x: 'http://x.com/hollld_user' }), undefined);
 });
 
 test('JPEG dimension parser detects a 512 by 512 crop and rejects non-JPEG data', () => {
@@ -46,7 +46,7 @@ test('JPEG dimension parser detects a 512 by 512 crop and rejects non-JPEG data'
 
 
 test('avatar replacement stores the new image before removing the previous file', async (t) => {
-    const directory = await fs.mkdtemp(path.join(os.tmpdir(), 'maze-avatar-replace-'));
+    const directory = await fs.mkdtemp(path.join(os.tmpdir(), 'hollld-avatar-replace-'));
     const mediaStore = new ProfileMediaStore({ directory });
     const userId = '123e4567-e89b-12d3-a456-426614174000';
     let activeFileKey = null;
@@ -59,7 +59,7 @@ test('avatar replacement stores the new image before removing the previous file'
                 previousFileKey,
                 user: {
                     id,
-                    username: 'maze_user',
+                    username: 'hollld_user',
                     walletAddress: 'Wallet111111111111111111111111111111111',
                     avatarUrl: nextKey ? `/api/profile-avatar/${id}/${nextKey}` : null,
                 },

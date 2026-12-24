@@ -191,7 +191,7 @@
     --ar-bg: var(--dark-spruce);
     --page-background: var(--dark-spruce);
     --site-header-theme-active-border: var(--radioactive-grass);
-    --maze-canvas: var(--dark-spruce);
+    --miner-canvas: var(--dark-spruce);
 
     /* General site/game surfaces stay solid; the Create Dock action uses the shared icon treatment. */
     --ar-fill: var(--dark-spruce);
@@ -278,8 +278,8 @@
     --gain: var(--ar-accent);
     --loss: var(--ar-hot);
     --page-background: var(--ar-bg);
-    --site-maze-pattern-color: var(--ar-accent);
-    --maze-canvas: var(--ar-bg);
+    --site-mineral-pattern-color: var(--ar-accent);
+    --miner-canvas: var(--ar-bg);
     --stroke: var(--ar-line);
     --stroke-hi: var(--ar-line);
     --field-bg: var(--surface-solid);

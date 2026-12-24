@@ -26,7 +26,6 @@ function AppContent() {
   const route = isAuthenticated
     ? requestedRoute
     : resolveSiteRoute(getSiteRoutePath(GUEST_DEFAULT_ROUTE_ID));
-  const isMazePage = route?.id === 'maze';
 
   useEffect(() => initNavigation(), []);
   useEffect(() => {
@@ -34,7 +33,7 @@ function AppContent() {
   }, [route?.title]);
 
   return (
-    <PageLoadingProvider waitForMazeEngine={isMazePage} identityStatus={status}>
+    <PageLoadingProvider identityStatus={status}>
       <SiteChromeHosts />
       <AppRouter />
     </PageLoadingProvider>

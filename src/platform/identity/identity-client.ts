@@ -29,7 +29,6 @@ export interface PublicProfile {
   followersCount: number;
   followingCount: number;
   isFollowing: boolean;
-  mazeCount: number | null;
 }
 
 interface PublicProfileResponse {

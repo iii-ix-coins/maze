@@ -40,7 +40,7 @@ export type WalletRuntimeProps = {
 };
 
 /**
- * Single-wallet bridge between AppKit and Maze Identity.
+ * Single-wallet bridge between AppKit and Hollld Identity.
  * It deliberately does not subscribe to Reown's multi-wallet connection list
  * and does not expose wallet-switching operations.
  */

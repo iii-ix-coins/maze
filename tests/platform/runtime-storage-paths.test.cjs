@@ -13,7 +13,7 @@ function freshRequire(modulePath) {
 }
 
 test('price-state file can be placed on a mounted persistent volume', () => {
-    const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'maze-price-state-'));
+    const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'hollld-price-state-'));
     const filePath = path.join(directory, 'price-state.json');
     const previous = process.env.PRICE_STATE_PATH;
     process.env.PRICE_STATE_PATH = filePath;
@@ -30,7 +30,7 @@ test('price-state file can be placed on a mounted persistent volume', () => {
 });
 
 test('Jupiter market DB and state paths accept deployment volume overrides', () => {
-    const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'maze-jupiter-paths-'));
+    const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'hollld-jupiter-paths-'));
     const previousDb = process.env.JUPITER_MARKET_DB_PATH;
     const previousState = process.env.JUPITER_MARKET_STATE_PATH;
     const dbPath = path.join(directory, 'jupiter-market.db');

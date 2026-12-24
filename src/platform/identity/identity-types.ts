@@ -43,7 +43,7 @@ export interface WalletSignInInput {
   expirationTime: string;
 }
 
-/** The plain-message SIWS output supported by the current Maze verifier. */
+/** The plain-message SIWS output supported by the current Hollld verifier. */
 export interface WalletSignInOutput {
   account: { address: string };
   signedMessage: Uint8Array;

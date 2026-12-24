@@ -102,14 +102,14 @@ export function HeaderCoinBalance() {
     };
 
     window.addEventListener(
-      'maze:wallet-snapshot',
+      'hollld:wallet-snapshot',
       handlePublishedSnapshot,
     );
 
     if (!walletConfigured) {
       return () => {
         window.removeEventListener(
-          'maze:wallet-snapshot',
+          'hollld:wallet-snapshot',
           handlePublishedSnapshot,
         );
       };
@@ -154,7 +154,7 @@ export function HeaderCoinBalance() {
       cancelIdle?.();
 
       window.removeEventListener(
-        'maze:wallet-snapshot',
+        'hollld:wallet-snapshot',
         handlePublishedSnapshot,
       );
     };

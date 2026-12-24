@@ -21,8 +21,8 @@ function createEventEnvelope(input) {
     if (!EVENT_TYPE_PATTERN.test(eventType)) throw new TypeError('eventType must use a stable dotted event name.');
     const aggregateType = requiredString(input.aggregateType, 'aggregateType', 80);
     const aggregateId = requiredString(String(input.aggregateId ?? ''), 'aggregateId', 160);
-    const regionId = requiredString(input.regionId || process.env.MAZE_REGION_ID || 'local', 'regionId', 80);
-    const cellId = requiredString(input.cellId || process.env.MAZE_CELL_ID || 'local-01', 'cellId', 80);
+    const regionId = requiredString(input.regionId || process.env.PLATFORM_REGION_ID || 'local', 'regionId', 80);
+    const cellId = requiredString(input.cellId || process.env.PLATFORM_CELL_ID || 'local-01', 'cellId', 80);
     const sequence = Number(input.sequence);
     const eventId = input.eventId || randomUUID();
     if (typeof eventId !== 'string' || !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(eventId)) {

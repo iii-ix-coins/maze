@@ -1,8 +1,6 @@
 /**
- * Centralized lazy page loaders. Tracking the resolved route chunks lets
- * navigation choose a native View Transition only when React can paint the
- * destination in the transition update (rather than capturing an empty
- * Suspense frame on a page's first visit).
+ * Centralized lazy page loaders. Tracking resolved chunks lets navigation
+ * animate first visits and cached routes through the same transition path.
  */
 const loadedRoutePages = new Set<string>();
 
@@ -24,17 +22,10 @@ export function loadExplorePage() {
   });
 }
 
-export function loadMazeHubPage() {
-  return import('../features/maze/MazeHubPage').then((module) => {
-    loadedRoutePages.add('maze-hub');
-    return { default: module.MazeHubPage };
-  });
-}
-
-export function loadMazePage() {
-  return import('../features/maze/MazePage').then((module) => {
-    loadedRoutePages.add('maze');
-    return { default: module.MazePage };
+export function loadMinerPage() {
+  return import('../features/miner/MinerPage').then((module) => {
+    loadedRoutePages.add('miner');
+    return { default: module.MinerPage };
   });
 }
 
@@ -52,19 +43,14 @@ export function loadNotificationsPage() {
   });
 }
 
-/**
- * Preload the requested Site route after the visitor explicitly begins sign-in.
- * This does not mount the page or run its effects; it prevents a verified login
- * from switching to an empty Suspense frame while the destination chunk downloads.
- */
+/** Preload the requested route after the visitor explicitly begins sign-in. */
 export async function preloadSiteRoutePage(pathname: string): Promise<void> {
   const { resolveSiteRoute } = await import('./routes');
   const route = resolveSiteRoute(pathname);
   switch (route?.page) {
     case 'home': await loadHomePage(); break;
     case 'explore': await loadExplorePage(); break;
-    case 'maze-hub': await loadMazeHubPage(); break;
-    case 'maze': await loadMazePage(); break;
+    case 'miner': await loadMinerPage(); break;
     case 'profile': await loadProfilePage(); break;
     case 'notifications': await loadNotificationsPage(); break;
     default: break;

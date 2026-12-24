@@ -1,3 +1,3 @@
-# Home market snapshot
+# Market data
 
-`MarketSummary` and `useMarketData` are retained only for the compact market snapshot currently embedded in Home. The standalone Market route has been retired. The shared `GET /api/jupiter-market` request, `cache: no-store`, `Accept: application/json` header, 30-second refresh cadence, payload unwrapping and number formatting remain unchanged because Home still consumes this feature.
+The Market feature retains the shared market-data request and number formatting utilities for token and asset surfaces elsewhere in the platform. It is not coupled to the Miner simulation, score, ore inventory or local expedition records.

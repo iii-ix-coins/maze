@@ -8,7 +8,7 @@ const path = require('node:path');
 const { IdentityStore } = require('../../shared/identity/identity-store');
 
 test('public profile stats and follow state are persisted and cannot self-follow', (t) => {
-    const tempDir = fs.mkdtempSync(path.join(os.tmpdir(), 'maze-profile-social-'));
+    const tempDir = fs.mkdtempSync(path.join(os.tmpdir(), 'hollld-profile-social-'));
     const store = new IdentityStore({ dbPath: path.join(tempDir, 'identity.sqlite3') });
     t.after(() => {
         store.close();
@@ -19,8 +19,8 @@ test('public profile stats and follow state are persisted and cannot self-follow
     const now = Date.now();
     const insertUser = store.db.prepare('INSERT INTO identity_users (id, username, bio, website_url, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?)');
     const insertWallet = store.db.prepare('INSERT INTO identity_wallets (address, user_id, verified_at) VALUES (?, ?, ?)');
-    insertUser.run('profile-owner-00000000-0000-0000-0000-000000000001', 'maze_owner', 'Maze creator', 'https://maze.example', now, now);
-    insertUser.run('profile-visitor-00000000-0000-0000-0000-000000000002', 'maze_visitor', null, null, now, now);
+    insertUser.run('profile-owner-00000000-0000-0000-0000-000000000001', 'hollld_owner', 'Hollld creator', 'https://hollld.example', now, now);
+    insertUser.run('profile-visitor-00000000-0000-0000-0000-000000000002', 'hollld_visitor', null, null, now, now);
     insertWallet.run('owner-wallet-address', 'profile-owner-00000000-0000-0000-0000-000000000001', now);
     insertWallet.run('visitor-wallet-address', 'profile-visitor-00000000-0000-0000-0000-000000000002', now);
 
@@ -28,13 +28,12 @@ test('public profile stats and follow state are persisted and cannot self-follow
     const visitorId = 'profile-visitor-00000000-0000-0000-0000-000000000002';
 
     const before = store.getPublicProfile(ownerId, visitorId);
-    assert.equal(before.username, 'maze_owner');
-    assert.equal(before.bio, 'Maze creator');
-    assert.equal(before.websiteUrl, 'https://maze.example');
+    assert.equal(before.username, 'hollld_owner');
+    assert.equal(before.bio, 'Hollld creator');
+    assert.equal(before.websiteUrl, 'https://hollld.example');
     assert.equal(before.followersCount, 0);
     assert.equal(before.followingCount, 0);
     assert.equal(before.isFollowing, false);
-    assert.equal(before.mazeCount, null);
 
     assert.equal(store.followUser(visitorId, ownerId, now + 1), true);
     assert.equal(store.followUser(visitorId, ownerId, now + 2), false, 'duplicate follow is idempotent');
@@ -51,21 +50,21 @@ test('public profile stats and follow state are persisted and cannot self-follow
     assert.equal(after.isFollowing, false);
 
     const updated = store.updateProfile(ownerId, {
-        username: 'maze_owner',
+        username: 'hollld_owner',
         bio: 'Updated creator',
-        websiteUrl: 'https://maze.example',
+        websiteUrl: 'https://hollld.example',
         socialLinks: {
-            telegram: 'https://t.me/maze_owner',
-            x: 'https://x.com/maze_owner',
+            telegram: 'https://t.me/hollld_owner',
+            x: 'https://x.com/hollld_owner',
             instagram: null,
-            discord: 'https://discord.gg/maze',
+            discord: 'https://discord.gg/hollld',
             linkedin: null,
         },
         walletAddress: 'owner-wallet-address',
         now: now + 10,
     });
-    assert.equal(updated.socialLinks.telegram, 'https://t.me/maze_owner');
-    assert.equal(updated.socialLinks.discord, 'https://discord.gg/maze');
+    assert.equal(updated.socialLinks.telegram, 'https://t.me/hollld_owner');
+    assert.equal(updated.socialLinks.discord, 'https://discord.gg/hollld');
 
     const firstAvatarKey = `${ownerId}-${now + 11}-123e4567-e89b-12d3-a456-426614174000.jpg`;
     const firstAvatar = store.updateAvatarFileKey(ownerId, firstAvatarKey, now + 11);
@@ -82,7 +81,7 @@ test('public profile stats and follow state are persisted and cannot self-follow
 
 
 test('identity schema stores one avatar file key and social profile links without remote avatar URLs', (t) => {
-    const tempDir = fs.mkdtempSync(path.join(os.tmpdir(), 'maze-profile-default-avatar-'));
+    const tempDir = fs.mkdtempSync(path.join(os.tmpdir(), 'hollld-profile-default-avatar-'));
     const store = new IdentityStore({ dbPath: path.join(tempDir, 'identity.sqlite3') });
     t.after(() => {
         store.close();

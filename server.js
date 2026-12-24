@@ -95,7 +95,6 @@ const PUBLIC_DIR = path.join(__dirname, 'public');
 const SITE_DIST_DIR = path.join(__dirname, 'dist', 'site');
 const SITE_DIST_INDEX = path.join(SITE_DIST_DIR, 'index.html');
 const LEGACY_SITE_INDEX = path.join(__dirname, 'legacy', 'home.html');
-const LEGACY_MAZE_INDEX = path.join(__dirname, 'legacy', 'maze.html');
 const SITE_ROUTE_CONFIG = require('./shared/site-routes.json').routes;
 const API_PATHS = require('./shared/api-routes.json');
 const { createIdentityHandlers } = require('./shared/identity/identity-routes');
@@ -188,11 +187,7 @@ function getConfiguredDocumentPaths(serverRole) {
 }
 const HOME_DOCUMENT_PATH = getConfiguredDocumentPaths('root')[0];
 
-// Maze paths are part of SPA_ROUTE_PATHS and resolve to the exact same React
-// document as the rest of the site. The old standalone HTML remains an explicit rollback URL.
-app.get('/maze-legacy.html', (req, res) => res.sendFile(LEGACY_MAZE_INDEX));
-
-// Public assets retain their old stable URLs (/css, /js and /maze-assets).
+// Public assets retain their stable URLs (/css and /js).
 // `index: false` prevents Express from serving a legacy HTML document at `/`.
 app.use(
     express.static(PUBLIC_DIR, {
@@ -506,11 +501,9 @@ app.get(
  * --------------------------------------------------
  */
 
-// Client routes must resolve to the shared Vite document on direct visits and refreshes.
+// Client routes resolve to the shared Vite document on direct visits and refreshes.
 app.get(SPA_ROUTE_PATHS, (req, res, next) => {
     if (fs.existsSync(SITE_DIST_INDEX)) return sendSiteDocument(req, res, SITE_DIST_INDEX);
-    const route = SITE_ROUTE_CONFIG.find((entry) => entry.server === 'spa' && entry.paths.includes(req.path));
-    if (route?.id === 'maze') return res.sendFile(LEGACY_MAZE_INDEX);
     return next();
 });
 

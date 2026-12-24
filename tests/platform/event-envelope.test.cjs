@@ -4,7 +4,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const { createEventEnvelope, eventPartitionKey } = require('../../shared/platform/event-envelope');
 
-test('creates a versioned game event envelope with a stable aggregate partition key', () => {
+test('creates a versioned platform event envelope with a stable aggregate partition key', () => {
     const event = createEventEnvelope({
         eventType: 'game.player_moved',
         aggregateType: 'game',

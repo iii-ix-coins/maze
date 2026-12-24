@@ -2,9 +2,7 @@
   "routes": [
     {
       "id": "home",
-      "paths": [
-        "/"
-      ],
+      "paths": ["/"],
       "title": "Hollld.fun",
       "page": "home",
       "soft": true,
@@ -13,44 +11,26 @@
     },
     {
       "id": "explore",
-      "paths": [
-        "/explore"
-      ],
-      "title": "Explore \u00b7 Hollld",
+      "paths": ["/explore"],
+      "title": "Explore · Hollld",
       "page": "explore",
       "soft": true,
       "server": "spa",
       "navKey": "explore"
     },
     {
-      "id": "maze-hub",
-      "paths": [
-        "/maze"
-      ],
-      "title": "Maze Hub \u00b7 Hollld",
-      "page": "maze-hub",
+      "id": "miner",
+      "paths": ["/miner"],
+      "title": "Miner · Hollld",
+      "page": "miner",
       "soft": true,
       "server": "spa",
-      "navKey": "maze-hub"
-    },
-    {
-      "id": "maze",
-      "paths": [
-        "/maze.html",
-        "/play"
-      ],
-      "title": "Maze \u00b7 Hollld",
-      "page": "maze",
-      "soft": true,
-      "server": "spa",
-      "navKey": "maze"
+      "navKey": "miner"
     },
     {
       "id": "notifications",
-      "paths": [
-        "/notifications"
-      ],
-      "title": "Notifications \u00b7 Hollld",
+      "paths": ["/notifications"],
+      "title": "Notifications · Hollld",
       "page": "notifications",
       "soft": true,
       "server": "spa",
@@ -58,10 +38,8 @@
     },
     {
       "id": "profile",
-      "paths": [
-        "/profile"
-      ],
-      "title": "Profile \u00b7 Hollld",
+      "paths": ["/profile"],
+      "title": "Profile · Hollld",
       "page": "profile",
       "soft": true,
       "server": "spa",
