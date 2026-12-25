@@ -152,23 +152,23 @@ describe('centralized content transition scheduler', () => {
     expect(idle).toBe(true);
   });
 
-  it('serializes theme and content transitions through the same browser lock', async () => {
+  it('coalesces pending route transitions with the same destination key', async () => {
     const harness = makeHarness();
     const coordinator = await loadCoordinator();
-    const content = vi.fn();
-    const obsoleteTheme = vi.fn();
-    const latestTheme = vi.fn();
+    const currentRoute = vi.fn();
+    const obsoleteRoute = vi.fn();
+    const latestRoute = vi.fn();
 
-    coordinator.startContentViewTransition(content);
-    coordinator.startThemeViewTransition(obsoleteTheme);
-    coordinator.startThemeViewTransition(latestTheme);
+    coordinator.startContentViewTransition(currentRoute);
+    coordinator.startContentViewTransition(obsoleteRoute, { key: 'route:explore' });
+    coordinator.startContentViewTransition(latestRoute, { key: 'route:explore' });
 
     expect(harness.nativeTransitions).toHaveLength(1);
     harness.nativeTransitions[0]!.finished.resolve();
     await flushTasks();
 
-    expect(obsoleteTheme).not.toHaveBeenCalled();
-    expect(latestTheme).toHaveBeenCalledTimes(1);
+    expect(obsoleteRoute).not.toHaveBeenCalled();
+    expect(latestRoute).toHaveBeenCalledTimes(1);
     expect(harness.nativeTransitions).toHaveLength(2);
     harness.nativeTransitions[1]!.finished.resolve();
     await flushTasks();

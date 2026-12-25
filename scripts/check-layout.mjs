@@ -32,7 +32,7 @@ for (const [label, source, tokens] of [
   ['Router', router, ['miner: MinerPage','loadMinerPage']],
   ['Route loader', loaders, ['loadMinerPage','MinerPage']],
   ['Navigation', nav, ['miner','nav-miner.svg']],
-  ['Site chrome', chrome, ['<SiteNavigation />','<HeaderCoinBalance />']],
+  ['Site chrome', chrome, ['<SiteNavigation />','<CoinBalance />','site-dock-host']],
 ]) {
   for (const token of tokens) if (!source.includes(token)) errors.push(`${label} is missing expected integration token: ${token}`);
 }

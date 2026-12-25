@@ -249,19 +249,6 @@
     }
 
 
-    /* =========================================
-   THEME TEXT PALETTES
-   ========================================= */
-
-    /* =========================================
-   THEME-AWARE BRAND HEADER SHADOWS
-   ========================================= */
-
-    /* DARK */
-
-    /* LIGHT */
-
-    /* GRASS */
     /* Squircle corners = the brand logo's silhouette (Chromium 139+; harmless elsewhere) */
     @supports (corner-shape: squircle) {
         :root {
@@ -337,10 +324,6 @@
     }
 
     /* Brand glyphs are navy-on-black SVGs: lift them so they read on the dark canvas */
-    .brand-logo-img,
-    .banner-logo {
-        image-rendering: auto;
-    }
 
     @supports (height: 100dvh) {
 
@@ -361,20 +344,20 @@
    ========================================================================== */
 @layer components {
 
-    /* One theme contract for external SVG geometry used as interface icons. */
-    .themed-svg-icon {
-        --_themed-svg-color: var(--svg-icon-primary);
+    /* Shared single-palette SVG mask treatment for interface icons. */
+    .svg-mask-icon {
+        --_svg-mask-color: var(--svg-icon-primary);
         display: inline-block;
         flex: 0 0 auto;
         width: 1em;
         height: 1em;
-        color: var(--_themed-svg-color);
+        color: var(--_svg-mask-color);
         background-color: currentColor;
-        -webkit-mask-image: var(--themed-svg-source);
+        -webkit-mask-image: var(--svg-mask-source);
         -webkit-mask-repeat: no-repeat;
         -webkit-mask-position: center;
         -webkit-mask-size: contain;
-        mask-image: var(--themed-svg-source);
+        mask-image: var(--svg-mask-source);
         mask-mode: alpha;
         mask-repeat: no-repeat;
         mask-position: center;
@@ -382,25 +365,25 @@
         pointer-events: none;
     }
 
-    .themed-svg-icon[data-tone="tile"] {
-        --_themed-svg-color: var(--tile-bg);
+    .svg-mask-icon[data-tone="tile"] {
+        --_svg-mask-color: var(--tile-bg);
     }
 
-    .themed-svg-icon[data-tone="secondary"] {
-        --_themed-svg-color: var(--svg-icon-secondary);
+    .svg-mask-icon[data-tone="secondary"] {
+        --_svg-mask-color: var(--svg-icon-secondary);
     }
 
-    .themed-svg-icon[data-tone="accent"] {
-        --_themed-svg-color: var(--svg-icon-accent);
+    .svg-mask-icon[data-tone="accent"] {
+        --_svg-mask-color: var(--svg-icon-accent);
     }
 
-    .themed-svg-icon[data-tone="on-accent"] {
-        --_themed-svg-color: var(--svg-icon-on-accent);
+    .svg-mask-icon[data-tone="on-accent"] {
+        --_svg-mask-color: var(--svg-icon-on-accent);
     }
 
 
     /* Inline UI SVGs use stroke/fill="currentColor" and inherit the same palette. */
-    .theme-svg-inline {
+    .wallet-menu-icon-svg {
         color: var(--svg-icon-primary);
     }
 }
@@ -540,7 +523,6 @@
         --motion-route-easing: cubic-bezier(.22, 1, .36, 1);
         --motion-route-distance: 7px;
         --motion-route-exit-distance: 5px;
-        --motion-theme-duration: 160ms;
 
         /* Backward-compatible aliases for the initial document entrance. */
         --site-route-enter-duration: var(--motion-route-duration);
@@ -575,7 +557,7 @@
         animation: site-route-content-enter var(--motion-route-duration) var(--motion-route-easing) both;
     }
 
-    /* Scoped snapshots ensure the fixed header, dock and frame stay visually still. */
+    /* Scoped snapshots ensure persistent chrome, dock and frame stay visually still. */
     html[data-ui-view-transition="scoped"]::view-transition-old(root),
     html[data-ui-view-transition="scoped"]::view-transition-new(root) {
         animation: none !important;
@@ -606,31 +588,10 @@
         }
     }
 
-    /* Root snapshots are deliberately static: only the named inner content
-       surface moves. Theme changes opt into a short root fade explicitly below. */
+    /* Root snapshots remain static; only the named route content surface moves. */
     ::view-transition-old(root),
     ::view-transition-new(root) {
         animation: none !important;
-    }
-
-    html[data-ui-theme-transition="true"]::view-transition-old(root) {
-        animation: var(--motion-theme-duration) var(--ease-out) both vt-out !important;
-    }
-
-    html[data-ui-theme-transition="true"]::view-transition-new(root) {
-        animation: var(--motion-theme-duration) var(--ease-out) both vt-in !important;
-    }
-
-    @keyframes vt-out {
-        to {
-            opacity: 0;
-        }
-    }
-
-    @keyframes vt-in {
-        from {
-            opacity: 0;
-        }
     }
 }
 
@@ -774,42 +735,8 @@
         min-width: 0;
     }
 
-    /* —— 6.3 HEADER ————————————————————————————————————————————————— */
-    .header {
-        display: grid;
-        grid-template-columns: minmax(0, 1fr) auto;
-        grid-template-areas: "nav nav" "metrics mint";
-        align-items: center;
-        padding: 0;
-        border-radius: 0;
-        background: none;
-        box-shadow: none;
-    }
-
-    .header>.nav {
-        grid-area: nav;
-    }
-
-    .header>.price-metrics-row {
-        grid-area: metrics;
-        min-width: 0;
-    }
-
-    .header>.mint-bar {
-        grid-area: mint;
-        min-width: 0;
-    }
-
     /* compact state (desktop): one slim row — nav + ticker */
     @media (min-width: 1024px) {
-        html[data-scrolled="true"] .header {
-            grid-template-columns: auto minmax(0, 1fr);
-            grid-template-areas: "nav metrics";
-        }
-
-        html[data-scrolled="true"] .header>.mint-bar {
-            display: none;
-        }
 
         html[data-scrolled="true"] .price-metrics-row {
             justify-content: flex-end;
@@ -832,9 +759,6 @@
             display: none;
         }
     }
-
-    /* Navigation (.nav, .nav-links, .nav-link, dropdown, wallet, theme toggle):
-       all styling lives in ONE unlayered block, "HEADER NAVIGATION", at the end of this file. */
 
     /* Price / ticker row */
     .price-metrics-row {
@@ -1011,16 +935,6 @@
 
     /* Mobile layout */
     @media (max-width: 720px) {
-        .header {
-            grid-template-columns: minmax(0, 1fr);
-            grid-template-areas:
-                "nav"
-                "metrics"
-                "mint";
-            padding: 0;
-            -webkit-backdrop-filter: none;
-            backdrop-filter: none;
-        }
 
         /* Price and metrics */
         .price-metrics-row {
@@ -1080,81 +994,15 @@
             gap: 4px;
         }
     }
-
-
-
-    /* Tablet / compact desktop: full-width header rows */
     @media (min-width: 721px) and (max-width: 1199px) {
 
-        .header {
-            grid-template-columns: minmax(0, 1fr);
-            grid-template-areas:
-                "nav"
-                "metrics"
-                "mint";
-        }
-
         /* Price, liquidity and changes fill the complete row */
-        .header>.price-metrics-row {
-            display: flex;
-            flex-wrap: nowrap;
-            align-items: stretch;
-            width: 100%;
-            min-width: 0;
-            gap: 8px;
-        }
-
-        .header>.price-metrics-row>.price-bar,
-        .header>.price-metrics-row>.price-changes-grid {
-            display: flex;
-            flex-wrap: nowrap;
-            min-width: 0;
-            gap: 8px;
-        }
 
         /* Allocate width according to the number of cards */
-        .header>.price-metrics-row>.price-bar {
-            flex: 2 1 0;
-        }
-
-        .header>.price-metrics-row>.price-changes-grid {
-            flex: 3 1 0;
-        }
-
-        .header>.price-metrics-row .bar-box,
-        .header>.price-metrics-row .change-box {
-            flex: 1 1 0;
-            min-width: 0;
-            box-sizing: border-box;
-        }
 
         /* Mint address expands; action buttons retain their size */
-        .header>.mint-bar {
-            display: flex;
-            justify-content: flex-start;
-            width: 100%;
-            min-width: 0;
-            gap: 8px;
-        }
-
-        .header>.mint-bar>.mint-box {
-            flex: 1 1 0;
-            min-width: 0;
-            max-width: none;
-        }
-
-        .header>.mint-bar .mint-address-value {
-            flex: 1 1 auto;
-            min-width: 0;
-        }
-
-        .header>.mint-bar>.action-links {
-            flex: 0 0 auto;
-        }
 
     }
-
-    /* —— 6.5 BRAND HEADER = site footer hero ————————————————————————— */
 
     /* ======================================================================
        BUTTONS (shared by every page)
@@ -1395,37 +1243,13 @@
     }
 }
 
-/* ==========================================================================
-   HEADER NAVIGATION  ·  .nav  —  single source of truth
-   --------------------------------------------------------------------------
-   • Intentionally UNLAYERED: it has to out-rank feature-specific navigation actions
-     and any other sheet that ships outside the cascade layers.
-   • theme-tokens.css is the sole owner of theme colour tokens; this file owns
-     navigation geometry, typography and non-colour presentation.
-   • Typography is driven by ONE token (--nav-fs). Padding, badges, logo and
-     wallet size are derived from it, so a single edit rescales the whole bar.
-   • Backgrounds measured from the theme SVGs:
-       grass #006400 canvas / supplied fern-lime foreground palette
-       dark  #000000 / #080808  →  light text
-   ========================================================================== */
-
 /* —— 1 · LAYOUT TOKENS ———————————————————————————————————————————————— */
 .nav {
-    /* Shared geometry and typography tokens; theme-tokens.css owns theme colours. */
+    /* Shared geometry and typography tokens; site-palette.css owns palette colours. */
     --nav-control-height: 20px;
     --nav-fs: clamp(12.5px, 1.09vw + 3.55px, 15px);
 
-    /* Theme-specific panel shadows remain local to the navigation surface. */
-    --nav-shadow: rgba(0, 0, 0, .32);
-    --nav-shadow-soft: rgba(0, 0, 0, .16);
-}
-
-html[data-theme="light"] .nav {
-    --nav-shadow: rgba(17, 24, 39, .15);
-    --nav-shadow-soft: rgba(17, 24, 39, .075);
-}
-
-html[data-theme="grass"] .nav {
+    /* Fixed single-palette navigation has no display-mode shadow variants. */
     --nav-shadow: none;
     --nav-shadow-soft: none;
 }
@@ -1461,21 +1285,6 @@ html[data-theme="grass"] .nav {
     width: min(1440px, 100%);
     min-height: 0;
     margin-inline: auto;
-}
-
-/* Brand */
-.nav-brand-mark {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    height: var(--nav-control-height);
-}
-
-.nav-brand-logo {
-    display: block;
-    width: auto;
-    height: 20px;
-    max-height: 20px;
 }
 
 /* Link group + actions */
@@ -1705,7 +1514,7 @@ html[data-theme="grass"] .nav {
             0 var(--site-frame-cut));
 }
 
-/* Flat wallet actions: surfaces use only the active theme's two base pigments. */
+/* Flat wallet actions: surfaces use only the fixed site palette's two base pigments. */
 .site-access-wallet .nav-wallet-button.is-primary {
     position: relative;
     min-height: 27px;
@@ -1882,62 +1691,6 @@ html[data-theme="grass"] .nav {
     }
 }
 
-/* —— 7 · THEME SWITCHER ——————————————————————————————————————————————— */
-
-/* Shared base for the compact three-option theme selector. */
-.theme-toggle {
-    --tt-size: 28px;
-    --tt-pad: 3px;
-
-    position: relative;
-    display: grid;
-    grid-template-columns: repeat(3, var(--tt-size));
-    align-items: center;
-    justify-content: center;
-    flex: 0 0 auto;
-
-    width: max-content;
-    height: 36px;
-    min-height: 36px;
-    padding: var(--tt-pad);
-    gap: 3px;
-    box-sizing: border-box;
-    isolation: isolate;
-
-    transition:
-        border-color 250ms ease,
-        box-shadow 250ms ease,
-        background-color 250ms ease;
-}
-
-.theme-toggle .theme-toggle__option {
-    position: relative;
-    z-index: 1;
-    display: grid;
-    place-items: center;
-
-    width: 100%;
-    min-width: 0;
-    height: 100%;
-    padding: 0;
-    margin: 0;
-
-    border: 0;
-    cursor: pointer;
-
-    transition:
-        color 220ms ease,
-        background-color 220ms ease,
-        filter 220ms ease;
-}
-
-
-
-.theme-toggle .theme-toggle__option:focus-visible {
-    outline: 2px solid var(--nav-accent);
-    outline-offset: -2px;
-}
-
 /* —— 8 · RESPONSIVE ———————————————————————————————————————————————————— */
 
 /* Compact desktop (822–1050px): tighter spacing, font keeps scaling via --nav-fs */
@@ -1947,16 +1700,11 @@ html[data-theme="grass"] .nav {
     }
 }
 
-/* Responsive menu presentation. Header row placement and switcher sizing are
-   owned by src/styles/site.css so this file contains no competing nav grid. */
+/* Responsive menu presentation; the independent dock frame is owned by site.css. */
 @media (max-width: 1023px) {
     .nav {
         --nav-control-height: 20px;
         --nav-fs: 15px;
-    }
-
-    .nav-brand-mark {
-        height: var(--nav-control-height);
     }
 
     .nav-link {
@@ -1983,18 +1731,12 @@ html[data-theme="grass"] .nav {
 
     .nav *,
     .nav *::before,
-    .nav *::after,
-    .theme-toggle__thumb,
-    .theme-toggle__option,
-    .theme-toggle__option .theme-toggle__icon {
+    .nav *::after {
         animation-duration: 0.01ms !important;
         animation-iteration-count: 1 !important;
         transition-duration: 0.01ms !important;
     }
 }
-
-
-/* Compact mobile menu content; header geometry is centralized in site.css. */
 @media (max-width: 600px) {
     .nav {
         --nav-control-height: 18px;
@@ -2008,232 +1750,39 @@ html[data-theme="grass"] .nav {
 
 }
 
-
-/* ==========================================================================
-   HEADER METRICS & MINT  ·  themed  —  single source of truth
-   --------------------------------------------------------------------------
-   Scope : .price-metrics-row (.bar-box / .change-box)  and  .mint-bar
-           (.mint-box / .mint-copy-btn / .btn-link).   .nav is NOT touched:
-           it keeps its own component geometry above.
-   Method: same pattern as the .nav block —
-           • every colour comes from a --hdr-* token set ONCE per theme
-             (dark = default · light · grass); no rule below hard-codes a
-             theme colour, so tuning a theme never touches a component rule;
-           • intentionally UNLAYERED, so it out-ranks the layered rules in
-             "6.1 Tile recipe" and "6.3 HEADER" without !important.
-   Rules : 1. backgrounds are invisible (transparent) — the page canvas shows
-              through, exactly like the nav bar;
-           2. every box has a themed 1px edge (--hdr-border, --hdr-border-hover);
-              the cursor-follow spotlight ring on the price / change boxes is
-              the "6.1 Tile recipe" ::before, coloured by --hdr-spot-ring(-2);
-           3. ink is picked per canvas:
-                grass  #006400 canvas / supplied fern-lime foreground palette
-                light  #ffffff / #ededed  →  dark ink (dark blue/green/red)
-                dark   #000000 / #080808  →  light ink (mint / coral)
-   ========================================================================== */
-
 /* —— 1 · TOKENS ———————————————————————————————————————————————————————— */
 
-/* palette · DARK (default): pure black canvas and white ink. */
-.header {
-    --hdr-text: #ffffff;
-    --hdr-text-soft: #ffffff;
-    --hdr-label: #ffffff;
-    --hdr-dim: #ffffff;
-    --hdr-lift: none;
-    --hdr-focus: #ffffff;
-    --hdr-border: #ffffff;
-    --hdr-border-hover: #ffffff;
-    --hdr-gain: #ffffff;
-    --hdr-loss: #ffffff;
-    --hdr-spot-ring: #ffffff;
-    --hdr-spot-ring-2: #ffffff;
-    --hdr-spot-glow: none;
-    --hdr-skel-lo: #000000;
-    --hdr-skel-hi: #ffffff;
-    --hdr-icon-filter: none;
-    --hdr-copied-bg: #ffffff;
-    --hdr-copied-icon: brightness(0);
-    --hdr-copied-glow: none;
-    --hdr-brand-sol: #ffffff;
-    --hdr-brand-pump: #ffffff;
-    --hdr-brand-jup: #ffffff;
-}
+/* Fixed site-dock presentation uses the one site palette. */
 
-/* palette · LIGHT — dark ink on white: deep green / red, blue for interaction */
-html[data-theme="light"] .header {
-    --hdr-text: #000000;
-    --hdr-text-soft: #000000;
-    --hdr-label: #000000;
-    --hdr-dim: #000000;
-    --hdr-lift: none;
-    --hdr-focus: #000000;
-    --hdr-border: #000000;
-    --hdr-border-hover: #000000;
-    --hdr-gain: #000000;
-    --hdr-loss: #000000;
-    --hdr-spot-ring: #000000;
-    --hdr-spot-ring-2: #000000;
-    --hdr-spot-glow: none;
-    --hdr-skel-lo: #ffffff;
-    --hdr-skel-hi: #000000;
-    --hdr-icon-filter: none;
-    --hdr-copied-bg: #000000;
-    --hdr-copied-icon: brightness(0) invert(1);
-    --hdr-copied-glow: none;
-    --hdr-brand-sol: #000000;
-    --hdr-brand-pump: #000000;
-    --hdr-brand-jup: #000000;
-}
-
-/* palette · GRASS — exact supplied green palette on a deep-green canvas */
-html[data-theme="grass"] .header {
-    --hdr-text: var(--radioactive-grass);
-    --hdr-text-soft: var(--radioactive-grass);
-    --hdr-label: var(--radioactive-grass);
-    --hdr-dim: var(--radioactive-grass);
-    --hdr-lift: none;
-    --hdr-focus: var(--radioactive-grass);
-    --hdr-border: var(--radioactive-grass);
-    --hdr-border-hover: var(--radioactive-grass);
-    --hdr-gain: var(--radioactive-grass);
-    --hdr-loss: var(--radioactive-grass);
-    --hdr-spot-ring: var(--radioactive-grass);
-    --hdr-spot-ring-2: var(--radioactive-grass);
-    --hdr-spot-glow: none;
-    --hdr-skel-lo: var(--dark-spruce);
-    --hdr-skel-hi: var(--radioactive-grass);
-    --hdr-icon-filter: none;
-    --hdr-copied-bg: var(--radioactive-grass);
-    --hdr-copied-icon: none;
-    --hdr-copied-glow: none;
-    --hdr-brand-sol: var(--radioactive-grass);
-    --hdr-brand-pump: var(--radioactive-grass);
-    --hdr-brand-jup: var(--radioactive-grass);
-}
-
-/* —— 2 · INK  (text colour follows the theme) ————————————————————————— */
-.header :is(.price-metrics-row, .mint-bar) {
-    color: var(--hdr-text);
-
-    /* re-point the global tokens the shared rules still read, for this scope only */
-    --text-dim: var(--hdr-dim);
-    /* [data-empty] "settled" dash */
-    --skel-lo: var(--hdr-skel-lo);
-    /* [data-empty] shimmer (see 6.2) */
-    --skel-hi: var(--hdr-skel-hi);
-}
+/* —— 2 · INK  (text colour follows the fixed palette) ————————————————————————— */
 
 /* numberTicker flash-green / flash-red read --mint / --coral */
-.header .price-metrics-row {
-    --mint: var(--hdr-gain);
-    --coral: var(--hdr-loss);
-}
-
-.header :is(.bar-box > span, .change-period) {
-    color: var(--hdr-label);
-}
-
-.header .metric-value {
-    color: var(--hdr-text);
-}
-
-.header .change-box>div:not(.change-period) {
-    color: var(--hdr-text-soft);
-}
 
 /* gain / loss — must come after the rule above (same specificity) */
-.header .change-box>div.text-gain {
-    color: var(--hdr-gain);
-}
 
-.header .change-box>div.text-loss {
-    color: var(--hdr-loss);
-}
+/* Preserve the fixed palette for disabled placeholder labels carrying a gray inline style. */
 
-/* Preserve the theme colour for disabled placeholder labels carrying a gray inline style. */
-.header .change-box>div[style*="gray"] {
-    color: var(--hdr-dim) !important;
-}
-
-.header .mint-address-value {
-    color: var(--hdr-text-soft);
-}
-
-/* —— 3 · SURFACES  (transparent fill · themed 1px edge) ————————————————— */
-.header :is(.bar-box, .change-box, .mint-box, .mint-copy-btn, .btn-link) {
-    background: transparent;
-    border: 1px solid var(--hdr-border);
-}
-
-.header :is(.bar-box, .change-box, .mint-box, .mint-copy-btn, .btn-link):hover {
-    border-color: var(--hdr-border-hover);
-}
+/* —— 3 · SURFACES  (transparent fill · fixed-palette 1px edge) ————————————————— */
 
 /* beats the old translucent hover fill ("6.3") */
-.header .mint-copy-btn:hover {
-    background: transparent;
-}
 
-/* cursor spotlight RING = the 6.1 tile ::before, coloured per theme.
+/* cursor spotlight RING = the 6.1 tile ::before, coloured from the fixed palette.
    padding = ring thickness (its mask keeps only that band, over the edge). */
-.header :is(.bar-box, .change-box)::before {
-    padding: 1px;
-    background: var(--surface-solid, #000000);
-}
 
 /* soft glow behind the ring */
-.header :is(.bar-box, .change-box)::after {
-    background: var(--surface-solid, #000000);
-}
 
 /* —— 4 · COPY BUTTON ——————————————————————————————————————————————————— */
-.header .mint-copy-btn img {
-    filter: var(--hdr-icon-filter);
-}
 
 /* "copied" is transient feedback, so it is the one state that is filled */
-.header .mint-copy-btn.is-copied {
-    background: var(--hdr-copied-bg);
-    border-color: transparent;
-    box-shadow: var(--hdr-copied-glow);
-}
-
-.header .mint-copy-btn.is-copied img {
-    filter: var(--hdr-copied-icon);
-}
 
 /* —— 5 · OUTBOUND LINKS (Solscan · Pump · Jupiter) ————————————————————— */
 /* the edge comes from section 3; what stays here is the hover lift + brand glow */
-.header .btn-link {
-    --lift: 0 0 0 0 transparent;
-    box-shadow: var(--lift);
-}
 
-.header .btn-link:hover {
-    --lift: var(--hdr-lift);
-}
-
-/* brand-coloured glow on hover (colour per theme, see tokens) */
-.header .btn-solscan:hover {
-    --lift: 0 10px 28px -10px var(--hdr-brand-sol);
-}
-
-.header .btn-pump:hover {
-    --lift: 0 10px 28px -10px var(--hdr-brand-pump);
-}
-
-.header .btn-jup:hover {
-    --lift: 0 10px 28px -10px var(--hdr-brand-jup);
-}
+/* palette-accent glow on hover */
 
 /* —— 6 · KEYBOARD FOCUS ———————————————————————————————————————————————— */
-.header .mint-bar :is(a, button):focus-visible {
-    outline: 2px solid var(--hdr-focus);
-    outline-offset: 3px;
-}
 
-/* Short, low-cost theme transition; avoid animating the entire document background. */
+/* Short, low-cost interface transitions; avoid animating the entire document background. */
 @media (prefers-reduced-motion: no-preference) {
 
     ::view-transition-old(root),
@@ -2242,7 +1791,7 @@ html[data-theme="grass"] .header {
     }
 }
 
-/* Flat monochrome theme canvas: no grid, vignette, aurora or gradient layers. */
+/* Flat monochrome site canvas: no grid, vignette, aurora or gradient layers. */
 @layer base {
 
     html,

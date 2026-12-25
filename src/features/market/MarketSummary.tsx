@@ -2,7 +2,7 @@ import { getMarketToken, type MarketPayload } from './market-types';
 import { useMarketData } from './useMarketData';
 import { useLivePrice } from './useLivePrice';
 import { formatInteger, formatTokenPrice, formatUsd } from '../../services/formatters';
-import { ThemedSvgIcon } from '../../components/media/ThemedSvgIcon';
+import { SvgMaskIcon } from '../../components/media/SvgMaskIcon';
 
 interface MarketSummaryProps {
   showTitle?: boolean;
@@ -49,7 +49,7 @@ function TokenSummaryContent({
       >
         {/* TOKEN IMAGE + PRICE */}
         <div className="token-summary-visual">
-          <ThemedSvgIcon
+          <SvgMaskIcon
             className="token-summary-icon"
             src="/css/images/maze-coin-logo.svg"
             label={`${token?.name || 'Token'} logo`}

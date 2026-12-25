@@ -8,7 +8,7 @@ import {
 
 import { API_PATHS } from '../../services/api/contracts';
 import { useIdentity } from '../../platform/identity/IdentityProvider';
-import { ThemedSvgIcon } from '../media/ThemedSvgIcon';
+import { SvgMaskIcon } from '../media/SvgMaskIcon';
 
 import type {
   WalletRuntimeProps,
@@ -36,7 +36,7 @@ const walletConfigured =
 
 const BALANCE_REFRESH_MS = 30_000;
 
-function formatHeaderAmount(value: string): string {
+function formatCoinAmount(value: string): string {
   if (!/^\d+(?:\.\d+)?$/.test(value)) return '—';
 
   const amount = Number(value);
@@ -56,7 +56,7 @@ function formatHeaderAmount(value: string): string {
   );
 }
 
-export function HeaderCoinBalance() {
+export function CoinBalance() {
   const { isAuthenticated, user } = useIdentity();
 
   const [walletSnapshot, setWalletSnapshot] =
@@ -128,7 +128,7 @@ export function HeaderCoinBalance() {
         })
         .catch((error: unknown) => {
           console.warn(
-            '[wallet] header balance runtime initialization failed:',
+            '[wallet] coin balance runtime initialization failed:',
             error,
           );
         });
@@ -312,7 +312,7 @@ export function HeaderCoinBalance() {
       ? ownerAddress
         ? balanceState === 'loading' ? '…' : '—'
         : '—'
-      : formatHeaderAmount(amount);
+      : formatCoinAmount(amount);
 
   const buttonTitle =
     copyState === 'copied'
@@ -323,25 +323,25 @@ export function HeaderCoinBalance() {
 
   return (
     <div
-      className="site-header-coin-balance"
+      className="site-coin-balance"
       data-balance-state={balanceState}
     >
       <button
         type="button"
-        className="site-header-coin-button"
+        className="site-coin-button"
         onClick={handleCoinButtonClick}
         disabled={!mintAddress}
         aria-label={`Copy token Mint address. Balance: ${displayedAmount}`}
         title={buttonTitle}
       >
-        <ThemedSvgIcon
-          className="site-header-coin-image"
+        <SvgMaskIcon
+          className="site-coin-image"
           src="/css/images/amount-logo.svg"
           tone="tile"
         />
 
         <span
-          className="site-header-coin-amount"
+          className="site-coin-amount"
           aria-live="polite"
         >
           {displayedAmount}

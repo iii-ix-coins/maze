@@ -17,7 +17,7 @@
   }
 
   /* Edit Profile and Settings are full route surfaces, not nested cards.
-     They inherit the shared route frame, padding, scroll owner and theme. */
+     They inherit the shared route frame, padding, scroll owner and fixed palette. */
   .profile-page[data-profile-screen] {
     width: 100%;
     max-width: none;

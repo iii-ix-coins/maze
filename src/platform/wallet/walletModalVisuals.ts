@@ -76,7 +76,7 @@ function readAccent(): { rgb: string; overlay: string } {
   return { rgb: '34, 229, 255', overlay: 'rgba(34, 229, 255, .24)' };
 }
 
-function applyThemeTokens(): void {
+function applyWalletAccentTokens(): void {
   const { rgb, overlay } = readAccent();
   const host = document.querySelector('w3m-modal, appkit-modal');
   if (host instanceof HTMLElement) {
@@ -127,7 +127,7 @@ function installOnHost(host: Element, attempts = 40): void {
   if (!MODAL_HOST.test(host.localName)) return;
   if (host.shadowRoot) {
     adoptShadowRoot(host.shadowRoot, true);
-    applyThemeTokens();
+    applyWalletAccentTokens();
     return;
   }
   if (attempts > 0) window.requestAnimationFrame(() => installOnHost(host, attempts - 1));
@@ -148,7 +148,7 @@ export function installWalletModalVisuals(): void {
 
   const start = () => {
     if (!document.body) return;
-    applyThemeTokens();
+    applyWalletAccentTokens();
     scan(document.body);
 
     const observer = new MutationObserver((records) => {
@@ -157,7 +157,7 @@ export function installWalletModalVisuals(): void {
           if (node instanceof Element) scan(node);
         });
       }
-      applyThemeTokens();
+      applyWalletAccentTokens();
     });
     observer.observe(document.body, { childList: true, subtree: true });
 

@@ -3,7 +3,7 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <meta name="theme-color" content="#08130f" />
+    <meta name="theme-color" content="#0d2818" />
     <meta name="description" content="Hollld — A pixel-art mining adventure, token information and a digital community." />
     <title><!-- @site-default-title --></title>
     <link rel="icon" type="image/x-icon" href="/css/images/fav-icon.svg" />
@@ -14,21 +14,6 @@
     <link rel="preload" href="/fonts/nunito/nunito-700-normal.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="preload" href="/fonts/nunito/nunito-800-normal.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="preload" href="/fonts/nunito/nunito-900-normal.woff2" as="font" type="font/woff2" crossorigin />
-    <!-- Keep the original theme bootstrap before styles and React to avoid a theme flash. -->
-    <!-- Synchronous theme preference initialization prevents a first-paint theme flash. -->
-    <script>
-      (() => {
-        const allowedThemes = new Set(['grass', 'dark', 'light']);
-        let theme = 'grass';
-        try {
-          const savedTheme = window.localStorage.getItem('hollld-theme');
-          if (allowedThemes.has(savedTheme)) theme = savedTheme;
-        } catch (_) {
-          // Storage can be unavailable in privacy-restricted browser contexts.
-        }
-        document.documentElement.dataset.theme = theme;
-      })();
-    </script>
     <!-- One complete, order-sensitive CSS graph is processed by Vite + PostCSS. -->
     <!-- @shared-styles -->
     <link rel="stylesheet" href="/src/styles/site.css" />

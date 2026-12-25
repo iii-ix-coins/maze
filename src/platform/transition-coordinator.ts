@@ -17,7 +17,6 @@ type NativeViewTransition = {
 type TransitionDocument = Document & {
   startViewTransition?: (update: () => void) => NativeViewTransition;
 };
-type TransitionMode = 'content' | 'theme';
 type TransitionPriority = 'normal' | 'urgent';
 
 export type ViewTransitionOptions = {
@@ -33,7 +32,6 @@ export type DocumentNavigationOptions = {
 
 type TransitionRequest = {
   id: number;
-  mode: TransitionMode;
   update: () => void;
   key?: string;
   priority: TransitionPriority;
@@ -116,19 +114,15 @@ function invokeUpdate(request: TransitionRequest): void {
     request.update();
   } catch (error) {
     // Never let a consumer exception strand the global transition queue.
-    console.error(`[transition] ${request.mode} update failed:`, error);
+    console.error('[transition] update failed:', error);
   }
 }
 
 function clearActiveMarkers(active: ActiveTransition): void {
   const root = document.documentElement;
-  if (active.request.mode === 'theme') {
-    delete root.dataset.uiThemeTransition;
-  } else {
-    delete root.dataset.uiViewTransition;
-    delete root.dataset.uiContentTransition;
-    delete root.dataset.uiContentTransitionFallback;
-  }
+  delete root.dataset.uiViewTransition;
+  delete root.dataset.uiContentTransition;
+  delete root.dataset.uiContentTransitionFallback;
 }
 
 function applyActiveUpdate(active: ActiveTransition): void {
@@ -167,19 +161,14 @@ function runNativeTransition(active: ActiveTransition): void {
   const transitionDocument = document as TransitionDocument;
   const startTransition = transitionDocument.startViewTransition;
   if (!startTransition) {
-    if (active.request.mode === 'content') runWaapiTransition(active);
-    else finishActiveTransition(active);
+    runWaapiTransition(active);
     return;
   }
 
   const root = document.documentElement;
   active.phase = 'native';
-  if (active.request.mode === 'theme') {
-    root.dataset.uiThemeTransition = 'true';
-  } else {
-    root.dataset.uiViewTransition = 'scoped';
-    root.dataset.uiContentTransition = 'true';
-  }
+  root.dataset.uiViewTransition = 'scoped';
+  root.dataset.uiContentTransition = 'true';
 
   const updateOnce = () => {
     if (active.settled) return;
@@ -227,10 +216,8 @@ function runNativeTransition(active: ActiveTransition): void {
     active.nativeTransition = null;
     if (active.updateApplied) {
       finishActiveTransition(active);
-    } else if (active.request.mode === 'content') {
-      runWaapiTransition(active);
     } else {
-      finishActiveTransition(active);
+      runWaapiTransition(active);
     }
   }
 }
@@ -270,7 +257,7 @@ function playSurfaceAnimation(
 /** WAAPI fallback used only when the browser has no usable native View Transition API. */
 function runWaapiTransition(active: ActiveTransition): void {
   const outgoing = getDocumentTransitionSurface();
-  if (!outgoing || typeof outgoing.animate !== 'function' || active.request.mode === 'theme') {
+  if (!outgoing || typeof outgoing.animate !== 'function') {
     finishActiveTransition(active);
     return;
   }
@@ -363,17 +350,10 @@ function runNextTransition(): void {
     return;
   }
 
-  if (request.mode === 'theme') {
-    // Theme changes remain correct in older browsers; they simply do not animate.
-    finishActiveTransition(active);
-    return;
-  }
-
   runWaapiTransition(active);
 }
 
 function enqueueTransition(
-  mode: TransitionMode,
   update: () => void,
   options: ViewTransitionOptions = {},
 ): boolean {
@@ -381,7 +361,6 @@ function enqueueTransition(
 
   const request: TransitionRequest = {
     id: ++nextTransitionId,
-    mode,
     update,
     key: options.key,
     priority: options.priority ?? 'normal',
@@ -408,12 +387,7 @@ export function startContentViewTransition(
   update: () => void,
   options: ViewTransitionOptions = {},
 ): boolean {
-  return enqueueTransition('content', update, options);
-}
-
-/** Theme updates share the same native transition lock and are coalesced by key. */
-export function startThemeViewTransition(update: () => void): boolean {
-  return enqueueTransition('theme', update, { key: 'theme' });
+  return enqueueTransition(update, options);
 }
 
 /** Cancel a not-yet-started keyed request (used when a pending route is superseded). */
@@ -424,7 +398,7 @@ export function cancelPendingContentViewTransition(key: string): void {
   resolveTransitionIdleWaiters();
 }
 
-/** Resolve only after all content and theme work already accepted by the coordinator has settled. */
+/** Resolve only after all content work already accepted by the coordinator has settled. */
 export function waitForTransitionQueueIdle(): Promise<void> {
   if (!activeTransition && pendingTransitions.length === 0) return Promise.resolve();
   return new Promise((resolve) => transitionIdleWaiters.add(resolve));

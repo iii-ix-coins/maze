@@ -1,0 +1,115 @@
+/* Single fixed semantic palette. The former Grass default is retained as the
+   single fixed baseline palette; no display-mode switching, persistence or overrides remain. */
+@layer tokens {
+  :root {
+    --dark-spruce: #0d2818;
+    --radioactive-grass: #70e000ff;
+    --green: var(--dark-spruce);
+    --green-2: var(--dark-spruce);
+    --green-3: var(--dark-spruce);
+    --bright-fern: var(--radioactive-grass);
+    --slime-lime: var(--radioactive-grass);
+    --chartreuse: var(--radioactive-grass);
+
+    --ar-bg: var(--dark-spruce);
+    --page-background: var(--dark-spruce);
+    --miner-canvas: var(--dark-spruce);
+    --ar-fill: var(--dark-spruce);
+    --ar-fill-2: var(--dark-spruce);
+    --surface-solid: var(--dark-spruce);
+    --surface-glass: var(--dark-spruce);
+    --panel-bg: var(--dark-spruce);
+    --tile-bg: var(--dark-spruce);
+    --field-bg: var(--dark-spruce);
+    --veil: var(--dark-spruce);
+
+    --ar-text: var(--radioactive-grass);
+    --ar-soft: var(--radioactive-grass);
+    --ar-mute: var(--radioactive-grass);
+    --ar-line: var(--radioactive-grass);
+    --ar-line-rgb: 112, 224, 0;
+    --ar-fill-rgb: 13, 40, 24;
+    --ar-hot-rgb: 112, 224, 0;
+    --ar-accent: var(--radioactive-grass);
+    --ar-rgb: 112, 224, 0;
+    --ar-accent-2: var(--radioactive-grass);
+    --ar-accent-2-rgb: 112, 224, 0;
+    --ar-hot: var(--radioactive-grass);
+    --ar-on-accent: var(--dark-spruce);
+
+    --stroke: var(--radioactive-grass);
+    --stroke-hi: var(--radioactive-grass);
+    --text: var(--radioactive-grass);
+    --text-soft: var(--radioactive-grass);
+    --text-mute: var(--radioactive-grass);
+    --text-dim: var(--radioactive-grass);
+    --mint: var(--radioactive-grass);
+    --mint-deep: var(--radioactive-grass);
+    --azure: var(--radioactive-grass);
+    --violet: var(--radioactive-grass);
+    --gold: var(--radioactive-grass);
+    --coral: var(--radioactive-grass);
+    --gain: var(--radioactive-grass);
+    --loss: var(--radioactive-grass);
+
+    --shadow-1: none;
+    --shadow-2: none;
+    --shadow-3: none;
+    --ar-brk: none;
+    --ar-glow: none;
+
+    --nav-text: var(--radioactive-grass);
+    --nav-muted: var(--radioactive-grass);
+    --nav-accent: var(--radioactive-grass);
+    --nav-active-text: var(--dark-spruce);
+    --nav-disabled: var(--radioactive-grass);
+    --nav-panel: var(--dark-spruce);
+    --nav-border: var(--radioactive-grass);
+    --nav-hover-bg: var(--dark-spruce);
+    --nav-active-bg: var(--radioactive-grass);
+    --nav-sub-bg: var(--dark-spruce);
+
+    --svg-icon-primary: var(--radioactive-grass);
+    --svg-icon-secondary: var(--radioactive-grass);
+    --svg-icon-accent: var(--radioactive-grass);
+    --svg-icon-on-accent: var(--dark-spruce);
+
+    --site-navigation-surface: transparent;
+    --home-hero-surface: transparent;
+    --home-hero-glow-surface: transparent;
+    --home-feed-panel-surface: transparent;
+    --home-feed-media-surface: transparent;
+    --home-feed-control-active-surface: transparent;
+
+    --site-mineral-pattern-color: var(--ar-accent);
+    --hero-accent: var(--ar-accent);
+    --hero-accent-rgb: var(--ar-rgb);
+    --hero-accent-2: var(--ar-accent-2);
+    --hero-accent-2-rgb: var(--ar-accent-2-rgb);
+    --hero-focus-color: var(--ar-accent);
+    --hero-on-accent: var(--ar-on-accent);
+  }
+}
+
+@layer components {
+  html:root body {
+    color: var(--ar-text);
+    background-color: var(--ar-bg);
+    background-image: none;
+  }
+
+  html:root body :where(h1, h2, h3, h4, h5, h6, p, small, label, legend, dt, dd, th, td,
+    .text, .title, .subtitle, .description, .muted, .nav-item, .nav-link, .feature-page-title) {
+    color: var(--ar-text);
+  }
+
+  html:root body :where(input, textarea, select, button, [role="button"]) {
+    border-color: var(--ar-line);
+  }
+
+  html:root body :where(input, textarea, select) {
+    color: var(--ar-text);
+    background-color: var(--surface-solid);
+    background-image: none;
+  }
+}

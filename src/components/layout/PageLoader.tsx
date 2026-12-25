@@ -1,4 +1,4 @@
-import { ThemedSvgIcon } from '../media/ThemedSvgIcon';
+import { SvgMaskIcon } from '../media/SvgMaskIcon';
 
 
 type PageLoaderProps = {
@@ -13,7 +13,7 @@ export function PageLoader({ visible }: PageLoaderProps) {
       aria-label="Loading"
       aria-hidden={!visible}
     >
-      <ThemedSvgIcon className="page-loader__logo" src="/css/images/maze-logo.svg" />
+      <SvgMaskIcon className="page-loader__logo" src="/css/images/maze-logo.svg" />
     </div>
   );
 }

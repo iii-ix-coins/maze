@@ -1,12 +1,12 @@
 @import "./style.css";
-@import "./theme-tokens.css";
+@import "./site-palette.css";
 @import "./page-loader.css";
 @import "./page-transition.css";
 @import "./home-shared.css";
 @import "../components/layout/mega-menu.css";
 
-/* The fixed header and dock are shared by every route. */
-/* One shared horizontal frame for the topbar, route content and bottom dock. */
+/* The wallet balance and bottom navigation dock are shared by every route. */
+/* One shared horizontal frame for route content and the bottom dock. */
 :root {
     --site-frame-max-width: none;
     --site-frame-side-gutter: 0px;
@@ -21,182 +21,23 @@
     --site-frame-content-padding: clamp(8px, 1.4vw, 18px);
     --site-scrollbar-cut: 2px;
     --site-frame-cut: 18px;
-    --site-header-cut: 18px;
     --balance-cut: 12px;
     --site-dock-height: 45px;
-    --site-header-height: 30px;
-    --site-brand-width: 51px;
-    --site-brand-height: 20px;
-    --site-header-theme-button-size: 12px;
-    --site-header-theme-gap: 9px;
-    --site-header-theme-active-border: var(--ar-line);
-    --site-header-coin-gap: 2px;
+    --site-top-controls-reserve: 32px;
+    --site-coin-gap: 2px;
     --site-dock-item-size: calc(var(--site-dock-height) - 6px);
-    --site-frame-top-space: calc(var(--site-frame-edge-gap) + env(safe-area-inset-top) + var(--site-header-height) + var(--site-frame-content-gap));
+    --site-frame-top-space: calc(var(--site-frame-edge-gap) + env(safe-area-inset-top) + var(--site-top-controls-reserve) + var(--site-frame-content-gap));
     --site-frame-bottom-space: calc(var(--site-frame-edge-gap) + env(safe-area-inset-bottom) + var(--site-dock-height) + var(--site-frame-content-gap));
     --site-frame-content-height: calc(100vh - var(--site-frame-top-space) - var(--site-frame-bottom-space));
 }
 
-/* The topbar is a real frame; the brand link only occupies its own content. */
-#root>#site-topbar {
+/* Independent top-right coin balance control (not part of a header). */
+.site-coin-balance {
     position: fixed;
-    top: calc(var(--site-frame-edge-gap) + env(safe-area-inset-top));
-    left: 0;
-    right: 0;
+
+    top: calc(env(safe-area-inset-top) + 4px);
+    right: calc(env(safe-area-inset-right) + 8px);
     z-index: 1002;
-    display: flex;
-    align-items: center;
-    justify-content: flex-start;
-    width: 100%;
-    height: var(--site-header-height);
-    min-height: var(--site-header-height);
-    margin: 0;
-    padding: 0;
-    padding-inline: env(safe-area-inset-left) env(safe-area-inset-right);
-    transform: none;
-    pointer-events: none;
-    box-sizing: border-box;
-    border: 0;
-    border-radius: 0;
-    background: none;
-    background-image: none;
-    box-shadow: none;
-    color: inherit;
-    filter: none;
-    -webkit-backdrop-filter: none;
-    backdrop-filter: none;
-}
-
-@supports (height: 100dvh) {
-    :root {
-        --site-frame-content-height: calc(100dvh - var(--site-frame-top-space) - var(--site-frame-bottom-space));
-    }
-}
-
-/* The header is now a transparent, full-width control row with no frame painter. */
-#site-topbar::before {
-    content: none;
-    display: none;
-    border: 0;
-    background: none;
-    box-shadow: none;
-}
-
-#site-brand {
-    display: inline-flex;
-    flex: 0 0 auto;
-    align-items: center;
-    justify-content: flex-start;
-    width: auto;
-    position: relative;
-    z-index: 1;
-    height: 100%;
-    min-width: 0;
-    margin: 0;
-    padding: 3px 6px;
-    text-decoration: none;
-    pointer-events: auto;
-}
-
-#site-brand .nav-brand-mark {
-    display: flex;
-    flex: 0 0 auto;
-    align-items: center;
-    justify-content: flex-start;
-    width: var(--site-brand-width);
-    height: var(--site-brand-height);
-}
-
-/* ThemedSvgIcon is a mask span, not an intrinsically-sized img: give it an explicit box. */
-#site-brand .nav-brand-logo {
-    display: block;
-    flex: 0 0 auto;
-    width: var(--site-brand-width);
-    height: var(--site-brand-height);
-    max-width: 100%;
-    max-height: 100%;
-    aspect-ratio: 588.63795 / 142.3355;
-}
-
-/* Minimal theme selector is centered in the header, independent from the dock. */
-.site-topbar-theme-slot {
-    position: absolute;
-    top: 50%;
-    left: 50%;
-    z-index: 2;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    transform: translate(-50%, -50%);
-    pointer-events: auto;
-}
-
-.site-topbar-theme-slot .theme-toggle--header {
-    display: flex;
-    flex: 0 0 auto;
-    align-items: center;
-    justify-content: center;
-    width: max-content;
-    height: var(--site-header-theme-button-size);
-    min-height: var(--site-header-theme-button-size);
-    padding: 0;
-    gap: var(--site-header-theme-gap);
-    border: 0;
-    background: transparent;
-    box-shadow: none;
-}
-
-.site-topbar-theme-slot .theme-toggle--header .theme-toggle__option {
-    display: grid;
-    place-items: center;
-    flex: 0 0 var(--site-header-theme-button-size);
-    width: var(--site-header-theme-button-size);
-    min-width: var(--site-header-theme-button-size);
-    height: var(--site-header-theme-button-size);
-    min-height: var(--site-header-theme-button-size);
-    padding: 0;
-    border: 2px solid transparent;
-    border-radius: 0;
-    color: var(--ar-text);
-    box-shadow: none;
-    font-size: 10px;
-    line-height: 1;
-    opacity: 1;
-    transition: border-color 150ms ease, color 150ms ease;
-}
-
-/* Light button */
-.theme-toggle__option[data-select-theme="light"] {
-    background: #ffffff;
-}
-
-/* Dark button */
-.theme-toggle__option[data-select-theme="dark"] {
-    background: #000000;
-}
-
-/* Grass button */
-.theme-toggle__option[data-select-theme="grass"] {
-    background: #0d2818;
-}
-
-.site-topbar-theme-slot .theme-toggle--header .theme-toggle__option.is-active {
-    border: 3px solid var(--site-header-theme-active-border);
-    box-shadow: none;
-}
-
-.site-topbar-theme-slot .theme-toggle--header .theme-toggle__option:focus-visible {
-    outline: 2px solid var(--ar-accent);
-    outline-offset: 2px;
-}
-
-/* Header coin balance container */
-.site-header-coin-balance {
-    position: absolute;
-
-    top: 50%;
-    right: 3px;
-    z-index: 2;
 
     display: inline-flex;
     padding: 0px 6px 0px 12px;
@@ -212,7 +53,7 @@
 
     background: var(--ar-line);
 
-    transform: translateY(-50%);
+    transform: none;
 
     pointer-events: auto;
     font-variant-numeric: tabular-nums;
@@ -233,7 +74,7 @@
 }
 
 /* Clickable coin balance button */
-.site-header-coin-button {
+.site-coin-button {
     display: inline-flex;
     flex-direction: row-reverse;
     align-items: center;
@@ -243,7 +84,7 @@
     max-width: 100%;
     min-width: 0;
 
-    gap: var(--site-header-coin-gap);
+    gap: var(--site-coin-gap);
 
     margin: 0;
     padding: 0;
@@ -263,23 +104,23 @@
     -webkit-appearance: none;
 }
 
-.site-header-coin-button:hover,
-.site-header-coin-button:active {
+.site-coin-button:hover,
+.site-coin-button:active {
     background: transparent;
     box-shadow: none;
 }
 
-.site-header-coin-button:focus-visible {
+.site-coin-button:focus-visible {
     outline: 2px solid var(--ar-accent);
     outline-offset: 2px;
 }
 
-.site-header-coin-button:disabled {
+.site-coin-button:disabled {
     cursor: default;
 }
 
 /* Coin image */
-.site-header-coin-image {
+.site-coin-image {
     display: block;
 
     flex: 0 0 auto;
@@ -291,7 +132,7 @@
 }
 
 /* Balance amount - preserve requested typography */
-.site-header-coin-amount {
+.site-coin-amount {
     display: block;
 
     flex: 0 1 auto;
@@ -310,10 +151,8 @@
     text-overflow: ellipsis;
 }
 
-/* Theme selection is a compact vertical stack of three square, chamfer-cut controls. */
-
 /* One fixed bottom navigation dock for every route. */
-#site-header {
+#site-dock-host {
     position: fixed;
     top: auto;
     left: 0;
@@ -635,7 +474,7 @@ body::before {
     background: var(--ar-accent);
 }
 
-#site-header>.header {
+#site-dock-host>.site-dock-shell {
     display: block;
     width: 100%;
     min-width: 0;
@@ -823,10 +662,9 @@ body::before {
 @media (max-width: 720px) {
     :root {
         --site-dock-height: 39px;
-        --site-header-theme-button-size: 19px;
     }
 
-    #site-header {
+    #site-dock-host {
         bottom: var(--site-frame-edge-gap);
         left: 0;
         right: 0;
@@ -835,7 +673,7 @@ body::before {
         transform: none;
     }
 
-    #site-header>.header {
+    #site-dock-host>.site-dock-shell {
         width: 100%;
     }
 

@@ -3,7 +3,7 @@ import { usePathname } from '../../app/navigation';
 import { getSiteRoutePath, normalizePath, resolveSiteRoute } from '../../app/routes';
 import { useIdentity } from '../../platform/identity/IdentityProvider';
 import { UserAvatar } from '../account/UserAvatar';
-import { ThemedSvgIcon } from '../media/ThemedSvgIcon';
+import { SvgMaskIcon } from '../media/SvgMaskIcon';
 
 type NavIconName = 'home' | 'explore' | 'miner' | 'notifications' | 'profile';
 type NavItem = {
@@ -27,7 +27,7 @@ const NAV_ICON_SOURCES: Record<NavIconName, string> = {
 };
 
 function NavIcon({ name }: { name: NavIconName }) {
-  return <ThemedSvgIcon className="nav-dock-image" src={NAV_ICON_SOURCES[name]} />;
+  return <SvgMaskIcon className="nav-dock-image" src={NAV_ICON_SOURCES[name]} />;
 }
 
 function DockLink({ item, avatar, guestMode = false }: { item: NavItem; avatar?: ReactNode; guestMode?: boolean }) {
@@ -66,7 +66,7 @@ export function SiteNavigation() {
   ];
 
   return (
-    <header className="header">
+    <div className="site-dock-shell">
       <nav className="nav site-bottom-nav" aria-label="Main navigation" data-current-route={pathname}>
         <div className="nav-inner">
           <div className="nav-links">
@@ -76,6 +76,6 @@ export function SiteNavigation() {
           </div>
         </div>
       </nav>
-    </header>
+    </div>
   );
 }

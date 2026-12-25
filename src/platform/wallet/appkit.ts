@@ -5,9 +5,10 @@ import { installWalletModalVisuals } from './walletModalVisuals';
 
 /**
  * Official Reown AppKit initialization for Hollld.
- * The AppKit UI keeps Reown's default theme and components, with two small
- * presentation preferences: the site's Nunito font and a theme-colored
- * ambient glow behind the modal.
+ * The AppKit UI keeps Reown's default appearance and components, with two small
+ * presentation preferences: the site's Nunito font and a palette-accent
+ * ambient glow behind the modal. The removed site theme selector does not
+ * control Reown's own default appearance mode.
  *
  * Domain handling: metadata.url always matches the actual serving origin.
  * Every host that serves the site must also be listed in the Reown Dashboard
@@ -38,8 +39,8 @@ function initWalletModal() {
       // Do not enable or consume Reown's Multiwallet Linking feature.
       // Keep Multiwallet Linking disabled for this Project ID in Reown Cloud.
     },
-    // Reown's theme mode remains at its default: follow the user's system.
-    // Only the base font is overridden; all other AppKit theme values remain default.
+    // Reown's independent appearance mode remains at its default (follow system).
+    // Only the base font is overridden; no site theme preference is passed through.
     themeVariables: {
       '--apkt-font-family': 'Nunito, sans-serif',
     },
