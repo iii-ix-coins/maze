@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import type {
   AnimationEvent as ReactAnimationEvent,
   ComponentType,
+  MutableRefObject,
 } from 'react';
 import { getSiteRoutePath } from '../../app/routes';
 import { useIdentity } from '../identity/IdentityProvider';
@@ -68,9 +69,14 @@ function scheduleIdle(task: () => void): () => void {
   return () => window.clearTimeout(id);
 }
 
-type WalletConnectButtonProps = { compactAuthenticated?: boolean; variant?: 'navigation' | 'primary' };
+type WalletConnectButtonProps = {
+  compactAuthenticated?: boolean;
+  variant?: 'navigation' | 'primary';
+  /** Optional imperative trigger for game-world interactions. */
+  triggerRef?: MutableRefObject<(() => void) | null>;
+};
 
-export function WalletConnectButton({ compactAuthenticated = false, variant = 'navigation' }: WalletConnectButtonProps = {}) {
+export function WalletConnectButton({ compactAuthenticated = false, variant = 'navigation', triggerRef }: WalletConnectButtonProps = {}) {
   const { status: identityStatus, isAuthenticated, user, error: identityError, login, logout } = useIdentity();
   const [Runtime, setRuntime] = useState<{ Component: RuntimeComponent } | null>(null);
   const [loadState, setLoadState] = useState<LoadState>('idle');
@@ -96,6 +102,15 @@ export function WalletConnectButton({ compactAuthenticated = false, variant = 'n
   const walletRootRef = useRef<HTMLDivElement>(null);
   const walletMenuRef = useRef<HTMLDivElement>(null);
   const walletButtonRef = useRef<HTMLButtonElement>(null);
+
+  useEffect(() => {
+    if (!triggerRef) return undefined;
+    const trigger = () => walletButtonRef.current?.click();
+    triggerRef.current = trigger;
+    return () => {
+      if (triggerRef.current === trigger) triggerRef.current = null;
+    };
+  }, [triggerRef]);
   const openRef = useRef<WalletOpenFn | null>(null);
   const disconnectRef = useRef<WalletDisconnectFn | null>(null);
   const signInRef = useRef<WalletSignInFn | null>(null);
@@ -720,8 +735,10 @@ export function WalletConnectButton({ compactAuthenticated = false, variant = 'n
   if (!isConfigured && !isAuthenticated && !snapshot.isConnected) {
     return (
       <button
+        ref={walletButtonRef}
         className={`nav-wallet-button${variant === 'primary' ? ' is-primary' : ''}`}
         type="button"
+        tabIndex={triggerRef ? -1 : undefined}
         data-nav-action="connect-wallet"
         disabled
         title="Set VITE_REOWN_PROJECT_ID in the build environment to enable wallet connections."
@@ -744,6 +761,7 @@ export function WalletConnectButton({ compactAuthenticated = false, variant = 'n
           ref={walletButtonRef}
           className={`nav-wallet-button${variant === 'primary' ? ' is-primary' : ''}${isConnected || isAuthenticated ? ' is-connected' : ''}${showAuthenticatedAccount ? ' is-authenticated' : ''}${showAuthenticatedAccount && compactAuthenticated ? ' is-compact-account' : ''}`}
           type="button"
+          tabIndex={triggerRef ? -1 : undefined}
           data-nav-action="connect-wallet"
           data-wallet-status={status ?? 'disconnected'}
           data-wallet-load={loadState}

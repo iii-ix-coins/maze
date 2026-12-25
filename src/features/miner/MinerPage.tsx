@@ -14,7 +14,8 @@ import {
   type MinerTile,
   type MinerTileType,
 } from './miner-engine';
-import { getMinerSpriteFrame, getMinerSpriteRow, shouldMirrorMiner, type MinerDirection } from './miner-character-animation';
+import { drawMinerPickaxe, drawMinerPickaxeEffects, loadMinerPickaxeAtlas, type MinerMotionState } from './miner-pickaxe-renderer';
+import type { MinerDirection } from './miner-character-animation';
 import { useIdentity } from '../../platform/identity/IdentityProvider';
 import { GuestMinerWorld } from './GuestMinerWorld';
 import './miner-page.css';
@@ -23,43 +24,8 @@ const BEST_RUN_KEY = 'hollld-miner-best:v1';
 const BOARD_WIDTH = MINER_GRID_WIDTH * MINER_TILE_SIZE;
 const BOARD_HEIGHT = MINER_VIEW_ROWS * MINER_TILE_SIZE;
 const MINER_START_X = Math.floor(MINER_GRID_WIDTH / 2);
-const SPRITE_FRAME_WIDTH = 256;
-const SPRITE_FRAME_HEIGHT = 192;
-const SPRITE_FRAME_DURATION = 112;
-
-let pickaxeAtlasPromise: Promise<HTMLImageElement> | null = null;
-
-/** Resolve only after the standalone, tool-only pickaxe atlas is loaded and decoded. */
-function loadPickaxeAtlas(): Promise<HTMLImageElement> {
-  if (!pickaxeAtlasPromise) {
-    pickaxeAtlasPromise = new Promise((resolve, reject) => {
-      const image = new Image();
-      image.decoding = 'async';
-      image.onload = () => {
-        void image.decode().catch(() => undefined).then(() => resolve(image));
-      };
-      image.onerror = () => reject(new Error('The standalone pickaxe atlas could not be loaded.'));
-      image.src = '/images/miner/pickaxe-directional-atlas-v2026.png';
-      if (image.complete && image.naturalWidth > 0) {
-        void image.decode().catch(() => undefined).then(() => resolve(image));
-      }
-    });
-  }
-  return pickaxeAtlasPromise;
-}
 
 type BestRun = { depth: number; score: number };
-type MotionState = {
-  fromX: number;
-  fromY: number;
-  toX: number;
-  toY: number;
-  at: number;
-  actionAt: number;
-  action: 'mine' | 'blast' | 'hurt' | null;
-  direction: MinerDirection;
-};
-
 function readBestRun(): BestRun {
   try {
     const raw = window.localStorage.getItem(BEST_RUN_KEY);
@@ -322,89 +288,7 @@ function drawTile(ctx: CanvasRenderingContext2D, x: number, y: number, size: num
   ctx.restore();
 }
 
-function drawPickaxe(
-  ctx: CanvasRenderingContext2D,
-  x: number,
-  y: number,
-  size: number,
-  time: number,
-  motion: MotionState,
-  status: MinerState['status'],
-  level: number,
-  pickaxeAtlas: HTMLImageElement | null,
-) {
-  // Draw only the standalone pickaxe; no person, character fallback, or character shadow is painted.
-  if (!pickaxeAtlas) return;
-
-  const moving = (motion.fromX !== motion.toX || motion.fromY !== motion.toY)
-    && time - motion.at < 280;
-  const actionAge = Math.max(0, time - motion.actionAt);
-  const actionDuration = motion.action === 'mine' ? (level >= 3 ? 88 : SPRITE_FRAME_DURATION) * 4 : motion.action ? 520 : 0;
-  const actionActive = motion.action !== null && actionAge < actionDuration;
-  const mode: 'idle' | 'walk' | 'mine' | 'hurt' | 'victory' = status === 'won'
-    ? 'victory'
-    : status === 'over'
-      ? 'hurt'
-      : actionActive && motion.action === 'mine'
-        ? 'mine'
-        : actionActive && (motion.action === 'blast' || motion.action === 'hurt')
-          ? 'hurt'
-          : moving
-            ? 'walk'
-            : 'idle';
-
-  // Rows: side walk/mine, rear walk/up-mine, front walk/down-mine, victory, hurt.
-  const row = getMinerSpriteRow(mode, motion.direction);
-  const animationAge = mode === 'mine' || mode === 'hurt' ? actionAge : Math.max(0, time - motion.at);
-  const frameDuration = mode === 'walk'
-    ? 72
-    : mode === 'mine'
-      ? (level >= 3 ? 88 : SPRITE_FRAME_DURATION)
-      : mode === 'victory' ? 142 : mode === 'hurt' ? 118 : 160;
-  const frame = getMinerSpriteFrame(mode, animationAge, frameDuration);
-
-  const cx = x * size + size / 2;
-  const cy = y * size + size / 2;
-  const bob = mode === 'walk'
-    ? Math.abs(Math.sin(animationAge / 72 * Math.PI / 2)) * 1.35
-    : mode === 'victory'
-      ? Math.sin(animationAge / 142 * Math.PI * 2) * 2.2
-      : mode === 'mine'
-        ? Math.sin(animationAge / 82) * 0.9
-        : Math.sin(time / 330) * 0.35;
-
-  // Keep the 4:3 atlas cell ratio so vertical and diagonal tool poses are not stretched.
-  const drawWidth = size * 1.48;
-  const drawHeight = drawWidth * (SPRITE_FRAME_HEIGHT / SPRITE_FRAME_WIDTH);
-
-  ctx.save();
-
-  const hurtShake = mode === 'hurt' ? Math.sin(animationAge / 22) * 1.8 : 0;
-  ctx.translate(cx + hurtShake, cy + bob);
-  // Only horizontal travel mirrors the right-facing tool poses; vertical directions use dedicated rows.
-  ctx.scale(shouldMirrorMiner(motion.direction) ? -1 : 1, 1);
-  ctx.imageSmoothingEnabled = true;
-  if (mode === 'hurt') {
-    ctx.filter = 'saturate(.58) sepia(.24)';
-    if (Math.floor(animationAge / 70) % 2 === 0) ctx.globalAlpha = 0.78;
-  }
-  ctx.shadowColor = mode === 'victory' ? 'rgba(255,171,76,.58)' : 'rgba(17,29,44,.4)';
-  ctx.shadowBlur = mode === 'victory' ? 11 : 5;
-  ctx.drawImage(
-    pickaxeAtlas,
-    frame * SPRITE_FRAME_WIDTH,
-    row * SPRITE_FRAME_HEIGHT,
-    SPRITE_FRAME_WIDTH,
-    SPRITE_FRAME_HEIGHT,
-    -drawWidth / 2,
-    -drawHeight / 2,
-    drawWidth,
-    drawHeight,
-  );
-  ctx.restore();
-}
-
-function drawMinerScene(ctx: CanvasRenderingContext2D, game: MinerState, time: number, motion: MotionState, pickaxeAtlas: HTMLImageElement | null) {
+function drawMinerScene(ctx: CanvasRenderingContext2D, game: MinerState, time: number, motion: MinerMotionState, pickaxeAtlas: HTMLImageElement | null) {
   const cameraTop = Math.max(0, game.y - 7);
   // Ease the opening camera down from the surface so the pickaxe is visible on the first frame.
   const verticalOffset = Math.max(0, (7 - game.y) / 7) * MINER_TILE_SIZE;
@@ -485,32 +369,11 @@ function drawMinerScene(ctx: CanvasRenderingContext2D, game: MinerState, time: n
   ctx.fillStyle = lamp;
   ctx.fillRect(0, 0, BOARD_WIDTH, BOARD_HEIGHT);
 
-  if (motion.action && time - motion.actionAt < 520) {
-    const age = Math.max(0, time - motion.actionAt);
-    const progress = age / 520;
-    const burstX = (motion.toX * MINER_TILE_SIZE) + MINER_TILE_SIZE / 2;
-    const burstY = (motion.toY - cameraTop) * MINER_TILE_SIZE + MINER_TILE_SIZE / 2 + verticalOffset;
-    for (let i = 0; i < (motion.action === 'blast' ? 26 : 9); i += 1) {
-      const angle = i * 2.399;
-      const speed = 5 + (i % 5) * 2.2;
-      const radius = progress * speed * 7;
-      ctx.globalAlpha = Math.max(0, 1 - progress);
-      ctx.fillStyle = motion.action === 'blast' ? (i % 2 ? '#ffb36b' : '#83f0e2') : motion.action === 'hurt' ? (i % 2 ? '#ff8181' : '#ffd19a') : (i % 2 ? '#f5cb83' : '#8be9e2');
-      ctx.beginPath();
-      ctx.arc(burstX + Math.cos(angle) * radius, burstY + Math.sin(angle) * radius, motion.action === 'blast' ? 2.5 : 1.8, 0, Math.PI * 2);
-      ctx.fill();
-    }
-    ctx.globalAlpha = 1;
-    if (motion.action === 'blast') {
-      ctx.strokeStyle = `rgba(255,187,115,${Math.max(0, 0.65 - progress)})`;
-      ctx.lineWidth = 3 + progress * 5;
-      ctx.beginPath();
-      ctx.arc(burstX, burstY, progress * 125, 0, Math.PI * 2);
-      ctx.stroke();
-    }
-  }
-
-  drawPickaxe(ctx, playerX, playerY, MINER_TILE_SIZE, time, motion, game.status, game.level, pickaxeAtlas);
+  drawMinerPickaxeEffects(ctx, time, {
+    ...motion,
+    toY: motion.toY - cameraTop + verticalOffset / MINER_TILE_SIZE,
+  }, MINER_TILE_SIZE);
+  drawMinerPickaxe(ctx, playerX, playerY, MINER_TILE_SIZE, time, motion, game.status, game.level, pickaxeAtlas);
 
   const vignette = ctx.createRadialGradient(BOARD_WIDTH / 2, BOARD_HEIGHT / 2, BOARD_HEIGHT * 0.2, BOARD_WIDTH / 2, BOARD_HEIGHT / 2, BOARD_WIDTH * 0.65);
   vignette.addColorStop(0, 'rgba(0,0,0,0)');
@@ -536,7 +399,7 @@ function AuthenticatedMinerPage() {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const gameRef = useRef<MinerState>(null);
   const previousGameRef = useRef<MinerState>(null);
-  const motionRef = useRef<MotionState>({ fromX: MINER_START_X, fromY: 0, toX: MINER_START_X, toY: 0, at: 0, actionAt: 0, action: null, direction: 'down' });
+  const motionRef = useRef<MinerMotionState>({ fromX: MINER_START_X, fromY: 0, toX: MINER_START_X, toY: 0, at: 0, actionAt: 0, action: null, direction: 'down' });
   const [game, setGame] = useState<MinerState>(() => createMinerState());
   const [best, setBest] = useState<BestRun>(() => readBestRun());
 
@@ -658,7 +521,7 @@ function AuthenticatedMinerPage() {
     const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
     // Gate the animation loop on the standalone pickaxe atlas; no person sprite is drawn.
-    void loadPickaxeAtlas().catch(() => null).then((pickaxeAtlas) => {
+    void loadMinerPickaxeAtlas().catch(() => null).then((pickaxeAtlas) => {
       if (cancelled) return;
       const animate = (time: number) => {
         const activeGame = gameRef.current;
