@@ -9,7 +9,7 @@ const DIRECTIONAL_ROWS = {
   hurt: 7,
 } as const;
 
-/** Returns the 0-based row in the 4-column × 8-row directional atlas. */
+/** Returns the 0-based row in the 4-column × 8-row standalone pickaxe atlas. */
 export function getMinerSpriteRow(mode: MinerAnimationMode, direction: MinerDirection): number {
   if (mode === 'victory') return DIRECTIONAL_ROWS.victory;
   if (mode === 'hurt') return DIRECTIONAL_ROWS.hurt;
@@ -23,7 +23,7 @@ export function getMinerSpriteRow(mode: MinerAnimationMode, direction: MinerDire
   return mode === 'mine' ? pose.mine : mode === 'walk' ? pose.walk : pose.idle;
 }
 
-/** Side-facing art is authored toward the right; left movement mirrors only those side frames. */
+/** Side-facing pickaxe art is authored toward the right; left movement mirrors only those side frames. */
 export function shouldMirrorMiner(direction: MinerDirection): boolean {
   return direction === 'left';
 }

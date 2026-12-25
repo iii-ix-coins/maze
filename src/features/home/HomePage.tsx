@@ -48,8 +48,8 @@ export function HomePage() {
             <i /><i /><i /><i /><i /><i /><i /><i /><i /><i /><i /><i /><i /><i /><i /><i /><i /><i />
           </div>
           <img
-            className="home-miner-character"
-            src="/images/miner/miner-workwear-hero-v2026.png"
+            className="home-miner-pickaxe"
+            src="/images/miner/pickaxe-hero-v2026.png"
             alt=""
             draggable={false}
           />

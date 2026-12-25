@@ -5,7 +5,7 @@ import {
   shouldMirrorMiner,
 } from './miner-character-animation';
 
-describe('directional Miner sprite atlas', () => {
+describe('directional standalone pickaxe atlas', () => {
   it('uses side-view walk and diagonal pickaxe rows for left/right', () => {
     expect(getMinerSpriteRow('walk', 'right')).toBe(0);
     expect(getMinerSpriteRow('mine', 'right')).toBe(1);

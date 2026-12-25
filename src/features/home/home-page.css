@@ -28,7 +28,7 @@
 .home-miner-ground { position: absolute; right: -5%; bottom: -1px; left: -5%; height: 108px; border-top: 5px solid #75d7a2; background: linear-gradient(180deg, #795943 0%, #4e3b39 54%, #263644 100%); box-shadow: 0 -12px 35px rgba(86,221,184,.13); }
 .home-miner-ground i { position: absolute; width: 17px; height: 4px; border-radius: 8px; background: rgba(209,171,126,.38); opacity: .7; transform: rotate(-18deg); }
 .home-miner-ground i:nth-child(1) { left: 7%; top: 17px; }.home-miner-ground i:nth-child(2) { left: 23%; top: 42px; }.home-miner-ground i:nth-child(3) { left: 37%; top: 15px; }.home-miner-ground i:nth-child(4) { left: 54%; top: 54px; }.home-miner-ground i:nth-child(5) { left: 73%; top: 24px; }.home-miner-ground i:nth-child(6) { left: 89%; top: 61px; }.home-miner-ground i:nth-child(7) { left: 15%; top: 76px; }.home-miner-ground i:nth-child(8) { left: 49%; top: 88px; }.home-miner-ground i:nth-child(9) { left: 64%; top: 70px; }.home-miner-ground i:nth-child(10) { left: 95%; top: 17px; }.home-miner-ground i:nth-child(11) { left: 32%; top: 81px; }.home-miner-ground i:nth-child(12) { left: 81%; top: 91px; }.home-miner-ground i:nth-child(13) { left: 5%; top: 51px; }.home-miner-ground i:nth-child(14) { left: 43%; top: 37px; }.home-miner-ground i:nth-child(15) { left: 59%; top: 7px; }.home-miner-ground i:nth-child(16) { left: 27%; top: 7px; }.home-miner-ground i:nth-child(17) { left: 77%; top: 48px; }.home-miner-ground i:nth-child(18) { left: 11%; top: 95px; }
-.home-miner-character { position: absolute; z-index: 2; right: 39%; bottom: 42px; width: 156px; height: auto; object-fit: contain; filter: drop-shadow(0 13px 15px rgba(0,0,0,.4)); animation: homeMinerFloat 3.6s ease-in-out infinite; user-select: none; pointer-events: none; }
+.home-miner-pickaxe { position: absolute; z-index: 2; right: 42%; bottom: 36px; width: 112px; height: 190px; object-fit: contain; filter: drop-shadow(0 13px 15px rgba(0,0,0,.4)); animation: homeMinerFloat 3.6s ease-in-out infinite; user-select: none; pointer-events: none; }
 .home-miner-art-label { position: absolute; right: 14px; bottom: 14px; color: #c3d4b0; font-size: 8px; font-weight: 900; letter-spacing: .14em; }
 .home-miner-gem { position: absolute; color: #69d6bc; font-size: 20px; text-shadow: 0 0 14px currentColor; animation: homeMinerGemFloat 3.2s ease-in-out infinite; }
 .home-miner-gem--one { top: 35%; left: 16%; }.home-miner-gem--two { top: 62%; right: 18%; color: #e5bf61; font-size: 14px; }.home-miner-gem--three { top: 20%; right: 9%; color: #86c8f2; font-size: 12px; }
@@ -51,7 +51,7 @@
   .home-miner-hero { grid-template-columns: 1fr; }
   .home-miner-copy { padding: 24px 19px; }
   .home-miner-art { min-height: 215px; }
-  .home-miner-character { right: 34%; bottom: 33px; width: 132px; transform-origin: bottom; }
+  .home-miner-pickaxe { right: 38%; bottom: 28px; width: 96px; height: 156px; transform-origin: center; }
 }
 @media (max-width: 460px) {
   .home-miner-info-grid, .home-miner-howto { grid-template-columns: 1fr; }
