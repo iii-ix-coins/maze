@@ -26,10 +26,14 @@ const PAGE_COMPONENTS = {
 export function AppRouter() {
   const pathname = usePathname();
   const { status, isAuthenticated, error, refreshSession } = useIdentity();
-  const route = resolveSiteRoute(pathname);
-  const isAccessView = !isAuthenticated;
+  const requestedRoute = resolveSiteRoute(pathname);
+  const route = isAuthenticated
+    ? requestedRoute
+    : resolveSiteRoute(getSiteRoutePath(GUEST_DEFAULT_ROUTE_ID));
+  const isGuestMinerView = !isAuthenticated && route?.id === GUEST_DEFAULT_ROUTE_ID;
+  const isAccessView = !isAuthenticated && !isGuestMinerView;
 
-  // Profile is the only guest destination. Wait until session restoration has
+  // Miner is the guest destination. Wait until session restoration has
   // resolved before redirecting, so a valid returning session is never bounced.
   useEffect(() => {
     const identityResolved = status === 'anonymous' || status === 'error';
@@ -44,15 +48,15 @@ export function AppRouter() {
 
   return (
     <div
-      className={`route-page${isAuthenticated && route?.id === 'profile' ? ' route-page--authenticated-profile' : ''}`}
+      className={`route-page${isAuthenticated && route?.id === 'profile' ? ' route-page--authenticated-profile' : ''}${isGuestMinerView ? ' route-page--guest-miner' : ''}`}
       data-route-page={isAuthenticated ? pathname : getSiteRoutePath(GUEST_DEFAULT_ROUTE_ID)}
       data-route-kind="site"
     >
       <main
-        className={`feature-page-shell${isAccessView ? ' feature-page-shell--access' : ''}`}
-        aria-label={isAuthenticated && route ? `${route.title} content` : 'Profile access'}
+        className={`feature-page-shell${isAccessView ? ' feature-page-shell--access' : ''}${isGuestMinerView ? ' feature-page-shell--guest-miner' : ''}`}
+        aria-label={isAuthenticated && route ? `${route.title} content` : isGuestMinerView ? 'Miner world' : 'Guest access'}
       >
-        {!isAuthenticated ? (
+        {isAccessView ? (
           <section className="route-view route-view--access">
             <PageAccessGate
               page="profile"
@@ -70,7 +74,7 @@ export function AppRouter() {
         )}
       </main>
 
-      {!isAccessView && <RouteScrollbar contentSelector=":scope > .feature-page-shell" />}
+      {!isAccessView && !isGuestMinerView && <RouteScrollbar contentSelector=":scope > .feature-page-shell" />}
     </div>
   );
 }

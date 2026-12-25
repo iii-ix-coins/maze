@@ -10,9 +10,11 @@ export const SiteChromeHosts = memo(function SiteChromeHosts() {
   return (
     <>
       {isAuthenticated ? <CoinBalance /> : null}
-      <div id="site-dock-host">
-        <SiteNavigation />
-      </div>
+      {isAuthenticated ? (
+        <div id="site-dock-host">
+          <SiteNavigation />
+        </div>
+      ) : null}
     </>
   );
 });

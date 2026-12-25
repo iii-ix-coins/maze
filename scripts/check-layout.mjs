@@ -16,16 +16,22 @@ for (const id of ['home','explore','miner','notifications','profile']) {
 }
 if (routeIds.includes('maze')) errors.push('The retired Maze route is still registered');
 const miner = read('src/features/miner/MinerPage.tsx');
+const guestMiner = read('src/features/miner/GuestMinerWorld.tsx');
+const guestMinerCss = read('src/features/miner/guest-miner-world.css');
 const engine = read('src/features/miner/miner-engine.ts');
 const home = read('src/features/home/HomePage.tsx');
 const explore = read('src/features/explore/ExplorePage.tsx');
 const router = read('src/app/router.tsx');
+const routePolicy = read('src/app/routes.ts');
+if (!routePolicy.includes("GUEST_DEFAULT_ROUTE_ID = 'miner'")) errors.push('Guests must land on the Miner world');
 const loaders = read('src/app/route-loaders.ts');
 const nav = read('src/components/navigation/SiteNavigation.tsx');
 const chrome = read('src/components/layout/SiteChromeHosts.tsx');
 const siteCss = read('src/styles/site.css');
 for (const [label, source, tokens] of [
-  ['Miner page', miner, ['<canvas','useMinerDynamite','miner-hud','miner-control-card']],
+  ['Miner page', miner, ['<canvas','useMinerDynamite','miner-hud','miner-control-card','GuestMinerWorld']],
+  ['Guest Miner world', guestMiner + guestMinerCss, ['light-sky','dark-sky','grass-soil','soft-soil','hard-soil','soft-rock','hard-rock','connect-wallet.png','up-arrow.png','WalletConnectButton']],
+  ['Guest Miner styles', guestMinerCss, ['height: 100px','width: 96px','height: 96px','margin: 0','padding: 0','border: 0']],
   ['Miner engine', engine, ['MINER_TARGET_DEPTH','moveMiner','useMinerDynamite','oxygen','inventory']],
   ['Home page', home, ['ENTER THE MINE','/miner','hollld-miner-best:v1']],
   ['Explore page', explore, ['Mineral','explore-strata','mineral']],

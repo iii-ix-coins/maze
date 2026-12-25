@@ -1,0 +1,236 @@
+.guest-miner-world {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  background: #000;
+  font-size: 0;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.guest-miner-stage {
+  position: absolute;
+  inset: 0 0 100px;
+  overflow: hidden;
+  background: #21150f;
+  isolation: isolate;
+}
+
+.guest-miner-grid {
+  position: absolute;
+  inset: 0 auto auto 0;
+  display: grid;
+  gap: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.guest-miner-tile {
+  display: block;
+  width: 50px;
+  height: 50px;
+  min-width: 50px;
+  min-height: 50px;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  object-fit: fill;
+  image-rendering: pixelated;
+  pointer-events: none;
+}
+
+.guest-miner-tile--empty {
+  background: #090909;
+}
+
+.guest-miner-tile.is-damaged {
+  filter: brightness(.76);
+}
+
+.guest-miner-pickaxe {
+  position: absolute;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  width: 50px;
+  height: 50px;
+  margin: 0;
+  padding: 0;
+  pointer-events: none;
+}
+
+.guest-miner-pickaxe img {
+  display: block;
+  width: 38px;
+  height: 38px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  object-fit: contain;
+  image-rendering: pixelated;
+  transform-origin: center;
+}
+
+.guest-miner-pickaxe--up img { transform: rotate(-90deg); }
+.guest-miner-pickaxe--right img { transform: rotate(0deg); }
+.guest-miner-pickaxe--down img { transform: rotate(90deg); }
+.guest-miner-pickaxe--left img { transform: rotate(180deg); }
+
+.guest-miner-wallet {
+  position: absolute;
+  z-index: 3;
+  top: 66.666667%;
+  left: 58.333333%;
+  display: block;
+  width: 50px;
+  height: 50px;
+  margin: 0;
+  padding: 0;
+}
+
+.guest-miner-wallet .nav-wallet-wrap,
+.guest-miner-wallet .nav-wallet-wrap--access {
+  display: block;
+  width: 50px;
+  height: 50px;
+  min-width: 50px;
+  margin: 0;
+  padding: 0;
+}
+
+.guest-miner-wallet .nav-wallet-button {
+  display: block;
+  width: 50px !important;
+  min-width: 50px !important;
+  max-width: 50px !important;
+  height: 50px !important;
+  min-height: 50px !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  overflow: hidden;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: #000 url('/images/world/connect-wallet.png') center / 100% 100% no-repeat !important;
+  box-shadow: none !important;
+  color: transparent !important;
+  font-size: 0 !important;
+  line-height: 0 !important;
+  text-indent: -9999px;
+  cursor: pointer;
+  appearance: none;
+  -webkit-appearance: none;
+}
+
+.guest-miner-wallet .nav-wallet-button:disabled {
+  opacity: 1;
+  cursor: not-allowed;
+}
+
+.guest-miner-controls {
+  position: absolute;
+  z-index: 4;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  display: block;
+  width: 100%;
+  height: 100px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: #000;
+}
+
+.guest-miner-dpad {
+  position: absolute;
+  top: 2px;
+  left: 0;
+  display: block;
+  width: 96px;
+  height: 96px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: #000;
+}
+
+.guest-miner-arrow {
+  position: absolute;
+  display: block;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background-color: transparent;
+  background-position: center;
+  background-repeat: no-repeat;
+  background-size: 100% 100%;
+  box-shadow: none;
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.guest-miner-arrow:focus-visible {
+  outline: 1px solid #777;
+  outline-offset: -2px;
+}
+
+.guest-miner-arrow--up {
+  top: 0;
+  left: 0;
+  z-index: 3;
+  width: 96px;
+  height: 48px;
+  background-image: url('/images/world/up-arrow.png');
+  clip-path: polygon(0 0, 100% 0, 50% 100%);
+  -webkit-clip-path: polygon(0 0, 100% 0, 50% 100%);
+}
+
+.guest-miner-arrow--down {
+  bottom: 0;
+  left: 0;
+  z-index: 3;
+  width: 96px;
+  height: 48px;
+  background-image: url('/images/world/down-arrow.png');
+  clip-path: polygon(50% 0, 100% 100%, 0 100%);
+  -webkit-clip-path: polygon(50% 0, 100% 100%, 0 100%);
+}
+
+.guest-miner-arrow--left {
+  top: 0;
+  left: 0;
+  z-index: 2;
+  width: 48px;
+  height: 96px;
+  background-image: url('/images/world/left-arrow.png');
+  clip-path: polygon(0 0, 100% 50%, 0 100%);
+  -webkit-clip-path: polygon(0 0, 100% 50%, 0 100%);
+}
+
+.guest-miner-arrow--right {
+  top: 0;
+  right: 0;
+  z-index: 2;
+  width: 48px;
+  height: 96px;
+  background-image: url('/images/world/right-arrow.png');
+  clip-path: polygon(100% 0, 100% 100%, 0 50%);
+  -webkit-clip-path: polygon(100% 0, 100% 100%, 0 50%);
+}
+
+@media (max-width: 420px) {
+  .guest-miner-wallet { left: 58.333333%; }
+}

@@ -15,6 +15,8 @@ import {
   type MinerTileType,
 } from './miner-engine';
 import { getMinerSpriteFrame, getMinerSpriteRow, shouldMirrorMiner, type MinerDirection } from './miner-character-animation';
+import { useIdentity } from '../../platform/identity/IdentityProvider';
+import { GuestMinerWorld } from './GuestMinerWorld';
 import './miner-page.css';
 
 const BEST_RUN_KEY = 'hollld-miner-best:v1';
@@ -526,6 +528,11 @@ function statLabel(value: number) {
 }
 
 export function MinerPage() {
+  const { isAuthenticated } = useIdentity();
+  return isAuthenticated ? <AuthenticatedMinerPage /> : <GuestMinerWorld />;
+}
+
+function AuthenticatedMinerPage() {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const gameRef = useRef<MinerState>(null);
   const previousGameRef = useRef<MinerState>(null);

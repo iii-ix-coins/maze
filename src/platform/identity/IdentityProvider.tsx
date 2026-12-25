@@ -180,7 +180,7 @@ export function IdentityProvider({ children }: { children: ReactNode }) {
     }
 
     loginInFlightRef.current = true;
-    // Guests may only sign in from Profile. If an old/deep link is still in the
+    // Guests return to the Miner world after sign-in. If an old/deep link is still in the
     // address bar while session restoration settles, never carry that restricted
     // destination through authentication.
     const currentPath = window.location.pathname;

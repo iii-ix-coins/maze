@@ -66,12 +66,12 @@ describe('shared site route manifest', () => {
     expect(normalizePath('/profile/')).toBe('/profile');
   });
 
-  it('allows guests to access only Profile, including no Miner route', () => {
-    expect(GUEST_DEFAULT_ROUTE_ID).toBe('profile');
-    expect(isGuestAllowedPath('/profile')).toBe(true);
-    expect(isGuestAllowedPath('/profile/')).toBe(true);
+  it('allows guests to access only the Miner world', () => {
+    expect(GUEST_DEFAULT_ROUTE_ID).toBe('miner');
+    expect(isGuestAllowedPath('/miner')).toBe(true);
+    expect(isGuestAllowedPath('/miner/')).toBe(true);
 
-    for (const path of ['/', '/explore', '/miner', '/notifications', '/not-a-route']) {
+    for (const path of ['/', '/explore', '/profile', '/notifications', '/not-a-route']) {
       expect(isGuestAllowedPath(path)).toBe(false);
     }
   });
