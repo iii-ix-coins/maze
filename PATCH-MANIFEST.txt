@@ -81,3 +81,14 @@ public/images/miner/pickaxe-source.svg
 REMOVED
 public/images/miner/miner-workwear-directional-atlas-v2026.png
 public/images/miner/miner-workwear-hero-v2026.png
+
+GUEST AND AUTHENTICATED PICKAXE STRIKE ALIGNMENT (2026-12-25)
+CHANGED
+src/features/miner/miner-pickaxe-renderer.ts
+src/features/miner/GuestMinerWorld.tsx
+src/features/miner/MinerPage.tsx
+src/platform/wallet/WalletConnectButton.tsx
+PATCH-MANIFEST.txt
+ADDED
+src/features/miner/miner-pickaxe-renderer.test.ts
+MINER-GUEST-WORLD-STRIKE-UPDATE-FA.md

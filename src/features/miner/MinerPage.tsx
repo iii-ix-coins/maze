@@ -415,6 +415,10 @@ function AuthenticatedMinerPage() {
       ...motionRef.current,
       direction,
       at: now,
+      actionAt: 0,
+      action: null,
+      targetX: gameRef.current.x + dx,
+      targetY: gameRef.current.y + dy,
     };
     setGame((current) => moveMiner(current, dx, dy));
   }, []);
@@ -440,7 +444,14 @@ function AuthenticatedMinerPage() {
         : current);
   }, []);
 
-  const blast = useCallback(() => setGame((current) => useMinerDynamite(current)), []);
+  const blast = useCallback(() => {
+    motionRef.current = {
+      ...motionRef.current,
+      targetX: gameRef.current.x,
+      targetY: gameRef.current.y,
+    };
+    setGame((current) => useMinerDynamite(current));
+  }, []);
 
   useEffect(() => {
     const previous = previousGameRef.current;
@@ -463,10 +474,22 @@ function AuthenticatedMinerPage() {
         motionRef.current = { ...motionRef.current, actionAt: now, action: 'mine' };
       }
       if (previous.health > game.health) {
-        motionRef.current = { ...motionRef.current, actionAt: now, action: 'hurt' };
+        motionRef.current = {
+          ...motionRef.current,
+          actionAt: now,
+          action: 'hurt',
+          targetX: game.x,
+          targetY: game.y,
+        };
       }
       if (previous.dynamite !== game.dynamite) {
-        motionRef.current = { ...motionRef.current, actionAt: now, action: 'blast' };
+        motionRef.current = {
+          ...motionRef.current,
+          actionAt: now,
+          action: 'blast',
+          targetX: game.x,
+          targetY: game.y,
+        };
       }
     } else {
       motionRef.current = { fromX: game.x, fromY: game.y, toX: game.x, toY: game.y, at: performance.now(), actionAt: 0, action: null, direction: 'down' };

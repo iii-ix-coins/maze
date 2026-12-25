@@ -166,6 +166,8 @@ export function GuestMinerWorld() {
         actionAt: 0,
         action: null,
         direction,
+        targetX: currentPlayer.x,
+        targetY: currentPlayer.y,
       };
       playerRef.current = { ...currentPlayer, direction };
       bumpAnimationRevision();
@@ -186,6 +188,8 @@ export function GuestMinerWorld() {
         actionAt: 0,
         action: null,
         direction,
+        targetX: x,
+        targetY: y,
       };
       playerRef.current = nextPlayer;
       bumpAnimationRevision();
@@ -203,10 +207,13 @@ export function GuestMinerWorld() {
         actionAt: now,
         action: 'mine',
         direction,
+        targetX: x,
+        targetY: y,
       };
-      if (now - walletHitCooldownRef.current > 650) {
+      const triggerWallet = walletTriggerRef.current;
+      if (triggerWallet && now - walletHitCooldownRef.current > 650) {
         walletHitCooldownRef.current = now;
-        walletTriggerRef.current?.();
+        triggerWallet();
       }
       bumpAnimationRevision();
       return;
@@ -227,6 +234,8 @@ export function GuestMinerWorld() {
       actionAt: now,
       action: 'mine',
       direction,
+      targetX: x,
+      targetY: y,
     };
     if (destroyed) playerRef.current = { x, y, direction };
     else playerRef.current = { ...currentPlayer, direction };
@@ -235,6 +244,7 @@ export function GuestMinerWorld() {
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
+      if (event.repeat) return;
       const target = event.target as HTMLElement | null;
       if (target && ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName)) return;
       const key = event.key.toLowerCase();

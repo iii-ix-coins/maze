@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type {
   AnimationEvent as ReactAnimationEvent,
   ComponentType,
@@ -103,7 +103,7 @@ export function WalletConnectButton({ compactAuthenticated = false, variant = 'n
   const walletMenuRef = useRef<HTMLDivElement>(null);
   const walletButtonRef = useRef<HTMLButtonElement>(null);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!triggerRef) return undefined;
     const trigger = () => walletButtonRef.current?.click();
     triggerRef.current = trigger;

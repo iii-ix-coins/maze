@@ -10,11 +10,30 @@ export type MinerMotionState = {
   actionAt: number;
   action: 'mine' | 'blast' | 'hurt' | null;
   direction: MinerDirection;
+  /** Adjacent world tile currently being struck, when an action has a target. */
+  targetX?: number;
+  targetY?: number;
 };
 
 export const MINER_SPRITE_FRAME_WIDTH = 256;
 export const MINER_SPRITE_FRAME_HEIGHT = 192;
 export const MINER_SPRITE_FRAME_DURATION = 112;
+
+/** Forward travel of the tool during a strike, measured in CSS pixels. */
+export function getMinerPickaxeStrikeTravel(ageMs: number, durationMs: number, tileSize: number): number {
+  if (durationMs <= 0 || tileSize <= 0) return 0;
+  const progress = Math.min(1, Math.max(0, ageMs / durationMs));
+  const easeOut = (value: number) => 1 - Math.pow(1 - value, 3);
+
+  // Briefly draw back, drive the head into the adjacent tile, then recover.
+  if (progress < 0.24) return -tileSize * 0.06 * easeOut(progress / 0.24);
+  if (progress < 0.78) {
+    const strike = easeOut((progress - 0.24) / 0.54);
+    return tileSize * (-0.06 + 0.78 * strike);
+  }
+  if (progress < 0.98) return tileSize * 0.72 * (1 - easeOut((progress - 0.78) / 0.20));
+  return 0;
+}
 
 let pickaxeAtlasPromise: Promise<HTMLImageElement> | null = null;
 
@@ -52,8 +71,8 @@ export function drawMinerPickaxe(
   // Draw only the standalone pickaxe; no person, character fallback, or character shadow is painted.
   if (!pickaxeAtlas) return;
 
-  const moving = (motion.fromX !== motion.toX || motion.fromY !== motion.toY)
-    && time - motion.at < 280;
+  const hasMovement = motion.fromX !== motion.toX || motion.fromY !== motion.toY;
+  const moving = hasMovement && time - motion.at < 280;
   const actionAge = Math.max(0, time - motion.actionAt);
   const actionDuration = motion.action === 'mine' ? (level >= 3 ? 88 : MINER_SPRITE_FRAME_DURATION) * 4 : motion.action ? 520 : 0;
   const actionActive = motion.action !== null && actionAge < actionDuration;
@@ -89,14 +108,22 @@ export function drawMinerPickaxe(
         ? Math.sin(animationAge / 82) * 0.9
         : Math.sin(time / 330) * 0.35;
 
-  // Keep the 4:3 atlas cell ratio so vertical and diagonal tool poses are not stretched.
-  const drawWidth = size * 1.48;
+  // Keep the 4:3 atlas cell ratio and reduce the tool footprint to leave the tiles readable.
+  const drawWidth = size * 1.18;
   const drawHeight = drawWidth * (MINER_SPRITE_FRAME_HEIGHT / MINER_SPRITE_FRAME_WIDTH);
+  const strikeTravel = mode === 'mine' && !hasMovement
+    ? getMinerPickaxeStrikeTravel(actionAge, actionDuration, size)
+    : 0;
+  const directionX = motion.direction === 'left' ? -1 : motion.direction === 'right' ? 1 : 0;
+  const directionY = motion.direction === 'up' ? -1 : motion.direction === 'down' ? 1 : 0;
 
   ctx.save();
 
   const hurtShake = mode === 'hurt' ? Math.sin(animationAge / 22) * 1.8 : 0;
-  ctx.translate(cx + hurtShake, cy + bob);
+  ctx.translate(
+    cx + hurtShake + directionX * strikeTravel,
+    cy + bob + directionY * strikeTravel,
+  );
   // Only horizontal travel mirrors the right-facing tool poses; vertical directions use dedicated rows.
   ctx.scale(shouldMirrorMiner(motion.direction) ? -1 : 1, 1);
   ctx.imageSmoothingEnabled = true;
@@ -131,8 +158,10 @@ export function drawMinerPickaxeEffects(
 
   const age = Math.max(0, time - motion.actionAt);
   const progress = age / 520;
-  const burstX = (motion.toX * tileSize) + tileSize / 2;
-  const burstY = motion.toY * tileSize + tileSize / 2;
+  const impactX = motion.targetX ?? motion.toX;
+  const impactY = motion.targetY ?? motion.toY;
+  const burstX = (impactX * tileSize) + tileSize / 2;
+  const burstY = impactY * tileSize + tileSize / 2;
   for (let i = 0; i < (motion.action === 'blast' ? 26 : 9); i += 1) {
     const angle = i * 2.399;
     const speed = 5 + (i % 5) * 2.2;
