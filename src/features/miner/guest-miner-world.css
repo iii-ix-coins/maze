@@ -7,18 +7,37 @@
   margin: 0;
   padding: 0;
   overflow: hidden;
-  background: #000;
+  background: #21150f;
   font-size: 0;
   user-select: none;
   -webkit-user-select: none;
 }
 
+/* The whole viewport is the world now; no black footer strip remains. */
 .guest-miner-stage {
   position: absolute;
-  inset: 0 0 100px;
+  inset: 0;
   overflow: hidden;
   background: #21150f;
   isolation: isolate;
+  touch-action: none;
+  overscroll-behavior: none;
+  cursor: grab;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+.guest-miner-stage:active {
+  cursor: grabbing;
+}
+
+.guest-miner-camera {
+  position: absolute;
+  top: 0;
+  left: 0;
+  transform: translate3d(0, 0, 0) scale(1);
+  transform-origin: 0 0;
+  will-change: transform;
 }
 
 .guest-miner-grid {
@@ -29,6 +48,7 @@
   margin: 0;
   padding: 0;
   border: 0;
+  pointer-events: none;
 }
 
 .guest-miner-tile {
@@ -69,7 +89,7 @@
   pointer-events: none;
 }
 
-/* The real wallet action lives off-screen; the world tile itself is never clickable. */
+/* The real wallet action lives off-screen; its world tile is never clickable. */
 .guest-miner-wallet-trigger {
   position: absolute !important;
   z-index: -1 !important;
@@ -87,25 +107,11 @@
   pointer-events: none !important;
 }
 
+/* The directional PNG pad floats above the world without a footer or plate. */
 .guest-miner-controls {
   position: absolute;
-  z-index: 4;
-  right: 0;
+  z-index: 5;
   bottom: 0;
-  left: 0;
-  display: block;
-  width: 100%;
-  height: 100px;
-  margin: 0;
-  padding: 0;
-  border: 0;
-  border-radius: 0;
-  background: #000;
-}
-
-.guest-miner-dpad {
-  position: absolute;
-  top: 2px;
   left: 0;
   display: block;
   width: 96px;
@@ -114,7 +120,24 @@
   padding: 0;
   border: 0;
   border-radius: 0;
-  background: #000;
+  background: transparent;
+  pointer-events: none;
+}
+
+.guest-miner-dpad {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  display: block;
+  width: 96px;
+  height: 96px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  pointer-events: none;
 }
 
 .guest-miner-arrow {
@@ -130,12 +153,23 @@
   background-size: 100% 100%;
   box-shadow: none;
   cursor: pointer;
+  opacity: .6;
+  pointer-events: auto;
   touch-action: manipulation;
   -webkit-tap-highlight-color: transparent;
+  transition: opacity 100ms ease;
+}
+
+.guest-miner-arrow:hover {
+  opacity: .7;
+}
+
+.guest-miner-arrow:active {
+  opacity: .8;
 }
 
 .guest-miner-arrow:focus-visible {
-  outline: 1px solid #777;
+  outline: 1px solid rgba(255,255,255,.75);
   outline-offset: -2px;
 }
 
@@ -183,3 +217,8 @@
   -webkit-clip-path: polygon(100% 0, 100% 100%, 0 50%);
 }
 
+@media (prefers-reduced-motion: reduce) {
+  .guest-miner-arrow {
+    transition-duration: 0.01ms;
+  }
+}

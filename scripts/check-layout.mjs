@@ -31,7 +31,8 @@ const siteCss = read('src/styles/site.css');
 for (const [label, source, tokens] of [
   ['Miner page', miner, ['<canvas','useMinerDynamite','miner-hud','miner-control-card','GuestMinerWorld']],
   ['Guest Miner world', guestMiner + guestMinerCss, ['light-sky','dark-sky','grass-soil','soft-soil','hard-soil','soft-rock','hard-rock','connect-wallet.png','up-arrow.png','WalletConnectButton']],
-  ['Guest Miner styles', guestMinerCss, ['height: 100px','width: 96px','height: 96px','margin: 0','padding: 0','border: 0']],
+  ['Guest Miner styles', guestMinerCss, ['inset: 0','width: 96px','height: 96px','background: transparent','opacity: .6','margin: 0','padding: 0','border: 0']],
+  ['Guest Miner camera gestures', guestMiner, ['MIN_CAMERA_SCALE','MAX_CAMERA_SCALE','WheelEvent','onPointerDown','onPointerMove','onPointerUp',"kind: 'pinch'"]],
   ['Miner engine', engine, ['MINER_TARGET_DEPTH','moveMiner','useMinerDynamite','oxygen','inventory']],
   ['Home page', home, ['ENTER THE MINE','/miner','hollld-miner-best:v1']],
   ['Explore page', explore, ['Mineral','explore-strata','mineral']],
