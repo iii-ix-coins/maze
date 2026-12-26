@@ -1,11 +1,16 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
 import { WalletConnectButton } from '../../platform/wallet/WalletConnectButton';
-import { drawMinerPickaxe, drawMinerPickaxeEffects, loadMinerPickaxeAtlas, type MinerMotionState } from './miner-pickaxe-renderer';
+import { drawMinerPickaxeEffects, getMinerPickaxeStrikeTravel, MINER_SPRITE_FRAME_DURATION, type MinerMotionState } from './miner-pickaxe-renderer';
 import './guest-miner-world.css';
 
 const TILE_SIZE = 50;
+const WORLD_COLUMNS = 27;
+const MIN_VISIBLE_COLUMNS = 21;
+const MAX_VISIBLE_COLUMNS = 3;
+const INITIAL_VISIBLE_COLUMNS = 7;
 const SKY_ROWS = 6;
 const SURFACE_ROW = SKY_ROWS;
+const WALLET_STORAGE_KEY = 'guest-miner:last-wallet-tile:v1';
 
 type MaterialKind = 'sky' | 'grass' | 'soft-soil' | 'hard-soil' | 'soft-rock' | 'hard-rock' | 'wallet';
 type WorldTile = { key: string; x: number; y: number; src: string; kind: MaterialKind; hardness: number };
@@ -18,8 +23,6 @@ type CameraGesture =
   | { kind: 'pan'; pointerId: number; startPoint: PointerPoint; startCamera: CameraTransform }
   | { kind: 'pinch'; pointerIds: [number, number]; startDistance: number; startScale: number; worldX: number; worldY: number };
 
-const MIN_CAMERA_SCALE = 0.55;
-const MAX_CAMERA_SCALE = 5;
 
 const HARDNESS: Record<Exclude<MaterialKind, 'sky' | 'wallet'>, number> = {
   grass: 2,
@@ -27,6 +30,14 @@ const HARDNESS: Record<Exclude<MaterialKind, 'sky' | 'wallet'>, number> = {
   'hard-soil': 4,
   'soft-rock': 5,
   'hard-rock': 6,
+};
+
+const TILE_ASSETS: Record<Exclude<MaterialKind, 'sky' | 'wallet'>, string> = {
+  grass: '/images/world/grass-soil-1.png',
+  'soft-soil': '/images/world/soft-soil.png',
+  'hard-soil': '/images/world/hard-soil.png',
+  'soft-rock': '/images/world/soft-rock.png',
+  'hard-rock': '/images/world/hard-rock.png',
 };
 
 function createRandom(seed: number) {
@@ -38,10 +49,6 @@ function createRandom(seed: number) {
     next ^= next + Math.imul(next ^ (next >>> 7), next | 61);
     return ((next ^ (next >>> 14)) >>> 0) / 4_294_967_296;
   };
-}
-
-function pickVariant(random: () => number, prefix: string, count: number) {
-  return `/images/world/${prefix}-${1 + Math.floor(random() * count)}.png`;
 }
 
 function buildWorld(columns: number, rows: number, isNight: boolean, walletX: number, walletY: number): WorldTile[] {
@@ -60,11 +67,11 @@ function buildWorld(columns: number, rows: number, isNight: boolean, walletX: nu
         src = '/images/world/connect-wallet.png';
       } else if (y < SKY_ROWS) {
         kind = 'sky';
-        src = pickVariant(random, isNight ? 'dark-sky' : 'light-sky', 4);
+        src = isNight ? '/images/world/dark-sky.png' : '/images/world/light-sky.png';
       } else if (y === SURFACE_ROW) {
         kind = 'grass';
         hardness = HARDNESS.grass;
-        src = pickVariant(random, 'grass-soil', 2);
+        src = TILE_ASSETS.grass;
       } else {
         const roll = random();
         if (roll < 0.018) kind = 'hard-rock';
@@ -72,7 +79,7 @@ function buildWorld(columns: number, rows: number, isNight: boolean, walletX: nu
         else if (roll < 0.105) kind = 'hard-soil';
         else kind = 'soft-soil';
         hardness = HARDNESS[kind];
-        src = pickVariant(random, kind, 4);
+        src = TILE_ASSETS[kind];
       }
 
       tiles.push({ key: `${x}:${y}`, x, y, src, kind, hardness });
@@ -81,15 +88,135 @@ function buildWorld(columns: number, rows: number, isNight: boolean, walletX: nu
   return tiles;
 }
 
-function getInitialPlayer(columns: number): PlayerPosition {
-  return { x: Math.max(0, Math.floor(columns * 0.4375)), y: SKY_ROWS - 1, direction: 'down' };
+function getCameraScaleLimits(viewportWidth: number) {
+  const width = Math.max(1, viewportWidth);
+  return {
+    min: width / (MIN_VISIBLE_COLUMNS * TILE_SIZE),
+    max: width / (MAX_VISIBLE_COLUMNS * TILE_SIZE),
+  };
 }
 
-function clampCamera(camera: CameraTransform): CameraTransform {
-  // Keep the translation untouched: this is what preserves the exact cursor/pinch focal point,
-  // including when zooming below 1× and the world becomes smaller than the viewport.
-  const scale = Math.min(MAX_CAMERA_SCALE, Math.max(MIN_CAMERA_SCALE, camera.scale));
-  return { x: camera.x, y: camera.y, scale };
+function clampCameraScale(scale: number, viewportWidth: number) {
+  const limits = getCameraScaleLimits(viewportWidth);
+  return Math.min(limits.max, Math.max(limits.min, scale));
+}
+
+function getWorldRows(viewport: { width: number; height: number }) {
+  const minScale = getCameraScaleLimits(viewport.width).min;
+  // Extra rows keep the stage covered while the camera is panned at minimum zoom.
+  return Math.max(SKY_ROWS + 5, Math.ceil(viewport.height / (TILE_SIZE * minScale)) + 6);
+}
+
+function clampAxis(offset: number, viewportSize: number, worldSize: number) {
+  if (worldSize <= viewportSize) return (viewportSize - worldSize) / 2;
+  return Math.min(0, Math.max(viewportSize - worldSize, offset));
+}
+
+function clampCamera(camera: CameraTransform, viewport: { width: number; height: number }, rows: number): CameraTransform {
+  const scale = clampCameraScale(camera.scale, viewport.width);
+  const worldWidth = WORLD_COLUMNS * TILE_SIZE * scale;
+  const worldHeight = rows * TILE_SIZE * scale;
+  return {
+    x: clampAxis(camera.x, viewport.width, worldWidth),
+    y: clampAxis(camera.y, viewport.height, worldHeight),
+    scale,
+  };
+}
+
+function getInitialCamera(viewport: { width: number; height: number }, player: PlayerPosition, rows: number): CameraTransform {
+  const scale = clampCameraScale(viewport.width / (INITIAL_VISIBLE_COLUMNS * TILE_SIZE), viewport.width);
+  const playerCenterX = (player.x + 0.5) * TILE_SIZE * scale;
+  const playerCenterY = (player.y + 0.5) * TILE_SIZE * scale;
+  return clampCamera({
+    x: viewport.width / 2 - playerCenterX,
+    y: viewport.height * 0.34 - playerCenterY,
+    scale,
+  }, viewport, rows);
+}
+
+function chooseWalletPosition(columns: number): { x: number; y: number } {
+  const playerX = Math.floor(columns / 2);
+  const candidates = Array.from({ length: 7 }, (_, index) => playerX - 3 + index)
+    .filter((x) => x >= 0 && x < columns && x !== playerX);
+  let previousX: number | null = null;
+  try {
+    const stored = window.sessionStorage.getItem(WALLET_STORAGE_KEY);
+    if (stored !== null && Number.isInteger(Number(stored))) previousX = Number(stored);
+  } catch {
+    // Storage can be unavailable in private browsing; random selection still works.
+  }
+  const freshCandidates = candidates.filter((x) => x !== previousX);
+  const pool = freshCandidates.length > 0 ? freshCandidates : candidates;
+  const pickedX = pool[Math.floor(Math.random() * pool.length)] ?? Math.max(0, playerX - 1);
+  try {
+    window.sessionStorage.setItem(WALLET_STORAGE_KEY, String(pickedX));
+  } catch {
+    // The wallet tile remains randomly placed even when session storage is disabled.
+  }
+  return { x: pickedX, y: SURFACE_ROW };
+}
+
+let guestPickaxeImagePromise: Promise<HTMLImageElement> | null = null;
+
+function loadGuestPickaxeImage(): Promise<HTMLImageElement> {
+  if (!guestPickaxeImagePromise) {
+    guestPickaxeImagePromise = new Promise((resolve, reject) => {
+      const image = new Image();
+      image.decoding = 'async';
+      image.onload = () => {
+        void image.decode().catch(() => undefined).then(() => resolve(image));
+      };
+      image.onerror = () => reject(new Error('The guest Miner pickaxe image could not be loaded.'));
+      image.src = '/images/world/pickaxe.png';
+      if (image.complete && image.naturalWidth > 0) {
+        void image.decode().catch(() => undefined).then(() => resolve(image));
+      }
+    });
+  }
+  return guestPickaxeImagePromise;
+}
+
+function drawGuestPickaxe(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  tileSize: number,
+  time: number,
+  motion: MinerMotionState,
+  image: HTMLImageElement | null,
+) {
+  if (!image) return;
+
+  const actionDuration = motion.action === 'mine' ? MINER_SPRITE_FRAME_DURATION * 4 : 0;
+  const actionAge = Math.max(0, time - motion.actionAt);
+  const mining = motion.action === 'mine' && actionAge < actionDuration;
+  const progress = mining ? Math.min(1, actionAge / actionDuration) : 0;
+  const travel = mining ? getMinerPickaxeStrikeTravel(actionAge, actionDuration, tileSize) : 0;
+  const directionX = motion.direction === 'left' ? -1 : motion.direction === 'right' ? 1 : 0;
+  const directionY = motion.direction === 'up' ? -1 : motion.direction === 'down' ? 1 : 0;
+  // Keep the new portrait pickaxe in its authored pose at rest; rotate only during a directional strike.
+  const rotation = !mining ? 0 : motion.direction === 'down' ? Math.PI
+    : motion.direction === 'right' ? Math.PI / 2
+      : motion.direction === 'left' ? -Math.PI / 2 : 0;
+  const swing = mining ? Math.sin(progress * Math.PI) * 0.18 : 0;
+  const drawWidth = tileSize * 0.68;
+  const drawHeight = drawWidth * (image.naturalHeight / image.naturalWidth);
+
+  ctx.save();
+  ctx.translate(
+    (x + 0.5) * tileSize + directionX * travel,
+    (y + 0.5) * tileSize + directionY * travel,
+  );
+  ctx.rotate(rotation + swing);
+  ctx.imageSmoothingEnabled = true;
+  ctx.shadowColor = 'rgba(0,0,0,.35)';
+  ctx.shadowBlur = 2.5;
+  ctx.drawImage(image, -drawWidth / 2, -drawHeight / 2, drawWidth, drawHeight);
+  ctx.restore();
+}
+
+function getInitialPlayer(columns: number): PlayerPosition {
+  return { x: Math.max(0, Math.floor(columns / 2)), y: SKY_ROWS - 1, direction: 'down' };
 }
 
 function getDistance(a: PointerPoint, b: PointerPoint) {
@@ -120,28 +247,22 @@ export function GuestMinerWorld() {
     const hour = new Date().getHours();
     return hour < 6 || hour >= 20;
   }, []);
-  const columns = Math.max(1, Math.ceil(viewport.width / TILE_SIZE));
-  const stageHeight = Math.max(0, viewport.height);
-  const rows = Math.max(SKY_ROWS + 1, Math.ceil(stageHeight / TILE_SIZE));
-  // Keep the original wallet block's screen position while the world now fills the former control-bar area.
-  const walletReferenceHeight = Math.max(0, viewport.height - 100);
-  const walletPosition = useMemo(() => ({
-    x: Math.min(columns - 1, Math.max(0, Math.floor(columns * 7 / 12))),
-    y: Math.min(rows - 1, Math.max(SKY_ROWS + 1, Math.floor(walletReferenceHeight * (2 / 3) / TILE_SIZE))),
-  }), [columns, rows, walletReferenceHeight]);
+  const columns = WORLD_COLUMNS;
+  const rows = getWorldRows(viewport);
+  const walletPosition = useState(() => chooseWalletPosition(columns))[0];
+  const initialPlayer = getInitialPlayer(columns);
   const tiles = useMemo(
     () => buildWorld(columns, rows, isNight, walletPosition.x, walletPosition.y),
     [columns, rows, isNight, walletPosition.x, walletPosition.y],
   );
   const [tileStates, setTileStates] = useState<Record<string, TileState>>({});
   const tileStatesRef = useRef<Record<string, TileState>>({});
-  const initialPlayer = getInitialPlayer(columns);
   const playerRef = useRef<PlayerPosition>(initialPlayer);
   const motionRef = useRef<MinerMotionState>(createInitialMotion(initialPlayer));
   const animationCanvasRef = useRef<HTMLCanvasElement | null>(null);
   const stageRef = useRef<HTMLDivElement | null>(null);
   const cameraLayerRef = useRef<HTMLDivElement | null>(null);
-  const cameraRef = useRef<CameraTransform>({ x: 0, y: 0, scale: 1 });
+  const cameraRef = useRef<CameraTransform>(getInitialCamera(viewport, initialPlayer, rows));
   const activePointersRef = useRef(new Map<number, PointerPoint>());
   const gestureRef = useRef<CameraGesture | null>(null);
   const walletTriggerRef = useRef<(() => void) | null>(null);
@@ -155,13 +276,13 @@ export function GuestMinerWorld() {
   }, []);
 
   const applyCamera = useCallback((nextCamera: CameraTransform) => {
-    const next = clampCamera(nextCamera);
+    const next = clampCamera(nextCamera, viewport, rows);
     cameraRef.current = next;
     const layer = cameraLayerRef.current;
     if (layer) {
       layer.style.transform = `translate3d(${next.x}px, ${next.y}px, 0) scale(${next.scale})`;
     }
-  }, []);
+  }, [rows, viewport.height, viewport.width]);
 
   const getStagePoint = useCallback((clientX: number, clientY: number): PointerPoint => {
     const rect = stageRef.current?.getBoundingClientRect();
@@ -223,7 +344,7 @@ export function GuestMinerWorld() {
         : event.deltaMode === WheelEvent.DOM_DELTA_PAGE
           ? event.deltaY * viewport.height
           : event.deltaY;
-      const nextScale = Math.min(MAX_CAMERA_SCALE, Math.max(MIN_CAMERA_SCALE, camera.scale * Math.exp(-delta * 0.0016)));
+      const nextScale = clampCameraScale(camera.scale * Math.exp(-delta * 0.0016), viewport.width);
       const worldX = (point.x - camera.x) / camera.scale;
       const worldY = (point.y - camera.y) / camera.scale;
       applyCamera({
@@ -235,7 +356,7 @@ export function GuestMinerWorld() {
 
     stage.addEventListener('wheel', onWheel, { passive: false });
     return () => stage.removeEventListener('wheel', onWheel);
-  }, [applyCamera, getStagePoint, viewport.height]);
+  }, [applyCamera, getStagePoint, viewport.height, viewport.width]);
 
   const handleStagePointerDown = useCallback((event: ReactPointerEvent<HTMLDivElement>) => {
     if (event.pointerType === 'mouse' && event.button !== 0) return;
@@ -259,7 +380,7 @@ export function GuestMinerWorld() {
       if (!first || !second) return;
       const midpoint = getMidpoint(first, second);
       const distance = Math.max(1, getDistance(first, second));
-      const nextScale = Math.min(MAX_CAMERA_SCALE, Math.max(MIN_CAMERA_SCALE, gesture.startScale * (distance / gesture.startDistance)));
+      const nextScale = clampCameraScale(gesture.startScale * (distance / gesture.startDistance), viewport.width);
       applyCamera({
         scale: nextScale,
         x: midpoint.x - gesture.worldX * nextScale,
@@ -432,7 +553,7 @@ export function GuestMinerWorld() {
     let lastRenderedRevision = -1;
     const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-    void loadMinerPickaxeAtlas().catch(() => null).then((pickaxeAtlas) => {
+    void loadGuestPickaxeImage().catch(() => null).then((pickaxeImage) => {
       if (cancelled) return;
       const animate = (time: number) => {
         const shouldPaint = reduceMotion
@@ -446,7 +567,7 @@ export function GuestMinerWorld() {
           const playerY = motion.fromY + (motion.toY - motion.fromY) * eased;
           ctx.clearRect(0, 0, columns * TILE_SIZE, rows * TILE_SIZE);
           drawMinerPickaxeEffects(ctx, time, motion, TILE_SIZE);
-          drawMinerPickaxe(ctx, playerX, playerY, TILE_SIZE, time, motion, 'playing', 1, pickaxeAtlas);
+          drawGuestPickaxe(ctx, playerX, playerY, TILE_SIZE, time, motion, pickaxeImage);
           lastRenderedRevision = animationRevisionRef.current;
           lastPaint = time;
         }
@@ -475,7 +596,15 @@ export function GuestMinerWorld() {
         <div
           ref={cameraLayerRef}
           className="guest-miner-camera"
-          style={{ width: `${columns * TILE_SIZE}px`, height: `${rows * TILE_SIZE}px` }}
+          data-world-columns={columns}
+          data-min-visible-columns={MIN_VISIBLE_COLUMNS}
+          data-max-visible-columns={MAX_VISIBLE_COLUMNS}
+          data-initial-visible-columns={INITIAL_VISIBLE_COLUMNS}
+          style={{
+            width: `${columns * TILE_SIZE}px`,
+            height: `${rows * TILE_SIZE}px`,
+            transform: `translate3d(${cameraRef.current.x}px, ${cameraRef.current.y}px, 0) scale(${cameraRef.current.scale})`,
+          }}
         >
           <div
             className="guest-miner-grid"

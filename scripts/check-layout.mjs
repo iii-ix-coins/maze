@@ -28,11 +28,26 @@ const loaders = read('src/app/route-loaders.ts');
 const nav = read('src/components/navigation/SiteNavigation.tsx');
 const chrome = read('src/components/layout/SiteChromeHosts.tsx');
 const siteCss = read('src/styles/site.css');
+const guestWorldAssets = [
+  'dark-sky.png', 'light-sky.png', 'grass-soil-1.png', 'soft-soil.png',
+  'hard-soil.png', 'soft-rock.png', 'hard-rock.png', 'pickaxe.png',
+  'connect-wallet.png', 'up-arrow.png', 'right-arrow.png', 'down-arrow.png', 'left-arrow.png',
+];
+for (const asset of guestWorldAssets) {
+  if (!fs.existsSync(path.join(root, 'public/images/world', asset))) {
+    errors.push(`Guest Miner world asset is missing: public/images/world/${asset}`);
+  }
+}
+if (guestMiner.includes('pickaxe-directional-atlas-v2026.png')) errors.push('Guest Miner must use the supplied world/pickaxe.png asset');
+for (const legacyAsset of ['dark-sky-1.png', 'light-sky-1.png', 'soft-soil-1.png', 'hard-soil-1.png', 'soft-rock-1.png', 'hard-rock-1.png']) {
+  if (guestMiner.includes(legacyAsset)) errors.push(`Guest Miner still references a legacy multi-variant asset: ${legacyAsset}`);
+}
+
 for (const [label, source, tokens] of [
   ['Miner page', miner, ['<canvas','useMinerDynamite','miner-hud','miner-control-card','GuestMinerWorld']],
-  ['Guest Miner world', guestMiner + guestMinerCss, ['light-sky','dark-sky','grass-soil','soft-soil','hard-soil','soft-rock','hard-rock','connect-wallet.png','up-arrow.png','WalletConnectButton']],
+  ['Guest Miner world', guestMiner + guestMinerCss, ['light-sky.png','dark-sky.png','grass-soil-1.png','soft-soil.png','hard-soil.png','soft-rock.png','hard-rock.png','connect-wallet.png','pickaxe.png','up-arrow.png','WalletConnectButton']],
   ['Guest Miner styles', guestMinerCss, ['inset: 0','width: 96px','height: 96px','background: transparent','opacity: .6','margin: 0','padding: 0','border: 0']],
-  ['Guest Miner camera gestures', guestMiner, ['MIN_CAMERA_SCALE','MAX_CAMERA_SCALE','WheelEvent','onPointerDown','onPointerMove','onPointerUp',"kind: 'pinch'"]],
+  ['Guest Miner camera gestures', guestMiner, ['WORLD_COLUMNS = 27','MIN_VISIBLE_COLUMNS = 21','MAX_VISIBLE_COLUMNS = 3','INITIAL_VISIBLE_COLUMNS = 7','WheelEvent','onPointerDown','onPointerMove','onPointerUp',"kind: 'pinch'"]],
   ['Miner engine', engine, ['MINER_TARGET_DEPTH','moveMiner','useMinerDynamite','oxygen','inventory']],
   ['Home page', home, ['ENTER THE MINE','/miner','hollld-miner-best:v1']],
   ['Explore page', explore, ['Mineral','explore-strata','mineral']],
