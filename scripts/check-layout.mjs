@@ -53,7 +53,9 @@ for (const sprite of ['move-up.svg','move-left.svg','move-right.svg','move-down.
 }
 if (!fs.existsSync(path.join(root, 'public/images/miner/2d-draill.svg'))) errors.push('The editable master drill design 2d-draill.svg is missing');
 if (!guestDrill.includes('/images/miner/${key}.svg') || !guestMiner.includes('getGuestDrillSpriteKey')) errors.push('Guest Miner must load its eight authored directional move/blow SVGs');
-if (!guestDrill.includes('GUEST_DRILL_CHASSIS_TILE_RATIO = 0.65') || !guestMiner.includes('getGuestDrillSpriteLayout')) errors.push('Guest Miner drill SVGs must use a fixed 65% chassis-width layout');
+if (!guestDrill.includes('GUEST_DRILL_CHASSIS_TILE_RATIO = 0.5') || !guestDrill.includes('GUEST_DRILL_CHASSIS_FLOOR_SOURCE_Y') || !guestMiner.includes('getGuestDrillSpriteLayout')) errors.push('Guest Miner drill SVGs must use a fixed 50% chassis width and grounded track baseline');
+if (guestMiner.includes('Math.sin(time / 1100)') || guestDrill.includes("mode: 'idle'")) errors.push('Guest Miner drill must not animate while idle');
+if (!guestMiner.includes('getGuestDrillGroundedAnchorY(y, tileSize, floorOffsetY)')) errors.push('Guest Miner drill must rest with its track baseline on the occupied tile floor');
 for (const sprite of ['move-up.png','move-left.png','move-right.png','move-down.png','blow-up.png','blow-left.png','blow-right.png','blow-down.png']) {
   if (fs.existsSync(path.join(root, 'public/images/miner', sprite))) errors.push(`Legacy raster drill sprite must be removed: public/images/miner/${sprite}`);
 }

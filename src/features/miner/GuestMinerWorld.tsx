@@ -4,6 +4,7 @@ import {
   GUEST_DRILL_ACTION_DURATION,
   GUEST_DRILL_MOVE_DURATION,
   getGuestDrillBob,
+  getGuestDrillGroundedAnchorY,
   getGuestDrillImpactProgress,
   getGuestDrillSpriteKey,
   getGuestDrillSpriteLayout,
@@ -277,7 +278,6 @@ function drawGuestDrillMachine(
   const moving = hasMovement && movementAge < GUEST_DRILL_MOVE_DURATION;
   const actionAge = Math.max(0, time - motion.actionAt);
   const drilling = motion.action === 'mine' && actionAge < GUEST_DRILL_ACTION_DURATION;
-  const mode = drilling ? 'blow' : moving ? 'move' : 'idle';
   const spriteKey = getGuestDrillSpriteKey(motion.direction, drilling);
   const sprite = sprites[spriteKey];
   if (!sprite) return;
@@ -287,12 +287,6 @@ function drawGuestDrillMachine(
   const travel = drilling && !hasMovement && !reduceMotion
     ? getGuestDrillStrikeTravel(actionAge, tileSize)
     : 0;
-  const bob = getGuestDrillBob(time, mode, reduceMotion);
-  const chassisShake = reduceMotion ? 0 : drilling
-    ? Math.sin(actionAge / 15) * 0.8
-    : moving ? Math.sin(movementAge / 23) * 0.45 : 0;
-  const centerX = (x + 0.5) * tileSize + directionX * travel + chassisShake;
-  const centerY = (y + 0.5) * tileSize + directionY * travel + bob;
 
   // Scale from the authored chassis width, never from the full SVG bounds.
   // Blow poses have a longer drill silhouette; sizing by their canvas bounds
@@ -300,10 +294,18 @@ function drawGuestDrillMachine(
   const spriteLayout = getGuestDrillSpriteLayout(
     spriteKey, tileSize, sprite.naturalWidth, sprite.naturalHeight,
   );
-  const { width: drawWidth, height: drawHeight, anchorX, anchorY, chassisWidth } = spriteLayout;
+  const { width: drawWidth, height: drawHeight, anchorX, anchorY, chassisWidth, floorOffsetY } = spriteLayout;
+  const bob = moving || drilling ? getGuestDrillBob(time, drilling ? 'blow' : 'move', reduceMotion) : 0;
+  const chassisShake = reduceMotion ? 0 : drilling
+    ? Math.sin(actionAge / 15) * 0.8
+    : moving ? Math.sin(movementAge / 23) * 0.45 : 0;
+  const centerX = (x + 0.5) * tileSize + directionX * travel + chassisShake;
+  // The track contact line is pinned to the bottom edge of the occupied tile.
+  // No idle bob/tilt is applied, so the resting pose is pixel-stable.
+  const centerY = getGuestDrillGroundedAnchorY(y, tileSize, floorOffsetY) + directionY * travel + bob;
   const subtleTilt = reduceMotion ? 0 : drilling
     ? Math.sin(actionAge / 18) * 0.009
-    : moving ? Math.sin(movementAge / 32) * 0.006 : Math.sin(time / 1100) * 0.0015;
+    : moving ? Math.sin(movementAge / 32) * 0.006 : 0;
 
   // A soft contact shadow and a few tiny dust puffs give the authored vector poses motion.
   drawGuestDrillMovementDust(ctx, x, y, tileSize, time, motion, moving, reduceMotion);
@@ -311,7 +313,7 @@ function drawGuestDrillMachine(
   ctx.globalAlpha = 0.18;
   ctx.fillStyle = '#090909';
   ctx.beginPath();
-  ctx.ellipse(centerX, centerY + tileSize * 0.43, chassisWidth * 0.36, tileSize * 0.075, 0, 0, Math.PI * 2);
+  ctx.ellipse(centerX, centerY + floorOffsetY + 0.8, chassisWidth * 0.36, tileSize * 0.045, 0, 0, Math.PI * 2);
   ctx.fill();
   ctx.restore();
 
@@ -380,12 +382,10 @@ export function GuestMinerWorld() {
   const gestureRef = useRef<CameraGesture | null>(null);
   const walletTriggerRef = useRef<(() => void) | null>(null);
   const walletHitCooldownRef = useRef(Number.NEGATIVE_INFINITY);
-  const animationRevisionRef = useRef(0);
-  const [, setAnimationRevision] = useState(0);
+  const [animationRevision, setAnimationRevision] = useState(0);
 
   const bumpAnimationRevision = useCallback(() => {
-    animationRevisionRef.current += 1;
-    setAnimationRevision(animationRevisionRef.current);
+    setAnimationRevision((revision) => revision + 1);
   }, []);
 
   const applyCamera = useCallback((nextCamera: CameraTransform) => {
@@ -663,27 +663,35 @@ export function GuestMinerWorld() {
     let frame = 0;
     let cancelled = false;
     let lastPaint = 0;
-    let lastRenderedRevision = -1;
+    let wasAnimating = false;
     const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
     void loadGuestDrillSprites().catch(() => null).then((drillSprites) => {
       if (cancelled) return;
       const animate = (time: number) => {
-        const shouldPaint = reduceMotion
-          ? animationRevisionRef.current !== lastRenderedRevision
-          : time - lastPaint > 30;
+        const motion = motionRef.current;
+        const movementAge = Math.max(0, time - motion.at);
+        const actionAge = Math.max(0, time - motion.actionAt);
+        const moving = (motion.fromX !== motion.toX || motion.fromY !== motion.toY)
+          && movementAge < GUEST_DRILL_MOVE_DURATION;
+        const drilling = motion.action === 'mine' && actionAge < GUEST_DRILL_ACTION_DURATION;
+        const animating = !reduceMotion && (moving || drilling);
+        const shouldPaint = reduceMotion || animating || wasAnimating || lastPaint === 0;
+
         if (shouldPaint) {
-          const motion = motionRef.current;
-          const movementProgress = reduceMotion ? 1 : Math.min(1, Math.max(0, (time - motion.at) / GUEST_DRILL_MOVE_DURATION));
+          const movementProgress = reduceMotion ? 1 : Math.min(1, Math.max(0, movementAge / GUEST_DRILL_MOVE_DURATION));
           const eased = 1 - Math.pow(1 - movementProgress, 3);
           const playerX = motion.fromX + (motion.toX - motion.fromX) * eased;
           const playerY = motion.fromY + (motion.toY - motion.fromY) * eased;
           ctx.clearRect(0, 0, columns * TILE_SIZE, rows * TILE_SIZE);
           drawGuestDrillMachine(ctx, playerX, playerY, TILE_SIZE, time, motion, drillSprites, reduceMotion);
-          lastRenderedRevision = animationRevisionRef.current;
-          lastPaint = time;
+          lastPaint = time || 1;
         }
-        frame = window.requestAnimationFrame(animate);
+
+        // Render continuously only during authored movement or the strike cycle.
+        // Paint one final settled frame, then keep the canvas completely static.
+        wasAnimating = animating;
+        if (animating) frame = window.requestAnimationFrame(animate);
       };
       frame = window.requestAnimationFrame(animate);
     });
@@ -692,7 +700,7 @@ export function GuestMinerWorld() {
       cancelled = true;
       if (frame) window.cancelAnimationFrame(frame);
     };
-  }, [columns, rows]);
+  }, [animationRevision, columns, rows]);
 
   return (
     <section className="route-view guest-miner-world" aria-label="Miner world">

@@ -17,7 +17,9 @@ export type GuestDrillSpriteKey = `${GuestDrillSpriteMode}-${GuestDrillDirection
 
 /** The authored orange chassis is 192.693 source units wide in all eight vector poses. */
 export const GUEST_DRILL_CHASSIS_SOURCE_WIDTH = 192.693;
-export const GUEST_DRILL_CHASSIS_TILE_RATIO = 0.65;
+export const GUEST_DRILL_CHASSIS_TILE_RATIO = 0.5;
+/** Bottom contact line of the crawler tracks in the authored SVG coordinate system. */
+export const GUEST_DRILL_CHASSIS_FLOOR_SOURCE_Y = 236.017;
 
 export type GuestDrillSpriteLayout = {
   width: number;
@@ -25,6 +27,8 @@ export type GuestDrillSpriteLayout = {
   anchorX: number;
   anchorY: number;
   chassisWidth: number;
+  /** Vertical distance from the chassis anchor to the track/ground contact line. */
+  floorOffsetY: number;
 };
 
 /**
@@ -43,6 +47,12 @@ const GUEST_DRILL_SPRITE_ANCHORS: Record<GuestDrillSpriteKey, { x: number; y: nu
   'blow-right': { x: 96.3465, y: 115.3403 },
 };
 
+
+/** Returns the sprite's chassis-center Y so the crawler contact line sits on its tile floor. */
+export function getGuestDrillGroundedAnchorY(tileY: number, tileSize: number, floorOffsetY: number): number {
+  return (tileY + 1) * tileSize - floorOffsetY;
+}
+
 /** A short, eased travel cycle for the 2D drill pose when the drill bites into a tile. */
 export const GUEST_DRILL_MOVE_DURATION = 260;
 export const GUEST_DRILL_ACTION_DURATION = 540;
@@ -60,10 +70,10 @@ export function getGuestDrillSpritePath(key: GuestDrillSpriteKey): string {
 }
 
 /**
- * Render every SVG at one fixed chassis scale: the vehicle body is always 65%
+ * Render every SVG at one fixed chassis scale: the vehicle body is always 50%
  * of a world tile, even when the drilling pose has a longer/wider drill reach.
- * Width/height are derived from each SVG's intrinsic aspect ratio, while the
- * per-pose anchor keeps the chassis center locked to the same world position.
+ * Width/height are derived from each SVG's intrinsic aspect ratio. The chassis
+ * anchor keeps the body aligned and floorOffsetY pins the track baseline to ground.
  */
 export function getGuestDrillSpriteLayout(
   key: GuestDrillSpriteKey,
@@ -79,6 +89,7 @@ export function getGuestDrillSpriteLayout(
     anchorX: anchor.x * scale,
     anchorY: anchor.y * scale,
     chassisWidth: GUEST_DRILL_CHASSIS_SOURCE_WIDTH * scale,
+    floorOffsetY: (GUEST_DRILL_CHASSIS_FLOOR_SOURCE_Y - anchor.y) * scale,
   };
 }
 
@@ -103,10 +114,9 @@ export function getGuestDrillImpactProgress(ageMs: number): number {
   return Math.max(0, Math.min(1, (ageMs - 180) / 320));
 }
 
-/** Deterministic chassis bob: no extra sprite frames or heavy animation assets are needed. */
-export function getGuestDrillBob(time: number, mode: 'idle' | 'move' | 'blow', reduceMotion = false): number {
+/** Suspension movement is allowed only while moving or actively drilling; rest is exact zero. */
+export function getGuestDrillBob(time: number, mode: 'move' | 'blow', reduceMotion = false): number {
   if (reduceMotion) return 0;
   if (mode === 'move') return Math.sin(time / 34) * 1.15;
-  if (mode === 'blow') return Math.sin(time / 18) * 0.75;
-  return Math.sin(time / 920) * 0.35;
+  return Math.sin(time / 18) * 0.75;
 }

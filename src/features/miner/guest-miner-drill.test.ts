@@ -3,6 +3,7 @@ import {
   GUEST_DRILL_ACTION_DURATION,
   GUEST_DRILL_MOVE_DURATION,
   getGuestDrillBob,
+  getGuestDrillGroundedAnchorY,
   getGuestDrillImpactProgress,
   getGuestDrillSpriteKey,
   getGuestDrillSpriteLayout,
@@ -27,7 +28,7 @@ describe('guest Miner directional 2D drill sprites', () => {
     }
   });
 
-  it('keeps the chassis width fixed at 65% of a tile across all eight SVG poses', () => {
+  it('keeps the chassis width fixed at 50% of a tile across all eight SVG poses', () => {
     const dimensions: Record<string, [number, number]> = {
       'move-up': [192.693, 236.017],
       'move-down': [192.693, 236.017],
@@ -43,7 +44,10 @@ describe('guest Miner directional 2D drill sprites', () => {
       GuestDrillSpriteKey, [number, number]
     ]>) {
       const layout = getGuestDrillSpriteLayout(key, 50, width, height);
-      expect(layout.chassisWidth).toBeCloseTo(50 * GUEST_DRILL_CHASSIS_TILE_RATIO, 6);
+      expect(layout.chassisWidth).toBeCloseTo(50 * 0.5, 6);
+      expect(layout.floorOffsetY).toBeCloseTo((GUEST_DRILL_CHASSIS_FLOOR_SOURCE_Y - 115.3403) * (25 / 192.693), 6);
+      const chassisAnchorY = getGuestDrillGroundedAnchorY(5, 50, layout.floorOffsetY);
+      expect(chassisAnchorY + layout.floorOffsetY).toBeCloseTo(300, 6);
       expect(layout.width).toBeGreaterThan(0);
       expect(layout.height).toBeGreaterThan(0);
       expect(layout.anchorX).toBeGreaterThanOrEqual(0);
@@ -69,8 +73,9 @@ describe('guest Miner directional 2D drill sprites', () => {
     expect(getGuestDrillImpactProgress(540)).toBe(0);
   });
 
-  it('keeps chassis motion subtle and respects reduced-motion preference', () => {
+  it('keeps motion out of the resting state and respects reduced-motion preference', () => {
     expect(getGuestDrillBob(100, 'move', true)).toBe(0);
     expect(Math.abs(getGuestDrillBob(100, 'move'))).toBeLessThanOrEqual(1.15);
+    expect(GUEST_DRILL_CHASSIS_TILE_RATIO).toBe(0.5);
   });
 });
