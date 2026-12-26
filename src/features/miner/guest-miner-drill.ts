@@ -15,11 +15,39 @@ export type GuestMinerMotionState = {
 export type GuestDrillSpriteMode = 'move' | 'blow';
 export type GuestDrillSpriteKey = `${GuestDrillSpriteMode}-${GuestDrillDirection}`;
 
+/** The authored orange chassis is 192.693 source units wide in all eight vector poses. */
+export const GUEST_DRILL_CHASSIS_SOURCE_WIDTH = 192.693;
+export const GUEST_DRILL_CHASSIS_TILE_RATIO = 0.65;
+
+export type GuestDrillSpriteLayout = {
+  width: number;
+  height: number;
+  anchorX: number;
+  anchorY: number;
+  chassisWidth: number;
+};
+
+/**
+ * Chassis-center anchors measured from the eight groups in 2d-draill.svg.
+ * The SVG canvas bounds vary with the drill's reach, so the chassis—not the
+ * entire silhouette—is the stable sizing and positioning reference.
+ */
+const GUEST_DRILL_SPRITE_ANCHORS: Record<GuestDrillSpriteKey, { x: number; y: number }> = {
+  'move-up': { x: 96.3465, y: 115.3403 },
+  'move-down': { x: 96.3465, y: 115.3403 },
+  'move-left': { x: 141.8465, y: 115.3403 },
+  'move-right': { x: 96.3465, y: 115.3403 },
+  'blow-up': { x: 96.3465, y: 115.3403 },
+  'blow-down': { x: 96.3465, y: 115.3403 },
+  'blow-left': { x: 202.2565, y: 115.3403 },
+  'blow-right': { x: 96.3465, y: 115.3403 },
+};
+
 /** A short, eased travel cycle for the 2D drill pose when the drill bites into a tile. */
 export const GUEST_DRILL_MOVE_DURATION = 260;
 export const GUEST_DRILL_ACTION_DURATION = 540;
 
-/** The authored PNGs already face their named direction; no mirroring or rotation is needed. */
+/** The authored SVGs already face their named direction; no mirroring or rotation is needed. */
 export function getGuestDrillSpriteKey(
   direction: GuestDrillDirection,
   drilling: boolean,
@@ -28,7 +56,30 @@ export function getGuestDrillSpriteKey(
 }
 
 export function getGuestDrillSpritePath(key: GuestDrillSpriteKey): string {
-  return `/images/miner/${key}.png`;
+  return `/images/miner/${key}.svg`;
+}
+
+/**
+ * Render every SVG at one fixed chassis scale: the vehicle body is always 65%
+ * of a world tile, even when the drilling pose has a longer/wider drill reach.
+ * Width/height are derived from each SVG's intrinsic aspect ratio, while the
+ * per-pose anchor keeps the chassis center locked to the same world position.
+ */
+export function getGuestDrillSpriteLayout(
+  key: GuestDrillSpriteKey,
+  tileSize: number,
+  naturalWidth: number,
+  naturalHeight: number,
+): GuestDrillSpriteLayout {
+  const scale = (tileSize * GUEST_DRILL_CHASSIS_TILE_RATIO) / GUEST_DRILL_CHASSIS_SOURCE_WIDTH;
+  const anchor = GUEST_DRILL_SPRITE_ANCHORS[key];
+  return {
+    width: naturalWidth * scale,
+    height: naturalHeight * scale,
+    anchorX: anchor.x * scale,
+    anchorY: anchor.y * scale,
+    chassisWidth: GUEST_DRILL_CHASSIS_SOURCE_WIDTH * scale,
+  };
 }
 
 /** Pull back slightly, drive into the neighboring block, hold the bite, then recover. */

@@ -5,22 +5,49 @@ import {
   getGuestDrillBob,
   getGuestDrillImpactProgress,
   getGuestDrillSpriteKey,
+  getGuestDrillSpriteLayout,
   getGuestDrillSpritePath,
+  GUEST_DRILL_CHASSIS_TILE_RATIO,
   getGuestDrillStrikeTravel,
+  type GuestDrillSpriteKey,
 } from './guest-miner-drill';
 
 describe('guest Miner directional 2D drill sprites', () => {
-  it('maps all four movement directions to their authored move PNGs', () => {
+  it('maps all four movement directions to their authored move SVGs', () => {
     for (const direction of ['up', 'left', 'right', 'down'] as const) {
       expect(getGuestDrillSpriteKey(direction, false)).toBe(`move-${direction}`);
-      expect(getGuestDrillSpritePath(getGuestDrillSpriteKey(direction, false))).toBe(`/images/miner/move-${direction}.png`);
+      expect(getGuestDrillSpritePath(getGuestDrillSpriteKey(direction, false))).toBe(`/images/miner/move-${direction}.svg`);
     }
   });
 
-  it('maps all four drilling directions to their authored blow PNGs', () => {
+  it('maps all four drilling directions to their authored blow SVGs', () => {
     for (const direction of ['up', 'left', 'right', 'down'] as const) {
       expect(getGuestDrillSpriteKey(direction, true)).toBe(`blow-${direction}`);
-      expect(getGuestDrillSpritePath(getGuestDrillSpriteKey(direction, true))).toBe(`/images/miner/blow-${direction}.png`);
+      expect(getGuestDrillSpritePath(getGuestDrillSpriteKey(direction, true))).toBe(`/images/miner/blow-${direction}.svg`);
+    }
+  });
+
+  it('keeps the chassis width fixed at 65% of a tile across all eight SVG poses', () => {
+    const dimensions: Record<string, [number, number]> = {
+      'move-up': [192.693, 236.017],
+      'move-down': [192.693, 236.017],
+      'move-left': [238.192, 236.017],
+      'move-right': [238.192, 236.017],
+      'blow-up': [192.693, 268.642],
+      'blow-down': [192.693, 268.642],
+      'blow-left': [298.596, 236.017],
+      'blow-right': [298.591, 236.017],
+    };
+
+    for (const [key, [width, height]] of Object.entries(dimensions) as Array<[
+      GuestDrillSpriteKey, [number, number]
+    ]>) {
+      const layout = getGuestDrillSpriteLayout(key, 50, width, height);
+      expect(layout.chassisWidth).toBeCloseTo(50 * GUEST_DRILL_CHASSIS_TILE_RATIO, 6);
+      expect(layout.width).toBeGreaterThan(0);
+      expect(layout.height).toBeGreaterThan(0);
+      expect(layout.anchorX).toBeGreaterThanOrEqual(0);
+      expect(layout.anchorY).toBeGreaterThanOrEqual(0);
     }
   });
 

@@ -6,6 +6,7 @@ import {
   getGuestDrillBob,
   getGuestDrillImpactProgress,
   getGuestDrillSpriteKey,
+  getGuestDrillSpriteLayout,
   getGuestDrillSpritePath,
   getGuestDrillStrikeTravel,
   type GuestDrillSpriteKey,
@@ -293,22 +294,24 @@ function drawGuestDrillMachine(
   const centerX = (x + 0.5) * tileSize + directionX * travel + chassisShake;
   const centerY = (y + 0.5) * tileSize + directionY * travel + bob;
 
-  // Keep the original aspect ratio of each authored directional PNG.
-  const maxDimension = tileSize * 2.05;
-  const imageScale = maxDimension / Math.max(sprite.naturalWidth, sprite.naturalHeight);
-  const drawWidth = sprite.naturalWidth * imageScale;
-  const drawHeight = sprite.naturalHeight * imageScale;
+  // Scale from the authored chassis width, never from the full SVG bounds.
+  // Blow poses have a longer drill silhouette; sizing by their canvas bounds
+  // would shrink the orange vehicle body when switching from move to blow.
+  const spriteLayout = getGuestDrillSpriteLayout(
+    spriteKey, tileSize, sprite.naturalWidth, sprite.naturalHeight,
+  );
+  const { width: drawWidth, height: drawHeight, anchorX, anchorY, chassisWidth } = spriteLayout;
   const subtleTilt = reduceMotion ? 0 : drilling
     ? Math.sin(actionAge / 18) * 0.009
     : moving ? Math.sin(movementAge / 32) * 0.006 : Math.sin(time / 1100) * 0.0015;
 
-  // A soft contact shadow and a few tiny dust puffs give the static authored PNGs motion.
+  // A soft contact shadow and a few tiny dust puffs give the authored vector poses motion.
   drawGuestDrillMovementDust(ctx, x, y, tileSize, time, motion, moving, reduceMotion);
   ctx.save();
   ctx.globalAlpha = 0.18;
   ctx.fillStyle = '#090909';
   ctx.beginPath();
-  ctx.ellipse(centerX, centerY + tileSize * 0.43, drawWidth * 0.36, tileSize * 0.075, 0, 0, Math.PI * 2);
+  ctx.ellipse(centerX, centerY + tileSize * 0.43, chassisWidth * 0.36, tileSize * 0.075, 0, 0, Math.PI * 2);
   ctx.fill();
   ctx.restore();
 
@@ -318,7 +321,8 @@ function drawGuestDrillMachine(
   ctx.imageSmoothingEnabled = true;
   ctx.shadowColor = drilling ? 'rgba(0,0,0,.38)' : 'rgba(0,0,0,.27)';
   ctx.shadowBlur = drilling ? 4 : 2;
-  ctx.drawImage(sprite, -drawWidth / 2, -drawHeight / 2, drawWidth, drawHeight);
+  // Align the chassis center, not the image bounds: drill reach can differ by pose.
+  ctx.drawImage(sprite, -anchorX, -anchorY, drawWidth, drawHeight);
   ctx.restore();
 
   drawGuestDrillImpact(ctx, time, motion, tileSize, reduceMotion);
@@ -349,7 +353,7 @@ function createInitialMotion(player: PlayerPosition): GuestMinerMotionState {
   };
 }
 
-/** Full-screen signed-out Miner surface using the supplied world PNGs and the directional 2D drill machine. */
+/** Full-screen signed-out Miner surface using world PNGs and eight authored directional SVG drill poses. */
 export function GuestMinerWorld() {
   const [viewport, setViewport] = useState(() => ({ width: window.innerWidth, height: window.innerHeight }));
   const isNight = useMemo(() => {
