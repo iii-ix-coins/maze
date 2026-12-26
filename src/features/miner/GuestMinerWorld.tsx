@@ -1,14 +1,15 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
 import { WalletConnectButton } from '../../platform/wallet/WalletConnectButton';
-import type { MinerMotionState } from './miner-pickaxe-renderer';
 import {
   GUEST_DRILL_ACTION_DURATION,
-  GUEST_DRILL_ATLAS_COLUMNS,
-  GUEST_DRILL_ATLAS_FRAME_HEIGHT,
-  GUEST_DRILL_ATLAS_FRAME_WIDTH,
   GUEST_DRILL_MOVE_DURATION,
-  getGuestDrillFrameIndex,
+  getGuestDrillBob,
+  getGuestDrillImpactProgress,
+  getGuestDrillSpriteKey,
+  getGuestDrillSpritePath,
   getGuestDrillStrikeTravel,
+  type GuestDrillSpriteKey,
+  type GuestMinerMotionState,
 } from './guest-miner-drill';
 import './guest-miner-world.css';
 
@@ -159,76 +160,168 @@ function chooseWalletPosition(columns: number): { x: number; y: number } {
   return { x: pickedX, y: FIRST_SOIL_ROW };
 }
 
-let guestDrillAtlasPromise: Promise<HTMLImageElement> | null = null;
+type GuestDrillSprites = Record<GuestDrillSpriteKey, HTMLImageElement>;
 
-function loadGuestDrillAtlas(): Promise<HTMLImageElement> {
-  if (!guestDrillAtlasPromise) {
-    guestDrillAtlasPromise = new Promise((resolve, reject) => {
+let guestDrillSpritesPromise: Promise<GuestDrillSprites> | null = null;
+
+function loadGuestDrillSprites(): Promise<GuestDrillSprites> {
+  if (!guestDrillSpritesPromise) {
+    const directions = ['up', 'left', 'right', 'down'] as const;
+    const keys = directions.flatMap((direction) => [
+      `move-${direction}` as const,
+      `blow-${direction}` as const,
+    ]);
+    guestDrillSpritesPromise = Promise.all(keys.map((key) => new Promise<[GuestDrillSpriteKey, HTMLImageElement]>((resolve, reject) => {
       const image = new Image();
       image.decoding = 'async';
       image.onload = () => {
-        void image.decode().catch(() => undefined).then(() => resolve(image));
+        void image.decode().catch(() => undefined).then(() => resolve([key, image]));
       };
-      image.onerror = () => reject(new Error('The guest Miner drill vehicle atlas could not be loaded.'));
-      image.src = '/images/world/drill-vehicle-atlas.png';
+      image.onerror = () => reject(new Error(`The guest Miner drill sprite could not be loaded: ${key}`));
+      image.src = getGuestDrillSpritePath(key);
       if (image.complete && image.naturalWidth > 0) {
-        void image.decode().catch(() => undefined).then(() => resolve(image));
+        void image.decode().catch(() => undefined).then(() => resolve([key, image]));
       }
-    });
+    }))).then((entries) => Object.fromEntries(entries) as GuestDrillSprites);
   }
-  return guestDrillAtlasPromise;
+  return guestDrillSpritesPromise;
 }
 
-function drawGuestDrillVehicle(
+function drawGuestDrillImpact(
+  ctx: CanvasRenderingContext2D,
+  time: number,
+  motion: GuestMinerMotionState,
+  tileSize: number,
+  reduceMotion: boolean,
+) {
+  if (reduceMotion || motion.action !== 'mine') return;
+  const age = Math.max(0, time - motion.actionAt);
+  const progress = getGuestDrillImpactProgress(age);
+  if (progress <= 0) return;
+
+  const directionX = motion.direction === 'left' ? -1 : motion.direction === 'right' ? 1 : 0;
+  const directionY = motion.direction === 'up' ? -1 : motion.direction === 'down' ? 1 : 0;
+  const targetX = motion.targetX ?? motion.toX;
+  const targetY = motion.targetY ?? motion.toY;
+  const impactX = (targetX + 0.5) * tileSize;
+  const impactY = (targetY + 0.5) * tileSize;
+  const fade = Math.max(0, 1 - progress);
+
+  // Small, deterministic stone chips and dust; kept deliberately light for a 2D game.
+  for (let index = 0; index < 8; index += 1) {
+    const angle = (Math.PI * 2 * index) / 8 + 0.24;
+    const spread = tileSize * (0.10 + (index % 3) * 0.045) * progress;
+    const offsetX = Math.cos(angle) * spread - directionX * tileSize * 0.08;
+    const offsetY = Math.sin(angle) * spread - directionY * tileSize * 0.08;
+    ctx.globalAlpha = fade * 0.86;
+    ctx.fillStyle = index % 3 === 0 ? '#d7b18b' : index % 3 === 1 ? '#84766b' : '#b0a093';
+    ctx.beginPath();
+    ctx.arc(impactX + offsetX, impactY + offsetY, 1.1 + (index % 3) * 0.55, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.globalAlpha = 1;
+}
+
+function drawGuestDrillMovementDust(
   ctx: CanvasRenderingContext2D,
   x: number,
   y: number,
   tileSize: number,
   time: number,
-  motion: MinerMotionState,
-  atlas: HTMLImageElement | null,
+  motion: GuestMinerMotionState,
+  moving: boolean,
   reduceMotion: boolean,
 ) {
-  if (!atlas) return;
-
-  const hasMovement = motion.fromX !== motion.toX || motion.fromY !== motion.toY;
-  const actionAge = Math.max(0, time - motion.actionAt);
-  const drilling = !reduceMotion && motion.action === 'mine' && actionAge < GUEST_DRILL_ACTION_DURATION;
-  const frame = getGuestDrillFrameIndex(motion, time, reduceMotion);
+  if (!moving || reduceMotion) return;
+  const age = Math.max(0, time - motion.at);
   const directionX = motion.direction === 'left' ? -1 : motion.direction === 'right' ? 1 : 0;
   const directionY = motion.direction === 'up' ? -1 : motion.direction === 'down' ? 1 : 0;
-  const travel = drilling && !hasMovement ? getGuestDrillStrikeTravel(actionAge, tileSize) : 0;
-  const vibration = reduceMotion ? 0 : drilling
-    ? Math.sin(actionAge / 19) * 0.8
-    : Math.sin(time / 430) * 0.3;
-  const centerX = (x + 0.5) * tileSize + directionX * travel + vibration;
-  const centerY = (y + 0.5) * tileSize + directionY * travel + (drilling ? Math.sin(actionAge / 23) * 0.55 : 0);
-  const drawWidth = tileSize * 1.95;
-  const drawHeight = drawWidth * (GUEST_DRILL_ATLAS_FRAME_HEIGHT / GUEST_DRILL_ATLAS_FRAME_WIDTH);
-  const sourceX = (frame % GUEST_DRILL_ATLAS_COLUMNS) * GUEST_DRILL_ATLAS_FRAME_WIDTH;
-  const sourceY = Math.floor(frame / GUEST_DRILL_ATLAS_COLUMNS) * GUEST_DRILL_ATLAS_FRAME_HEIGHT;
+  const phase = (age % 180) / 180;
+  const trailX = (x + 0.5) * tileSize - directionX * tileSize * 0.48;
+  const trailY = (y + 0.5) * tileSize - directionY * tileSize * 0.38 + tileSize * 0.34;
+
+  ctx.save();
+  for (let index = 0; index < 3; index += 1) {
+    const drift = phase * tileSize * (0.12 + index * 0.045);
+    const spread = (index - 1) * tileSize * 0.09;
+    ctx.globalAlpha = (1 - phase) * 0.22;
+    ctx.fillStyle = index === 1 ? '#c1a58d' : '#887a6c';
+    ctx.beginPath();
+    ctx.arc(
+      trailX - directionX * drift - directionY * spread,
+      trailY - directionY * drift + directionX * spread,
+      1.4 + index * 0.45,
+      0,
+      Math.PI * 2,
+    );
+    ctx.fill();
+  }
+  ctx.restore();
+}
+
+function drawGuestDrillMachine(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  tileSize: number,
+  time: number,
+  motion: GuestMinerMotionState,
+  sprites: GuestDrillSprites | null,
+  reduceMotion: boolean,
+) {
+  if (!sprites) return;
+
+  const hasMovement = motion.fromX !== motion.toX || motion.fromY !== motion.toY;
+  const movementAge = Math.max(0, time - motion.at);
+  const moving = hasMovement && movementAge < GUEST_DRILL_MOVE_DURATION;
+  const actionAge = Math.max(0, time - motion.actionAt);
+  const drilling = motion.action === 'mine' && actionAge < GUEST_DRILL_ACTION_DURATION;
+  const mode = drilling ? 'blow' : moving ? 'move' : 'idle';
+  const spriteKey = getGuestDrillSpriteKey(motion.direction, drilling);
+  const sprite = sprites[spriteKey];
+  if (!sprite) return;
+
+  const directionX = motion.direction === 'left' ? -1 : motion.direction === 'right' ? 1 : 0;
+  const directionY = motion.direction === 'up' ? -1 : motion.direction === 'down' ? 1 : 0;
+  const travel = drilling && !hasMovement && !reduceMotion
+    ? getGuestDrillStrikeTravel(actionAge, tileSize)
+    : 0;
+  const bob = getGuestDrillBob(time, mode, reduceMotion);
+  const chassisShake = reduceMotion ? 0 : drilling
+    ? Math.sin(actionAge / 15) * 0.8
+    : moving ? Math.sin(movementAge / 23) * 0.45 : 0;
+  const centerX = (x + 0.5) * tileSize + directionX * travel + chassisShake;
+  const centerY = (y + 0.5) * tileSize + directionY * travel + bob;
+
+  // Keep the original aspect ratio of each authored directional PNG.
+  const maxDimension = tileSize * 2.05;
+  const imageScale = maxDimension / Math.max(sprite.naturalWidth, sprite.naturalHeight);
+  const drawWidth = sprite.naturalWidth * imageScale;
+  const drawHeight = sprite.naturalHeight * imageScale;
+  const subtleTilt = reduceMotion ? 0 : drilling
+    ? Math.sin(actionAge / 18) * 0.009
+    : moving ? Math.sin(movementAge / 32) * 0.006 : Math.sin(time / 1100) * 0.0015;
+
+  // A soft contact shadow and a few tiny dust puffs give the static authored PNGs motion.
+  drawGuestDrillMovementDust(ctx, x, y, tileSize, time, motion, moving, reduceMotion);
+  ctx.save();
+  ctx.globalAlpha = 0.18;
+  ctx.fillStyle = '#090909';
+  ctx.beginPath();
+  ctx.ellipse(centerX, centerY + tileSize * 0.43, drawWidth * 0.36, tileSize * 0.075, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.restore();
 
   ctx.save();
   ctx.translate(centerX, centerY);
-  // The authored machine faces left. Mirror for right and rotate for vertical drilling.
-  if (motion.direction === 'right') ctx.scale(-1, 1);
-  else if (motion.direction === 'up') ctx.rotate(Math.PI / 2);
-  else if (motion.direction === 'down') ctx.rotate(-Math.PI / 2);
+  ctx.rotate(subtleTilt);
   ctx.imageSmoothingEnabled = true;
-  ctx.shadowColor = drilling ? 'rgba(0,0,0,.42)' : 'rgba(0,0,0,.30)';
+  ctx.shadowColor = drilling ? 'rgba(0,0,0,.38)' : 'rgba(0,0,0,.27)';
   ctx.shadowBlur = drilling ? 4 : 2;
-  ctx.drawImage(
-    atlas,
-    sourceX,
-    sourceY,
-    GUEST_DRILL_ATLAS_FRAME_WIDTH,
-    GUEST_DRILL_ATLAS_FRAME_HEIGHT,
-    -drawWidth / 2,
-    -drawHeight / 2,
-    drawWidth,
-    drawHeight,
-  );
+  ctx.drawImage(sprite, -drawWidth / 2, -drawHeight / 2, drawWidth, drawHeight);
   ctx.restore();
+
+  drawGuestDrillImpact(ctx, time, motion, tileSize, reduceMotion);
 }
 
 function getInitialPlayer(columns: number): PlayerPosition {
@@ -243,7 +336,7 @@ function getMidpoint(a: PointerPoint, b: PointerPoint): PointerPoint {
   return { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
 }
 
-function createInitialMotion(player: PlayerPosition): MinerMotionState {
+function createInitialMotion(player: PlayerPosition): GuestMinerMotionState {
   return {
     fromX: player.x,
     fromY: player.y,
@@ -256,7 +349,7 @@ function createInitialMotion(player: PlayerPosition): MinerMotionState {
   };
 }
 
-/** Full-screen signed-out Miner surface using the supplied world PNGs and the animated drill vehicle. */
+/** Full-screen signed-out Miner surface using the supplied world PNGs and the directional 2D drill machine. */
 export function GuestMinerWorld() {
   const [viewport, setViewport] = useState(() => ({ width: window.innerWidth, height: window.innerHeight }));
   const isNight = useMemo(() => {
@@ -274,7 +367,7 @@ export function GuestMinerWorld() {
   const [tileStates, setTileStates] = useState<Record<string, TileState>>({});
   const tileStatesRef = useRef<Record<string, TileState>>({});
   const playerRef = useRef<PlayerPosition>(initialPlayer);
-  const motionRef = useRef<MinerMotionState>(createInitialMotion(initialPlayer));
+  const motionRef = useRef<GuestMinerMotionState>(createInitialMotion(initialPlayer));
   const animationCanvasRef = useRef<HTMLCanvasElement | null>(null);
   const stageRef = useRef<HTMLDivElement | null>(null);
   const cameraLayerRef = useRef<HTMLDivElement | null>(null);
@@ -569,7 +662,7 @@ export function GuestMinerWorld() {
     let lastRenderedRevision = -1;
     const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-    void loadGuestDrillAtlas().catch(() => null).then((drillAtlas) => {
+    void loadGuestDrillSprites().catch(() => null).then((drillSprites) => {
       if (cancelled) return;
       const animate = (time: number) => {
         const shouldPaint = reduceMotion
@@ -582,7 +675,7 @@ export function GuestMinerWorld() {
           const playerX = motion.fromX + (motion.toX - motion.fromX) * eased;
           const playerY = motion.fromY + (motion.toY - motion.fromY) * eased;
           ctx.clearRect(0, 0, columns * TILE_SIZE, rows * TILE_SIZE);
-          drawGuestDrillVehicle(ctx, playerX, playerY, TILE_SIZE, time, motion, drillAtlas, reduceMotion);
+          drawGuestDrillMachine(ctx, playerX, playerY, TILE_SIZE, time, motion, drillSprites, reduceMotion);
           lastRenderedRevision = animationRevisionRef.current;
           lastPaint = time;
         }
@@ -650,7 +743,7 @@ export function GuestMinerWorld() {
           })}
           </div>
 
-          <canvas ref={animationCanvasRef} className="guest-miner-vehicle-canvas" aria-hidden="true" />
+          <canvas ref={animationCanvasRef} className="guest-miner-drill-canvas" aria-hidden="true" />
           <div className="guest-miner-wallet-trigger" aria-hidden="true">
             <WalletConnectButton variant="primary" triggerRef={walletTriggerRef} />
           </div>

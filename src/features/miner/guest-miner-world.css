@@ -76,7 +76,7 @@
   filter: brightness(.76);
 }
 
-.guest-miner-vehicle-canvas {
+.guest-miner-drill-canvas {
   position: absolute;
   z-index: 2;
   top: 0;

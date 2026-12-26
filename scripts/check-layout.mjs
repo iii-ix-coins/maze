@@ -18,6 +18,7 @@ if (routeIds.includes('maze')) errors.push('The retired Maze route is still regi
 const miner = read('src/features/miner/MinerPage.tsx');
 const guestMiner = read('src/features/miner/GuestMinerWorld.tsx');
 const guestMinerCss = read('src/features/miner/guest-miner-world.css');
+const guestDrill = read('src/features/miner/guest-miner-drill.ts');
 const engine = read('src/features/miner/miner-engine.ts');
 const home = read('src/features/home/HomePage.tsx');
 const explore = read('src/features/explore/ExplorePage.tsx');
@@ -30,7 +31,7 @@ const chrome = read('src/components/layout/SiteChromeHosts.tsx');
 const siteCss = read('src/styles/site.css');
 const guestWorldAssets = [
   'dark-sky.png', 'light-sky.png', 'soft-soil.png',
-  'hard-soil.png', 'soft-rock.png', 'hard-rock.png', 'drill-vehicle-atlas.png',
+  'hard-soil.png', 'soft-rock.png', 'hard-rock.png',
   'connect-wallet.png', 'up-arrow.png', 'right-arrow.png', 'down-arrow.png', 'left-arrow.png',
 ];
 for (const asset of guestWorldAssets) {
@@ -38,8 +39,12 @@ for (const asset of guestWorldAssets) {
     errors.push(`Guest Miner world asset is missing: public/images/world/${asset}`);
   }
 }
-if (guestMiner.includes('/images/world/pickaxe.png')) errors.push('Guest Miner must use the drill vehicle instead of the old pickaxe asset');
-if (!guestMiner.includes('drill-vehicle-atlas.png')) errors.push('Guest Miner must render the generated drill vehicle atlas');
+if (guestMiner.includes('drill-vehicle-atlas.png') || guestMiner.includes('GUEST_DRILL_ATLAS') || guestMiner.includes('miner-pickaxe-renderer')) errors.push('Guest Miner must not use the retired drill atlas or pickaxe rendering system');
+if (fs.existsSync(path.join(root, 'public/images/world/drill-vehicle-atlas.png'))) errors.push('Retired drill vehicle atlas asset must be removed');
+for (const sprite of ['move-up.png','move-left.png','move-right.png','move-down.png','blow-up.png','blow-left.png','blow-right.png','blow-down.png']) {
+  if (!fs.existsSync(path.join(root, 'public/images/miner', sprite))) errors.push(`Guest Miner directional drill sprite is missing: public/images/miner/${sprite}`);
+}
+if (!guestDrill.includes('/images/miner/${key}.png') || !guestMiner.includes('getGuestDrillSpriteKey')) errors.push('Guest Miner must load its eight authored directional move/blow PNGs');
 if (guestMiner.includes('grass-soil-1.png')) errors.push('Guest Miner must start directly on the soil layer without grass surface');
 for (const legacyAsset of ['dark-sky-1.png', 'light-sky-1.png', 'soft-soil-1.png', 'hard-soil-1.png', 'soft-rock-1.png', 'hard-rock-1.png']) {
   if (guestMiner.includes(legacyAsset)) errors.push(`Guest Miner still references a legacy multi-variant asset: ${legacyAsset}`);
@@ -47,8 +52,8 @@ for (const legacyAsset of ['dark-sky-1.png', 'light-sky-1.png', 'soft-soil-1.png
 
 for (const [label, source, tokens] of [
   ['Miner page', miner, ['<canvas','useMinerDynamite','miner-hud','miner-control-card','GuestMinerWorld']],
-  ['Guest Miner world', guestMiner + guestMinerCss, ['light-sky.png','dark-sky.png','soft-soil.png','hard-soil.png','soft-rock.png','hard-rock.png','drill-vehicle-atlas.png','connect-wallet.png','up-arrow.png','WalletConnectButton']],
-  ['Guest Miner styles', guestMinerCss, ['inset: 0','width: 96px','height: 96px','background: transparent','opacity: .6','margin: 0','padding: 0','border: 0']],
+  ['Guest Miner world', guestMiner + guestMinerCss, ['light-sky.png','dark-sky.png','soft-soil.png','hard-soil.png','soft-rock.png','hard-rock.png','getGuestDrillSpriteKey','connect-wallet.png','up-arrow.png','WalletConnectButton']],
+  ['Guest Miner styles', guestMinerCss, ['inset: 0','width: 96px','height: 96px','background: transparent','opacity: .6','margin: 0','padding: 0','border: 0','guest-miner-drill-canvas']],
   ['Guest Miner camera gestures', guestMiner, ['WORLD_COLUMNS = 27','MIN_VISIBLE_COLUMNS = 21','MAX_VISIBLE_COLUMNS = 3','INITIAL_VISIBLE_COLUMNS = 7','WheelEvent','onPointerDown','onPointerMove','onPointerUp',"kind: 'pinch'"]],
   ['Miner engine', engine, ['MINER_TARGET_DEPTH','moveMiner','useMinerDynamite','oxygen','inventory']],
   ['Home page', home, ['ENTER THE MINE','/miner','hollld-miner-best:v1']],

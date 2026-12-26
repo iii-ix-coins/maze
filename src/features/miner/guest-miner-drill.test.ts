@@ -1,55 +1,49 @@
 import { describe, expect, it } from 'vitest';
-import type { MinerMotionState } from './miner-pickaxe-renderer';
 import {
   GUEST_DRILL_ACTION_DURATION,
-  GUEST_DRILL_FRAME_DURATION,
   GUEST_DRILL_MOVE_DURATION,
-  getGuestDrillFrameIndex,
+  getGuestDrillBob,
+  getGuestDrillImpactProgress,
+  getGuestDrillSpriteKey,
+  getGuestDrillSpritePath,
   getGuestDrillStrikeTravel,
 } from './guest-miner-drill';
 
-function motion(overrides: Partial<MinerMotionState> = {}): MinerMotionState {
-  return {
-    fromX: 4,
-    fromY: 5,
-    toX: 4,
-    toY: 5,
-    at: 1000,
-    actionAt: 1000,
-    action: null,
-    direction: 'down',
-    ...overrides,
-  };
-}
-
-describe('guest Miner drill vehicle animation', () => {
-  it('uses the idle frame until a movement or drill action starts', () => {
-    expect(getGuestDrillFrameIndex(motion(), 1100)).toBe(0);
+describe('guest Miner directional 2D drill sprites', () => {
+  it('maps all four movement directions to their authored move PNGs', () => {
+    for (const direction of ['up', 'left', 'right', 'down'] as const) {
+      expect(getGuestDrillSpriteKey(direction, false)).toBe(`move-${direction}`);
+      expect(getGuestDrillSpritePath(getGuestDrillSpriteKey(direction, false))).toBe(`/images/miner/move-${direction}.png`);
+    }
   });
 
-  it('cycles the drive frames while the vehicle moves', () => {
-    const moving = motion({ toY: 6 });
-    expect(getGuestDrillFrameIndex(moving, 1000)).toBe(2);
-    expect(getGuestDrillFrameIndex(moving, 1080)).toBe(3);
-    expect(getGuestDrillFrameIndex(moving, 1000 + GUEST_DRILL_MOVE_DURATION + 1)).toBe(0);
+  it('maps all four drilling directions to their authored blow PNGs', () => {
+    for (const direction of ['up', 'left', 'right', 'down'] as const) {
+      expect(getGuestDrillSpriteKey(direction, true)).toBe(`blow-${direction}`);
+      expect(getGuestDrillSpritePath(getGuestDrillSpriteKey(direction, true))).toBe(`/images/miner/blow-${direction}.png`);
+    }
   });
 
-  it('plays the seven drilling frames in order', () => {
-    const drilling = motion({ action: 'mine' });
-    expect(getGuestDrillFrameIndex(drilling, 1000)).toBe(4);
-    expect(getGuestDrillFrameIndex(drilling, 1000 + GUEST_DRILL_FRAME_DURATION)).toBe(5);
-    expect(getGuestDrillFrameIndex(drilling, 1000 + GUEST_DRILL_FRAME_DURATION * 6)).toBe(10);
-    expect(getGuestDrillFrameIndex(drilling, 1000 + GUEST_DRILL_ACTION_DURATION)).toBe(0);
+  it('uses a short movement cycle for suspension and track motion', () => {
+    expect(GUEST_DRILL_MOVE_DURATION).toBeGreaterThanOrEqual(220);
+    expect(GUEST_DRILL_MOVE_DURATION).toBeLessThanOrEqual(300);
   });
 
-  it('respects reduced motion', () => {
-    expect(getGuestDrillFrameIndex(motion({ action: 'mine' }), 1200, true)).toBe(0);
-  });
-
-  it('drives the vehicle into the block, holds impact, and retracts', () => {
+  it('eases the drill forward, holds the bite, then retracts', () => {
     expect(getGuestDrillStrikeTravel(0, 50)).toBe(0);
-    expect(getGuestDrillStrikeTravel(GUEST_DRILL_ACTION_DURATION * 0.48, 50)).toBeCloseTo(12.5);
-    expect(getGuestDrillStrikeTravel(GUEST_DRILL_ACTION_DURATION * 0.65, 50)).toBeCloseTo(12.5);
+    expect(getGuestDrillStrikeTravel(GUEST_DRILL_ACTION_DURATION * 0.18, 50)).toBeLessThan(0);
+    expect(getGuestDrillStrikeTravel(GUEST_DRILL_ACTION_DURATION * 0.60, 50)).toBeCloseTo(7);
     expect(getGuestDrillStrikeTravel(GUEST_DRILL_ACTION_DURATION, 50)).toBe(0);
+  });
+
+  it('emits debris only around the impact window', () => {
+    expect(getGuestDrillImpactProgress(100)).toBe(0);
+    expect(getGuestDrillImpactProgress(340)).toBeGreaterThan(0);
+    expect(getGuestDrillImpactProgress(540)).toBe(0);
+  });
+
+  it('keeps chassis motion subtle and respects reduced-motion preference', () => {
+    expect(getGuestDrillBob(100, 'move', true)).toBe(0);
+    expect(Math.abs(getGuestDrillBob(100, 'move'))).toBeLessThanOrEqual(1.15);
   });
 });
