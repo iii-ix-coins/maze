@@ -1,6 +1,15 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
 import { WalletConnectButton } from '../../platform/wallet/WalletConnectButton';
-import { drawMinerPickaxeEffects, getMinerPickaxeStrikeTravel, MINER_SPRITE_FRAME_DURATION, type MinerMotionState } from './miner-pickaxe-renderer';
+import type { MinerMotionState } from './miner-pickaxe-renderer';
+import {
+  GUEST_DRILL_ACTION_DURATION,
+  GUEST_DRILL_ATLAS_COLUMNS,
+  GUEST_DRILL_ATLAS_FRAME_HEIGHT,
+  GUEST_DRILL_ATLAS_FRAME_WIDTH,
+  GUEST_DRILL_MOVE_DURATION,
+  getGuestDrillFrameIndex,
+  getGuestDrillStrikeTravel,
+} from './guest-miner-drill';
 import './guest-miner-world.css';
 
 const TILE_SIZE = 50;
@@ -9,10 +18,10 @@ const MIN_VISIBLE_COLUMNS = 21;
 const MAX_VISIBLE_COLUMNS = 3;
 const INITIAL_VISIBLE_COLUMNS = 7;
 const SKY_ROWS = 6;
-const SURFACE_ROW = SKY_ROWS;
+const FIRST_SOIL_ROW = SKY_ROWS;
 const WALLET_STORAGE_KEY = 'guest-miner:last-wallet-tile:v1';
 
-type MaterialKind = 'sky' | 'grass' | 'soft-soil' | 'hard-soil' | 'soft-rock' | 'hard-rock' | 'wallet';
+type MaterialKind = 'sky' | 'soft-soil' | 'hard-soil' | 'soft-rock' | 'hard-rock' | 'wallet';
 type WorldTile = { key: string; x: number; y: number; src: string; kind: MaterialKind; hardness: number };
 type TileState = { hits: number; destroyed: boolean };
 type Direction = 'up' | 'right' | 'down' | 'left';
@@ -25,7 +34,6 @@ type CameraGesture =
 
 
 const HARDNESS: Record<Exclude<MaterialKind, 'sky' | 'wallet'>, number> = {
-  grass: 2,
   'soft-soil': 3,
   'hard-soil': 4,
   'soft-rock': 5,
@@ -33,7 +41,6 @@ const HARDNESS: Record<Exclude<MaterialKind, 'sky' | 'wallet'>, number> = {
 };
 
 const TILE_ASSETS: Record<Exclude<MaterialKind, 'sky' | 'wallet'>, string> = {
-  grass: '/images/world/grass-soil-1.png',
   'soft-soil': '/images/world/soft-soil.png',
   'hard-soil': '/images/world/hard-soil.png',
   'soft-rock': '/images/world/soft-rock.png',
@@ -68,10 +75,6 @@ function buildWorld(columns: number, rows: number, isNight: boolean, walletX: nu
       } else if (y < SKY_ROWS) {
         kind = 'sky';
         src = isNight ? '/images/world/dark-sky.png' : '/images/world/light-sky.png';
-      } else if (y === SURFACE_ROW) {
-        kind = 'grass';
-        hardness = HARDNESS.grass;
-        src = TILE_ASSETS.grass;
       } else {
         const roll = random();
         if (roll < 0.018) kind = 'hard-rock';
@@ -153,65 +156,78 @@ function chooseWalletPosition(columns: number): { x: number; y: number } {
   } catch {
     // The wallet tile remains randomly placed even when session storage is disabled.
   }
-  return { x: pickedX, y: SURFACE_ROW };
+  return { x: pickedX, y: FIRST_SOIL_ROW };
 }
 
-let guestPickaxeImagePromise: Promise<HTMLImageElement> | null = null;
+let guestDrillAtlasPromise: Promise<HTMLImageElement> | null = null;
 
-function loadGuestPickaxeImage(): Promise<HTMLImageElement> {
-  if (!guestPickaxeImagePromise) {
-    guestPickaxeImagePromise = new Promise((resolve, reject) => {
+function loadGuestDrillAtlas(): Promise<HTMLImageElement> {
+  if (!guestDrillAtlasPromise) {
+    guestDrillAtlasPromise = new Promise((resolve, reject) => {
       const image = new Image();
       image.decoding = 'async';
       image.onload = () => {
         void image.decode().catch(() => undefined).then(() => resolve(image));
       };
-      image.onerror = () => reject(new Error('The guest Miner pickaxe image could not be loaded.'));
-      image.src = '/images/world/pickaxe.png';
+      image.onerror = () => reject(new Error('The guest Miner drill vehicle atlas could not be loaded.'));
+      image.src = '/images/world/drill-vehicle-atlas.png';
       if (image.complete && image.naturalWidth > 0) {
         void image.decode().catch(() => undefined).then(() => resolve(image));
       }
     });
   }
-  return guestPickaxeImagePromise;
+  return guestDrillAtlasPromise;
 }
 
-function drawGuestPickaxe(
+function drawGuestDrillVehicle(
   ctx: CanvasRenderingContext2D,
   x: number,
   y: number,
   tileSize: number,
   time: number,
   motion: MinerMotionState,
-  image: HTMLImageElement | null,
+  atlas: HTMLImageElement | null,
+  reduceMotion: boolean,
 ) {
-  if (!image) return;
+  if (!atlas) return;
 
-  const actionDuration = motion.action === 'mine' ? MINER_SPRITE_FRAME_DURATION * 4 : 0;
+  const hasMovement = motion.fromX !== motion.toX || motion.fromY !== motion.toY;
   const actionAge = Math.max(0, time - motion.actionAt);
-  const mining = motion.action === 'mine' && actionAge < actionDuration;
-  const progress = mining ? Math.min(1, actionAge / actionDuration) : 0;
-  const travel = mining ? getMinerPickaxeStrikeTravel(actionAge, actionDuration, tileSize) : 0;
+  const drilling = !reduceMotion && motion.action === 'mine' && actionAge < GUEST_DRILL_ACTION_DURATION;
+  const frame = getGuestDrillFrameIndex(motion, time, reduceMotion);
   const directionX = motion.direction === 'left' ? -1 : motion.direction === 'right' ? 1 : 0;
   const directionY = motion.direction === 'up' ? -1 : motion.direction === 'down' ? 1 : 0;
-  // Keep the new portrait pickaxe in its authored pose at rest; rotate only during a directional strike.
-  const rotation = !mining ? 0 : motion.direction === 'down' ? Math.PI
-    : motion.direction === 'right' ? Math.PI / 2
-      : motion.direction === 'left' ? -Math.PI / 2 : 0;
-  const swing = mining ? Math.sin(progress * Math.PI) * 0.18 : 0;
-  const drawWidth = tileSize * 0.68;
-  const drawHeight = drawWidth * (image.naturalHeight / image.naturalWidth);
+  const travel = drilling && !hasMovement ? getGuestDrillStrikeTravel(actionAge, tileSize) : 0;
+  const vibration = reduceMotion ? 0 : drilling
+    ? Math.sin(actionAge / 19) * 0.8
+    : Math.sin(time / 430) * 0.3;
+  const centerX = (x + 0.5) * tileSize + directionX * travel + vibration;
+  const centerY = (y + 0.5) * tileSize + directionY * travel + (drilling ? Math.sin(actionAge / 23) * 0.55 : 0);
+  const drawWidth = tileSize * 1.95;
+  const drawHeight = drawWidth * (GUEST_DRILL_ATLAS_FRAME_HEIGHT / GUEST_DRILL_ATLAS_FRAME_WIDTH);
+  const sourceX = (frame % GUEST_DRILL_ATLAS_COLUMNS) * GUEST_DRILL_ATLAS_FRAME_WIDTH;
+  const sourceY = Math.floor(frame / GUEST_DRILL_ATLAS_COLUMNS) * GUEST_DRILL_ATLAS_FRAME_HEIGHT;
 
   ctx.save();
-  ctx.translate(
-    (x + 0.5) * tileSize + directionX * travel,
-    (y + 0.5) * tileSize + directionY * travel,
-  );
-  ctx.rotate(rotation + swing);
+  ctx.translate(centerX, centerY);
+  // The authored machine faces left. Mirror for right and rotate for vertical drilling.
+  if (motion.direction === 'right') ctx.scale(-1, 1);
+  else if (motion.direction === 'up') ctx.rotate(Math.PI / 2);
+  else if (motion.direction === 'down') ctx.rotate(-Math.PI / 2);
   ctx.imageSmoothingEnabled = true;
-  ctx.shadowColor = 'rgba(0,0,0,.35)';
-  ctx.shadowBlur = 2.5;
-  ctx.drawImage(image, -drawWidth / 2, -drawHeight / 2, drawWidth, drawHeight);
+  ctx.shadowColor = drilling ? 'rgba(0,0,0,.42)' : 'rgba(0,0,0,.30)';
+  ctx.shadowBlur = drilling ? 4 : 2;
+  ctx.drawImage(
+    atlas,
+    sourceX,
+    sourceY,
+    GUEST_DRILL_ATLAS_FRAME_WIDTH,
+    GUEST_DRILL_ATLAS_FRAME_HEIGHT,
+    -drawWidth / 2,
+    -drawHeight / 2,
+    drawWidth,
+    drawHeight,
+  );
   ctx.restore();
 }
 
@@ -240,7 +256,7 @@ function createInitialMotion(player: PlayerPosition): MinerMotionState {
   };
 }
 
-/** Full-screen signed-out Miner surface assembled only from the supplied world PNGs. */
+/** Full-screen signed-out Miner surface using the supplied world PNGs and the animated drill vehicle. */
 export function GuestMinerWorld() {
   const [viewport, setViewport] = useState(() => ({ width: window.innerWidth, height: window.innerHeight }));
   const isNight = useMemo(() => {
@@ -553,7 +569,7 @@ export function GuestMinerWorld() {
     let lastRenderedRevision = -1;
     const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-    void loadGuestPickaxeImage().catch(() => null).then((pickaxeImage) => {
+    void loadGuestDrillAtlas().catch(() => null).then((drillAtlas) => {
       if (cancelled) return;
       const animate = (time: number) => {
         const shouldPaint = reduceMotion
@@ -561,13 +577,12 @@ export function GuestMinerWorld() {
           : time - lastPaint > 30;
         if (shouldPaint) {
           const motion = motionRef.current;
-          const movementProgress = Math.min(1, Math.max(0, (time - motion.at) / 210));
+          const movementProgress = reduceMotion ? 1 : Math.min(1, Math.max(0, (time - motion.at) / GUEST_DRILL_MOVE_DURATION));
           const eased = 1 - Math.pow(1 - movementProgress, 3);
           const playerX = motion.fromX + (motion.toX - motion.fromX) * eased;
           const playerY = motion.fromY + (motion.toY - motion.fromY) * eased;
           ctx.clearRect(0, 0, columns * TILE_SIZE, rows * TILE_SIZE);
-          drawMinerPickaxeEffects(ctx, time, motion, TILE_SIZE);
-          drawGuestPickaxe(ctx, playerX, playerY, TILE_SIZE, time, motion, pickaxeImage);
+          drawGuestDrillVehicle(ctx, playerX, playerY, TILE_SIZE, time, motion, drillAtlas, reduceMotion);
           lastRenderedRevision = animationRevisionRef.current;
           lastPaint = time;
         }
@@ -627,7 +642,7 @@ export function GuestMinerWorld() {
                 src={tile.src}
                 width={TILE_SIZE}
                 height={TILE_SIZE}
-                alt={tile.kind === 'wallet' ? 'Connect Wallet block. Strike it with the pickaxe to activate.' : ''}
+                alt={tile.kind === 'wallet' ? 'Connect Wallet block. Drill into this tile to activate.' : ''}
                 draggable={false}
                 data-hits={state?.hits ?? 0}
               />
@@ -635,7 +650,7 @@ export function GuestMinerWorld() {
           })}
           </div>
 
-          <canvas ref={animationCanvasRef} className="guest-miner-pickaxe-canvas" aria-hidden="true" />
+          <canvas ref={animationCanvasRef} className="guest-miner-vehicle-canvas" aria-hidden="true" />
           <div className="guest-miner-wallet-trigger" aria-hidden="true">
             <WalletConnectButton variant="primary" triggerRef={walletTriggerRef} />
           </div>
@@ -644,10 +659,10 @@ export function GuestMinerWorld() {
 
       <div className="guest-miner-controls" aria-label="Movement and mining controls">
         <div className="guest-miner-dpad">
-          <button type="button" className="guest-miner-arrow guest-miner-arrow--up" onClick={() => act('up')} aria-label="Move and strike up" />
-          <button type="button" className="guest-miner-arrow guest-miner-arrow--right" onClick={() => act('right')} aria-label="Move and strike right" />
-          <button type="button" className="guest-miner-arrow guest-miner-arrow--down" onClick={() => act('down')} aria-label="Move and strike down" />
-          <button type="button" className="guest-miner-arrow guest-miner-arrow--left" onClick={() => act('left')} aria-label="Move and strike left" />
+          <button type="button" className="guest-miner-arrow guest-miner-arrow--up" onClick={() => act('up')} aria-label="Move and drill up" />
+          <button type="button" className="guest-miner-arrow guest-miner-arrow--right" onClick={() => act('right')} aria-label="Move and drill right" />
+          <button type="button" className="guest-miner-arrow guest-miner-arrow--down" onClick={() => act('down')} aria-label="Move and drill down" />
+          <button type="button" className="guest-miner-arrow guest-miner-arrow--left" onClick={() => act('left')} aria-label="Move and drill left" />
         </div>
       </div>
     </section>
