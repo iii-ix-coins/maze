@@ -9,6 +9,7 @@ import {
   getGuestDrillSpriteKey,
   getGuestDrillSpriteLayout,
   getGuestDrillSpritePath,
+  getGuestDrillScreenPlacement,
   getGuestDrillStrikeTravel,
   type GuestDrillSpriteKey,
   type GuestMinerMotionState,
@@ -263,6 +264,7 @@ function drawGuestDrillMovementDust(
 
 function drawGuestDrillMachine(
   ctx: CanvasRenderingContext2D,
+  imageElement: HTMLImageElement,
   x: number,
   y: number,
   tileSize: number,
@@ -270,8 +272,12 @@ function drawGuestDrillMachine(
   motion: GuestMinerMotionState,
   sprites: GuestDrillSprites | null,
   reduceMotion: boolean,
+  camera: CameraTransform,
 ) {
-  if (!sprites) return;
+  if (!sprites) {
+    imageElement.style.visibility = 'hidden';
+    return;
+  }
 
   const hasMovement = motion.fromX !== motion.toX || motion.fromY !== motion.toY;
   const movementAge = Math.max(0, time - motion.at);
@@ -280,7 +286,10 @@ function drawGuestDrillMachine(
   const drilling = motion.action === 'mine' && actionAge < GUEST_DRILL_ACTION_DURATION;
   const spriteKey = getGuestDrillSpriteKey(motion.direction, drilling);
   const sprite = sprites[spriteKey];
-  if (!sprite) return;
+  if (!sprite) {
+    imageElement.style.visibility = 'hidden';
+    return;
+  }
 
   const directionX = motion.direction === 'left' ? -1 : motion.direction === 'right' ? 1 : 0;
   const directionY = motion.direction === 'up' ? -1 : motion.direction === 'down' ? 1 : 0;
@@ -288,26 +297,35 @@ function drawGuestDrillMachine(
     ? getGuestDrillStrikeTravel(actionAge, tileSize)
     : 0;
 
-  // Scale from the authored chassis width, never from the full SVG bounds.
-  // Blow poses have a longer drill silhouette; sizing by their canvas bounds
-  // would shrink the orange vehicle body when switching from move to blow.
+  // Keep the authored chassis scale fixed; the complete SVG is now rendered
+  // directly by the browser at its final screen size, not pre-rasterized in world space.
   const spriteLayout = getGuestDrillSpriteLayout(
     spriteKey, tileSize, sprite.naturalWidth, sprite.naturalHeight,
   );
-  const { width: drawWidth, height: drawHeight, anchorX, anchorY, chassisWidth, floorOffsetY } = spriteLayout;
+  const { chassisWidth, floorOffsetY } = spriteLayout;
   const bob = moving || drilling ? getGuestDrillBob(time, drilling ? 'blow' : 'move', reduceMotion) : 0;
   const chassisShake = reduceMotion ? 0 : drilling
     ? Math.sin(actionAge / 15) * 0.8
     : moving ? Math.sin(movementAge / 23) * 0.45 : 0;
   const centerX = (x + 0.5) * tileSize + directionX * travel + chassisShake;
-  // The track contact line is pinned to the bottom edge of the occupied tile.
-  // No idle bob/tilt is applied, so the resting pose is pixel-stable.
   const centerY = getGuestDrillGroundedAnchorY(y, tileSize, floorOffsetY) + directionY * travel + bob;
   const subtleTilt = reduceMotion ? 0 : drilling
     ? Math.sin(actionAge / 18) * 0.009
     : moving ? Math.sin(movementAge / 32) * 0.006 : 0;
 
-  // A soft contact shadow and a few tiny dust puffs give the authored vector poses motion.
+  const placement = getGuestDrillScreenPlacement(spriteLayout, centerX, centerY, camera);
+  if (imageElement.src !== sprite.src) imageElement.src = sprite.src;
+  imageElement.style.left = `${placement.left}px`;
+  imageElement.style.top = `${placement.top}px`;
+  imageElement.style.width = `${placement.width}px`;
+  imageElement.style.height = `${placement.height}px`;
+  imageElement.style.transformOrigin = `${placement.transformOriginX}px ${placement.transformOriginY}px`;
+  imageElement.style.transform = subtleTilt === 0 ? 'none' : `rotate(${subtleTilt}rad)`;
+  imageElement.style.visibility = 'visible';
+
+  // All effects are drawn in world coordinates through a stage-space camera
+  // transform. Their canvas is viewport-sized, so zoom never magnifies a
+  // low-resolution, full-world bitmap.
   drawGuestDrillMovementDust(ctx, x, y, tileSize, time, motion, moving, reduceMotion);
   ctx.save();
   ctx.globalAlpha = 0.18;
@@ -316,17 +334,6 @@ function drawGuestDrillMachine(
   ctx.ellipse(centerX, centerY + floorOffsetY + 0.8, chassisWidth * 0.36, tileSize * 0.045, 0, 0, Math.PI * 2);
   ctx.fill();
   ctx.restore();
-
-  ctx.save();
-  ctx.translate(centerX, centerY);
-  ctx.rotate(subtleTilt);
-  ctx.imageSmoothingEnabled = true;
-  ctx.shadowColor = drilling ? 'rgba(0,0,0,.38)' : 'rgba(0,0,0,.27)';
-  ctx.shadowBlur = drilling ? 4 : 2;
-  // Align the chassis center, not the image bounds: drill reach can differ by pose.
-  ctx.drawImage(sprite, -anchorX, -anchorY, drawWidth, drawHeight);
-  ctx.restore();
-
   drawGuestDrillImpact(ctx, time, motion, tileSize, reduceMotion);
 }
 
@@ -374,7 +381,9 @@ export function GuestMinerWorld() {
   const tileStatesRef = useRef<Record<string, TileState>>({});
   const playerRef = useRef<PlayerPosition>(initialPlayer);
   const motionRef = useRef<GuestMinerMotionState>(createInitialMotion(initialPlayer));
-  const animationCanvasRef = useRef<HTMLCanvasElement | null>(null);
+  const effectsCanvasRef = useRef<HTMLCanvasElement | null>(null);
+  const drillSpriteRef = useRef<HTMLImageElement | null>(null);
+  const renderDrillFrameRef = useRef<((time: number) => boolean) | null>(null);
   const stageRef = useRef<HTMLDivElement | null>(null);
   const cameraLayerRef = useRef<HTMLDivElement | null>(null);
   const cameraRef = useRef<CameraTransform>(getInitialCamera(viewport, initialPlayer, rows));
@@ -395,6 +404,7 @@ export function GuestMinerWorld() {
     if (layer) {
       layer.style.transform = `translate3d(${next.x}px, ${next.y}px, 0) scale(${next.scale})`;
     }
+    renderDrillFrameRef.current?.(performance.now());
   }, [rows, viewport.height, viewport.width]);
 
   const getStagePoint = useCallback((clientX: number, clientY: number): PointerPoint => {
@@ -648,17 +658,19 @@ export function GuestMinerWorld() {
   }, [act]);
 
   useEffect(() => {
-    const canvas = animationCanvasRef.current;
+    const canvas = effectsCanvasRef.current;
+    const stage = stageRef.current;
+    const imageElement = drillSpriteRef.current;
     const ctx = canvas?.getContext('2d', { alpha: true });
-    if (!canvas || !ctx) return undefined;
+    if (!canvas || !stage || !imageElement || !ctx) return undefined;
 
-    const pixelRatio = Math.min(2, window.devicePixelRatio || 1);
-    canvas.width = columns * TILE_SIZE * pixelRatio;
-    canvas.height = rows * TILE_SIZE * pixelRatio;
-    canvas.style.width = `${columns * TILE_SIZE}px`;
-    canvas.style.height = `${rows * TILE_SIZE}px`;
-    ctx.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0);
-    ctx.imageSmoothingEnabled = true;
+    const stageWidth = Math.max(1, stage.clientWidth);
+    const stageHeight = Math.max(1, stage.clientHeight);
+    const pixelRatio = Math.min(3, Math.max(1, window.devicePixelRatio || 1));
+    canvas.width = Math.ceil(stageWidth * pixelRatio);
+    canvas.height = Math.ceil(stageHeight * pixelRatio);
+    canvas.style.width = `${stageWidth}px`;
+    canvas.style.height = `${stageHeight}px`;
 
     let frame = 0;
     let cancelled = false;
@@ -666,41 +678,64 @@ export function GuestMinerWorld() {
     let wasAnimating = false;
     const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-    void loadGuestDrillSprites().catch(() => null).then((drillSprites) => {
+    let drillSprites: GuestDrillSprites | null = null;
+    const renderFrame = (time: number, forcePaint = false): boolean => {
+      if (cancelled) return false;
+      const motion = motionRef.current;
+      const movementAge = Math.max(0, time - motion.at);
+      const actionAge = Math.max(0, time - motion.actionAt);
+      const moving = (motion.fromX !== motion.toX || motion.fromY !== motion.toY)
+        && movementAge < GUEST_DRILL_MOVE_DURATION;
+      const drilling = motion.action === 'mine' && actionAge < GUEST_DRILL_ACTION_DURATION;
+      const animating = !reduceMotion && (moving || drilling);
+      const shouldPaint = forcePaint || reduceMotion || animating || wasAnimating || lastPaint === 0;
+
+      if (shouldPaint) {
+        const movementProgress = reduceMotion ? 1 : Math.min(1, Math.max(0, movementAge / GUEST_DRILL_MOVE_DURATION));
+        const eased = 1 - Math.pow(1 - movementProgress, 3);
+        const playerX = motion.fromX + (motion.toX - motion.fromX) * eased;
+        const playerY = motion.fromY + (motion.toY - motion.fromY) * eased;
+        const camera = cameraRef.current;
+
+        // Clear in backing-store pixels, then draw effects through the current
+        // camera matrix. The vehicle itself is an SVG DOM image at screen size.
+        ctx.setTransform(1, 0, 0, 1, 0, 0);
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        ctx.setTransform(
+          pixelRatio * camera.scale, 0, 0, pixelRatio * camera.scale,
+          pixelRatio * camera.x, pixelRatio * camera.y,
+        );
+        ctx.imageSmoothingEnabled = true;
+        drawGuestDrillMachine(
+          ctx, imageElement, playerX, playerY, TILE_SIZE, time, motion,
+          drillSprites, reduceMotion, camera,
+        );
+        lastPaint = time || 1;
+      }
+
+      wasAnimating = animating;
+      return animating;
+    };
+
+    renderDrillFrameRef.current = (time) => renderFrame(time, true);
+
+    void loadGuestDrillSprites().catch(() => null).then((loadedSprites) => {
       if (cancelled) return;
+      // Cache the successfully loaded sprites for this painter instance.
+      drillSprites = loadedSprites;
       const animate = (time: number) => {
-        const motion = motionRef.current;
-        const movementAge = Math.max(0, time - motion.at);
-        const actionAge = Math.max(0, time - motion.actionAt);
-        const moving = (motion.fromX !== motion.toX || motion.fromY !== motion.toY)
-          && movementAge < GUEST_DRILL_MOVE_DURATION;
-        const drilling = motion.action === 'mine' && actionAge < GUEST_DRILL_ACTION_DURATION;
-        const animating = !reduceMotion && (moving || drilling);
-        const shouldPaint = reduceMotion || animating || wasAnimating || lastPaint === 0;
-
-        if (shouldPaint) {
-          const movementProgress = reduceMotion ? 1 : Math.min(1, Math.max(0, movementAge / GUEST_DRILL_MOVE_DURATION));
-          const eased = 1 - Math.pow(1 - movementProgress, 3);
-          const playerX = motion.fromX + (motion.toX - motion.fromX) * eased;
-          const playerY = motion.fromY + (motion.toY - motion.fromY) * eased;
-          ctx.clearRect(0, 0, columns * TILE_SIZE, rows * TILE_SIZE);
-          drawGuestDrillMachine(ctx, playerX, playerY, TILE_SIZE, time, motion, drillSprites, reduceMotion);
-          lastPaint = time || 1;
-        }
-
-        // Render continuously only during authored movement or the strike cycle.
-        // Paint one final settled frame, then keep the canvas completely static.
-        wasAnimating = animating;
-        if (animating) frame = window.requestAnimationFrame(animate);
+        if (renderFrame(time)) frame = window.requestAnimationFrame(animate);
       };
-      frame = window.requestAnimationFrame(animate);
+      if (renderFrame(performance.now(), true)) frame = window.requestAnimationFrame(animate);
     });
 
     return () => {
       cancelled = true;
       if (frame) window.cancelAnimationFrame(frame);
+      if (renderDrillFrameRef.current) renderDrillFrameRef.current = null;
+      imageElement.style.visibility = 'hidden';
     };
-  }, [animationRevision, columns, rows]);
+  }, [animationRevision, columns, rows, viewport.width, viewport.height]);
 
   return (
     <section className="route-view guest-miner-world" aria-label="Miner world">
@@ -755,11 +790,12 @@ export function GuestMinerWorld() {
           })}
           </div>
 
-          <canvas ref={animationCanvasRef} className="guest-miner-drill-canvas" aria-hidden="true" />
           <div className="guest-miner-wallet-trigger" aria-hidden="true">
             <WalletConnectButton variant="primary" triggerRef={walletTriggerRef} />
           </div>
         </div>
+        <canvas ref={effectsCanvasRef} className="guest-miner-effects-canvas" aria-hidden="true" />
+        <img ref={drillSpriteRef} className="guest-miner-drill-sprite" alt="" aria-hidden="true" draggable={false} />
       </div>
 
       <div className="guest-miner-controls" aria-label="Movement and mining controls">

@@ -69,6 +69,39 @@ export function getGuestDrillSpritePath(key: GuestDrillSpriteKey): string {
   return `/images/miner/${key}.svg`;
 }
 
+export type GuestDrillCameraTransform = { x: number; y: number; scale: number };
+
+export type GuestDrillScreenPlacement = {
+  left: number;
+  top: number;
+  width: number;
+  height: number;
+  transformOriginX: number;
+  transformOriginY: number;
+};
+
+/**
+ * Converts a world-space SVG layout into a stage-space box. The SVG is displayed
+ * outside the zoomed world layer at its final CSS pixel size, so the browser can
+ * rasterize the vector at the actual on-screen resolution instead of enlarging a
+ * low-resolution world-canvas snapshot.
+ */
+export function getGuestDrillScreenPlacement(
+  layout: GuestDrillSpriteLayout,
+  centerX: number,
+  centerY: number,
+  camera: GuestDrillCameraTransform,
+): GuestDrillScreenPlacement {
+  return {
+    left: camera.x + (centerX - layout.anchorX) * camera.scale,
+    top: camera.y + (centerY - layout.anchorY) * camera.scale,
+    width: layout.width * camera.scale,
+    height: layout.height * camera.scale,
+    transformOriginX: layout.anchorX * camera.scale,
+    transformOriginY: layout.anchorY * camera.scale,
+  };
+}
+
 /**
  * Render every SVG at one fixed chassis scale: the vehicle body is always 50%
  * of a world tile, even when the drilling pose has a longer/wider drill reach.

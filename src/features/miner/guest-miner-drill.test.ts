@@ -8,6 +8,7 @@ import {
   getGuestDrillSpriteKey,
   getGuestDrillSpriteLayout,
   getGuestDrillSpritePath,
+  getGuestDrillScreenPlacement,
   GUEST_DRILL_CHASSIS_TILE_RATIO,
   getGuestDrillStrikeTravel,
   type GuestDrillSpriteKey,
@@ -53,6 +54,18 @@ describe('guest Miner directional 2D drill sprites', () => {
       expect(layout.anchorX).toBeGreaterThanOrEqual(0);
       expect(layout.anchorY).toBeGreaterThanOrEqual(0);
     }
+  });
+
+  it('renders the vector SVG at final stage pixels instead of zooming a world bitmap', () => {
+    const layout = getGuestDrillSpriteLayout('move-down', 50, 192.693, 236.017);
+    const placement = getGuestDrillScreenPlacement(layout, 250, 300, { x: -120, y: -80, scale: 9 });
+
+    expect(placement.width).toBeCloseTo(layout.width * 9, 6);
+    expect(placement.height).toBeCloseTo(layout.height * 9, 6);
+    expect(placement.left).toBeCloseTo(-120 + (250 - layout.anchorX) * 9, 6);
+    expect(placement.top).toBeCloseTo(-80 + (300 - layout.anchorY) * 9, 6);
+    expect(placement.transformOriginX).toBeCloseTo(layout.anchorX * 9, 6);
+    expect(placement.transformOriginY).toBeCloseTo(layout.anchorY * 9, 6);
   });
 
   it('uses a short movement cycle for suspension and track motion', () => {

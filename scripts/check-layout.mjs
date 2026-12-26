@@ -53,6 +53,8 @@ for (const sprite of ['move-up.svg','move-left.svg','move-right.svg','move-down.
 }
 if (!fs.existsSync(path.join(root, 'public/images/miner/2d-draill.svg'))) errors.push('The editable master drill design 2d-draill.svg is missing');
 if (!guestDrill.includes('/images/miner/${key}.svg') || !guestMiner.includes('getGuestDrillSpriteKey')) errors.push('Guest Miner must load its eight authored directional move/blow SVGs');
+if (!guestDrill.includes('getGuestDrillScreenPlacement') || !guestMiner.includes('guest-miner-drill-sprite') || !guestMiner.includes('renderDrillFrameRef.current?.(performance.now())')) errors.push('Guest Miner SVG sprites must render in stage-space at final screen dimensions');
+if (guestMiner.includes('ctx.drawImage(sprite')) errors.push('Guest Miner must not rasterize drill SVGs into the zoomed world canvas');
 if (!guestDrill.includes('GUEST_DRILL_CHASSIS_TILE_RATIO = 0.5') || !guestDrill.includes('GUEST_DRILL_CHASSIS_FLOOR_SOURCE_Y') || !guestMiner.includes('getGuestDrillSpriteLayout')) errors.push('Guest Miner drill SVGs must use a fixed 50% chassis width and grounded track baseline');
 if (guestMiner.includes('Math.sin(time / 1100)') || guestDrill.includes("mode: 'idle'")) errors.push('Guest Miner drill must not animate while idle');
 if (!guestMiner.includes('getGuestDrillGroundedAnchorY(y, tileSize, floorOffsetY)')) errors.push('Guest Miner drill must rest with its track baseline on the occupied tile floor');
@@ -67,7 +69,7 @@ for (const legacyAsset of ['dark-sky-1.png', 'light-sky-1.png', 'soft-soil-1.png
 for (const [label, source, tokens] of [
   ['Miner page', miner, ['<canvas','useMinerDynamite','miner-hud','miner-control-card','GuestMinerWorld']],
   ['Guest Miner world', guestMiner + guestMinerCss, ['light-sky.png','dark-sky.png','soft-soil.png','hard-soil.png','soft-rock.png','hard-rock.png','getGuestDrillSpriteKey','connect-wallet.png','up-arrow.png','WalletConnectButton']],
-  ['Guest Miner styles', guestMinerCss, ['inset: 0','width: 96px','height: 96px','background: transparent','opacity: .6','margin: 0','padding: 0','border: 0','guest-miner-drill-canvas']],
+  ['Guest Miner styles', guestMinerCss, ['inset: 0','width: 96px','height: 96px','background: transparent','opacity: .6','margin: 0','padding: 0','border: 0','guest-miner-effects-canvas','guest-miner-drill-sprite','image-rendering: auto']],
   ['Guest Miner camera gestures', guestMiner, ['WORLD_COLUMNS = 27','MIN_VISIBLE_COLUMNS = 21','MAX_VISIBLE_COLUMNS = 3','INITIAL_VISIBLE_COLUMNS = 7','WheelEvent','onPointerDown','onPointerMove','onPointerUp',"kind: 'pinch'"]],
   ['Miner engine', engine, ['MINER_TARGET_DEPTH','moveMiner','useMinerDynamite','oxygen','inventory']],
   ['Home page', home, ['ENTER THE MINE','/miner','hollld-miner-best:v1']],
