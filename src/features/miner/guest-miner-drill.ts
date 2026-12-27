@@ -126,7 +126,7 @@ export function getGuestDrillSpriteLayout(
   };
 }
 
-/** Pull back slightly, drive into the neighboring block, hold the bite, then recover. */
+/** Horizontal chassis lunge while the authored drill SVG reaches into the neighboring block. */
 export function getGuestDrillStrikeTravel(ageMs: number, tileSize: number): number {
   if (tileSize <= 0 || ageMs <= 0 || ageMs >= GUEST_DRILL_ACTION_DURATION) return 0;
   const progress = Math.min(1, Math.max(0, ageMs / GUEST_DRILL_ACTION_DURATION));
@@ -147,9 +147,3 @@ export function getGuestDrillImpactProgress(ageMs: number): number {
   return Math.max(0, Math.min(1, (ageMs - 180) / 320));
 }
 
-/** Suspension movement is allowed only while moving or actively drilling; rest is exact zero. */
-export function getGuestDrillBob(time: number, mode: 'move' | 'blow', reduceMotion = false): number {
-  if (reduceMotion) return 0;
-  if (mode === 'move') return Math.sin(time / 34) * 1.15;
-  return Math.sin(time / 18) * 0.75;
-}

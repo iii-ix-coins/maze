@@ -30,13 +30,29 @@ const nav = read('src/components/navigation/SiteNavigation.tsx');
 const chrome = read('src/components/layout/SiteChromeHosts.tsx');
 const siteCss = read('src/styles/site.css');
 const guestWorldAssets = [
-  'dark-sky.png', 'light-sky.png', 'soft-soil.png',
-  'hard-soil.png', 'soft-rock.png', 'hard-rock.png',
-  'connect-wallet.png', 'up-arrow.png', 'right-arrow.png', 'down-arrow.png', 'left-arrow.png',
+  'soil.svg', 'stone.svg', 'connect-wallet.svg',
+  'up-arrow.svg', 'right-arrow.svg', 'down-arrow.svg', 'left-arrow.svg',
+  'sun.svg', 'moon.svg', 'sky-colors.svg', 'sky-model.svg',
 ];
 for (const asset of guestWorldAssets) {
-  if (!fs.existsSync(path.join(root, 'public/images/world', asset))) {
+  const assetPath = path.join(root, 'public/images/world', asset);
+  if (!fs.existsSync(assetPath)) {
     errors.push(`Guest Miner world asset is missing: public/images/world/${asset}`);
+  } else {
+    const svg = fs.readFileSync(assetPath, 'utf8');
+    if (!svg.includes('<svg') || !svg.includes('viewBox=')) {
+      errors.push(`Guest Miner world asset is not a valid vector SVG: public/images/world/${asset}`);
+    }
+  }
+}
+const retiredWorldPngs = [
+  'dark-sky.png', 'light-sky.png', 'soft-soil.png', 'hard-soil.png',
+  'soft-rock.png', 'hard-rock.png', 'connect-wallet.png',
+  'up-arrow.png', 'right-arrow.png', 'down-arrow.png', 'left-arrow.png',
+];
+for (const asset of retiredWorldPngs) {
+  if (fs.existsSync(path.join(root, 'public/images/world', asset))) {
+    errors.push(`Retired raster world asset must be removed: public/images/world/${asset}`);
   }
 }
 if (guestMiner.includes('drill-vehicle-atlas.png') || guestMiner.includes('GUEST_DRILL_ATLAS') || guestMiner.includes('miner-pickaxe-renderer')) errors.push('Guest Miner must not use the retired drill atlas or pickaxe rendering system');
@@ -58,6 +74,15 @@ if (guestMiner.includes('ctx.drawImage(sprite')) errors.push('Guest Miner must n
 if (!guestDrill.includes('GUEST_DRILL_CHASSIS_TILE_RATIO = 0.5') || !guestDrill.includes('GUEST_DRILL_CHASSIS_FLOOR_SOURCE_Y') || !guestMiner.includes('getGuestDrillSpriteLayout')) errors.push('Guest Miner drill SVGs must use a fixed 50% chassis width and grounded track baseline');
 if (guestMiner.includes('Math.sin(time / 1100)') || guestDrill.includes("mode: 'idle'")) errors.push('Guest Miner drill must not animate while idle');
 if (!guestMiner.includes('getGuestDrillGroundedAnchorY(y, tileSize, floorOffsetY)')) errors.push('Guest Miner drill must rest with its track baseline on the occupied tile floor');
+if (!guestMiner.includes("random() < 0.10 ? 'stone' : 'soil'") || !guestMiner.includes("'/images/world/soil.svg'") || !guestMiner.includes("'/images/world/stone.svg'")) {
+  errors.push('Guest Miner underground must use only the 90% soil / 10% stone SVG material mix');
+}
+if (!guestMiner.includes('currentPlayer.y <= SKY_ROWS - 1')) errors.push('Guest Miner must block upward movement above the surface');
+if (guestMiner.includes('directionY * travel + bob') || guestMiner.includes('getGuestDrillBob(')) errors.push('Guest Miner machine must not use vertical bob or strike travel that can lift it off the ground');
+if (!guestMiner.includes('getGuestMinerWorldTime') || !guestMiner.includes('guest-miner-clock')) errors.push('Guest Miner accelerated clock and independent HUD are missing');
+if (!guestMiner.includes('CELESTIAL_SIZE = TILE_SIZE * 2') || !guestMiner.includes('gameTime.celestialLeft')) errors.push('Guest Miner sun/moon must use a 2-by-2 block path across the sky');
+if (!guestMiner.includes('INITIAL_FOCUS_COLUMN = Math.floor(INITIAL_VISIBLE_COLUMNS / 2)')) errors.push('Guest Miner must start in the first seven columns, not the world center');
+if (/\/images\/world\/[\w-]+\.png/.test(guestMiner + guestMinerCss)) errors.push('Guest Miner world rendering must use SVG assets, not PNG references');
 for (const sprite of ['move-up.png','move-left.png','move-right.png','move-down.png','blow-up.png','blow-left.png','blow-right.png','blow-down.png']) {
   if (fs.existsSync(path.join(root, 'public/images/miner', sprite))) errors.push(`Legacy raster drill sprite must be removed: public/images/miner/${sprite}`);
 }
@@ -68,7 +93,7 @@ for (const legacyAsset of ['dark-sky-1.png', 'light-sky-1.png', 'soft-soil-1.png
 
 for (const [label, source, tokens] of [
   ['Miner page', miner, ['<canvas','useMinerDynamite','miner-hud','miner-control-card','GuestMinerWorld']],
-  ['Guest Miner world', guestMiner + guestMinerCss, ['light-sky.png','dark-sky.png','soft-soil.png','hard-soil.png','soft-rock.png','hard-rock.png','getGuestDrillSpriteKey','connect-wallet.png','up-arrow.png','WalletConnectButton']],
+  ['Guest Miner world', guestMiner + guestMinerCss, ['/images/world/soil.svg','/images/world/stone.svg','/images/world/connect-wallet.svg','up-arrow.svg','right-arrow.svg','down-arrow.svg','left-arrow.svg','getGuestDrillSpriteKey','getGuestMinerWorldTime','guest-miner-clock','WalletConnectButton']],
   ['Guest Miner styles', guestMinerCss, ['inset: 0','width: 96px','height: 96px','background: transparent','opacity: .6','margin: 0','padding: 0','border: 0','guest-miner-effects-canvas','guest-miner-drill-sprite','image-rendering: auto']],
   ['Guest Miner camera gestures', guestMiner, ['WORLD_COLUMNS = 27','MIN_VISIBLE_COLUMNS = 21','MAX_VISIBLE_COLUMNS = 3','INITIAL_VISIBLE_COLUMNS = 7','WheelEvent','onPointerDown','onPointerMove','onPointerUp',"kind: 'pinch'"]],
   ['Miner engine', engine, ['MINER_TARGET_DEPTH','moveMiner','useMinerDynamite','oxygen','inventory']],

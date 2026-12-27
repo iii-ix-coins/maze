@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest';
 import {
   GUEST_DRILL_ACTION_DURATION,
   GUEST_DRILL_MOVE_DURATION,
-  getGuestDrillBob,
   getGuestDrillGroundedAnchorY,
   getGuestDrillImpactProgress,
   getGuestDrillSpriteKey,
@@ -86,9 +85,14 @@ describe('guest Miner directional 2D drill sprites', () => {
     expect(getGuestDrillImpactProgress(540)).toBe(0);
   });
 
-  it('keeps motion out of the resting state and respects reduced-motion preference', () => {
-    expect(getGuestDrillBob(100, 'move', true)).toBe(0);
-    expect(Math.abs(getGuestDrillBob(100, 'move'))).toBeLessThanOrEqual(1.15);
+  it('keeps every drill pose anchored to the floor without a vertical suspension offset', () => {
     expect(GUEST_DRILL_CHASSIS_TILE_RATIO).toBe(0.5);
+    for (const direction of ['up', 'left', 'right', 'down'] as const) {
+      for (const mode of ['move', 'blow'] as const) {
+        const layout = getGuestDrillSpriteLayout(`${mode}-${direction}`, 50, 192.693, 236.017);
+        const anchorY = getGuestDrillGroundedAnchorY(5, 50, layout.floorOffsetY);
+        expect(anchorY + layout.floorOffsetY).toBeCloseTo(300, 6);
+      }
+    }
   });
 });

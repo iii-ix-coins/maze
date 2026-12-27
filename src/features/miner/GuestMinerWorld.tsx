@@ -3,7 +3,6 @@ import { WalletConnectButton } from '../../platform/wallet/WalletConnectButton';
 import {
   GUEST_DRILL_ACTION_DURATION,
   GUEST_DRILL_MOVE_DURATION,
-  getGuestDrillBob,
   getGuestDrillGroundedAnchorY,
   getGuestDrillImpactProgress,
   getGuestDrillSpriteKey,
@@ -15,17 +14,20 @@ import {
   type GuestMinerMotionState,
 } from './guest-miner-drill';
 import './guest-miner-world.css';
+import { getGuestMinerWorldTime } from './guest-miner-world-time';
 
 const TILE_SIZE = 50;
 const WORLD_COLUMNS = 27;
 const MIN_VISIBLE_COLUMNS = 21;
 const MAX_VISIBLE_COLUMNS = 3;
 const INITIAL_VISIBLE_COLUMNS = 7;
+const INITIAL_FOCUS_COLUMN = Math.floor(INITIAL_VISIBLE_COLUMNS / 2);
 const SKY_ROWS = 6;
 const FIRST_SOIL_ROW = SKY_ROWS;
-const WALLET_STORAGE_KEY = 'guest-miner:last-wallet-tile:v1';
+const CELESTIAL_SIZE = TILE_SIZE * 2;
+const WALLET_STORAGE_KEY = 'guest-miner:last-wallet-tile:v2';
 
-type MaterialKind = 'sky' | 'soft-soil' | 'hard-soil' | 'soft-rock' | 'hard-rock' | 'wallet';
+type MaterialKind = 'soil' | 'stone' | 'wallet';
 type WorldTile = { key: string; x: number; y: number; src: string; kind: MaterialKind; hardness: number };
 type TileState = { hits: number; destroyed: boolean };
 type Direction = 'up' | 'right' | 'down' | 'left';
@@ -36,19 +38,15 @@ type CameraGesture =
   | { kind: 'pan'; pointerId: number; startPoint: PointerPoint; startCamera: CameraTransform }
   | { kind: 'pinch'; pointerIds: [number, number]; startDistance: number; startScale: number; worldX: number; worldY: number };
 
-
-const HARDNESS: Record<Exclude<MaterialKind, 'sky' | 'wallet'>, number> = {
-  'soft-soil': 3,
-  'hard-soil': 4,
-  'soft-rock': 5,
-  'hard-rock': 6,
+// The underground has only two materials: 90% soil and 10% stone.
+const HARDNESS: Record<Exclude<MaterialKind, 'wallet'>, number> = {
+  soil: 3,
+  stone: 5,
 };
 
-const TILE_ASSETS: Record<Exclude<MaterialKind, 'sky' | 'wallet'>, string> = {
-  'soft-soil': '/images/world/soft-soil.png',
-  'hard-soil': '/images/world/hard-soil.png',
-  'soft-rock': '/images/world/soft-rock.png',
-  'hard-rock': '/images/world/hard-rock.png',
+const TILE_ASSETS: Record<Exclude<MaterialKind, 'wallet'>, string> = {
+  soil: '/images/world/soil.svg',
+  stone: '/images/world/stone.svg',
 };
 
 function createRandom(seed: number) {
@@ -62,29 +60,23 @@ function createRandom(seed: number) {
   };
 }
 
-function buildWorld(columns: number, rows: number, isNight: boolean, walletX: number, walletY: number): WorldTile[] {
+function buildWorld(columns: number, rows: number, walletX: number, walletY: number): WorldTile[] {
   const random = createRandom((Date.now() ^ (columns << 8) ^ rows) >>> 0);
   const tiles: WorldTile[] = [];
-  for (let y = 0; y < rows; y += 1) {
+
+  // The sky is now one continuous gradient layer, not a field of generated tiles.
+  for (let y = FIRST_SOIL_ROW; y < rows; y += 1) {
     for (let x = 0; x < columns; x += 1) {
       let kind: MaterialKind;
       let src: string;
-      let hardness = Number.POSITIVE_INFINITY;
+      let hardness: number;
 
       if (x === walletX && y === walletY) {
-        // The Connect Wallet art is a single, full-size world tile — never a DOM button.
         kind = 'wallet';
         hardness = 1;
-        src = '/images/world/connect-wallet.png';
-      } else if (y < SKY_ROWS) {
-        kind = 'sky';
-        src = isNight ? '/images/world/dark-sky.png' : '/images/world/light-sky.png';
+        src = '/images/world/connect-wallet.svg';
       } else {
-        const roll = random();
-        if (roll < 0.018) kind = 'hard-rock';
-        else if (roll < 0.058) kind = 'soft-rock';
-        else if (roll < 0.105) kind = 'hard-soil';
-        else kind = 'soft-soil';
+        kind = random() < 0.10 ? 'stone' : 'soil';
         hardness = HARDNESS[kind];
         src = TILE_ASSETS[kind];
       }
@@ -142,9 +134,9 @@ function getInitialCamera(viewport: { width: number; height: number }, player: P
 }
 
 function chooseWalletPosition(columns: number): { x: number; y: number } {
-  const playerX = Math.floor(columns / 2);
-  const candidates = Array.from({ length: 7 }, (_, index) => playerX - 3 + index)
-    .filter((x) => x >= 0 && x < columns && x !== playerX);
+  const playerX = Math.min(columns - 1, INITIAL_FOCUS_COLUMN);
+  const candidates = Array.from({ length: Math.min(INITIAL_VISIBLE_COLUMNS, columns) }, (_, index) => index)
+    .filter((x) => x !== playerX);
   let previousX: number | null = null;
   try {
     const stored = window.sessionStorage.getItem(WALLET_STORAGE_KEY);
@@ -292,7 +284,6 @@ function drawGuestDrillMachine(
   }
 
   const directionX = motion.direction === 'left' ? -1 : motion.direction === 'right' ? 1 : 0;
-  const directionY = motion.direction === 'up' ? -1 : motion.direction === 'down' ? 1 : 0;
   const travel = drilling && !hasMovement && !reduceMotion
     ? getGuestDrillStrikeTravel(actionAge, tileSize)
     : 0;
@@ -303,15 +294,13 @@ function drawGuestDrillMachine(
     spriteKey, tileSize, sprite.naturalWidth, sprite.naturalHeight,
   );
   const { chassisWidth, floorOffsetY } = spriteLayout;
-  const bob = moving || drilling ? getGuestDrillBob(time, drilling ? 'blow' : 'move', reduceMotion) : 0;
   const chassisShake = reduceMotion ? 0 : drilling
     ? Math.sin(actionAge / 15) * 0.8
     : moving ? Math.sin(movementAge / 23) * 0.45 : 0;
   const centerX = (x + 0.5) * tileSize + directionX * travel + chassisShake;
-  const centerY = getGuestDrillGroundedAnchorY(y, tileSize, floorOffsetY) + directionY * travel + bob;
-  const subtleTilt = reduceMotion ? 0 : drilling
-    ? Math.sin(actionAge / 18) * 0.009
-    : moving ? Math.sin(movementAge / 32) * 0.006 : 0;
+  // Keep the crawler's contact line pinned to the current tile floor: no vertical bob,
+  // upward strike travel or tilt is allowed to lift the vehicle off the ground.
+  const centerY = getGuestDrillGroundedAnchorY(y, tileSize, floorOffsetY);
 
   const placement = getGuestDrillScreenPlacement(spriteLayout, centerX, centerY, camera);
   if (imageElement.src !== sprite.src) imageElement.src = sprite.src;
@@ -320,7 +309,7 @@ function drawGuestDrillMachine(
   imageElement.style.width = `${placement.width}px`;
   imageElement.style.height = `${placement.height}px`;
   imageElement.style.transformOrigin = `${placement.transformOriginX}px ${placement.transformOriginY}px`;
-  imageElement.style.transform = subtleTilt === 0 ? 'none' : `rotate(${subtleTilt}rad)`;
+  imageElement.style.transform = 'none';
   imageElement.style.visibility = 'visible';
 
   // All effects are drawn in world coordinates through a stage-space camera
@@ -338,7 +327,8 @@ function drawGuestDrillMachine(
 }
 
 function getInitialPlayer(columns: number): PlayerPosition {
-  return { x: Math.max(0, Math.floor(columns / 2)), y: SKY_ROWS - 1, direction: 'down' };
+  // The first seven columns are the initial focus; the miner starts in their center.
+  return { x: Math.max(0, Math.min(columns - 1, INITIAL_FOCUS_COLUMN)), y: SKY_ROWS - 1, direction: 'down' };
 }
 
 function getDistance(a: PointerPoint, b: PointerPoint) {
@@ -362,20 +352,22 @@ function createInitialMotion(player: PlayerPosition): GuestMinerMotionState {
   };
 }
 
-/** Full-screen signed-out Miner surface using world PNGs and eight authored directional SVG drill poses. */
+/** Full-screen signed-out Miner surface using world SVGs and eight authored directional SVG drill poses. */
 export function GuestMinerWorld() {
   const [viewport, setViewport] = useState(() => ({ width: window.innerWidth, height: window.innerHeight }));
-  const isNight = useMemo(() => {
-    const hour = new Date().getHours();
-    return hour < 6 || hour >= 20;
-  }, []);
   const columns = WORLD_COLUMNS;
   const rows = getWorldRows(viewport);
   const walletPosition = useState(() => chooseWalletPosition(columns))[0];
   const initialPlayer = getInitialPlayer(columns);
+  const cycleStartedAtRef = useRef(performance.now());
+  const [gameElapsedMs, setGameElapsedMs] = useState(0);
+  const gameTime = useMemo(
+    () => getGuestMinerWorldTime(gameElapsedMs, columns * TILE_SIZE, CELESTIAL_SIZE),
+    [columns, gameElapsedMs],
+  );
   const tiles = useMemo(
-    () => buildWorld(columns, rows, isNight, walletPosition.x, walletPosition.y),
-    [columns, rows, isNight, walletPosition.x, walletPosition.y],
+    () => buildWorld(columns, rows, walletPosition.x, walletPosition.y),
+    [columns, rows, walletPosition.x, walletPosition.y],
   );
   const [tileStates, setTileStates] = useState<Record<string, TileState>>({});
   const tileStatesRef = useRef<Record<string, TileState>>({});
@@ -442,6 +434,13 @@ export function GuestMinerWorld() {
       return;
     }
     gestureRef.current = null;
+  }, []);
+
+  useEffect(() => {
+    const updateGameClock = () => setGameElapsedMs(performance.now() - cycleStartedAtRef.current);
+    updateGameClock();
+    const intervalId = window.setInterval(updateGameClock, 1_000);
+    return () => window.clearInterval(intervalId);
   }, []);
 
   useEffect(() => {
@@ -535,6 +534,26 @@ export function GuestMinerWorld() {
   }, [columns, rows, bumpAnimationRevision]);
 
   const tileMap = useMemo(() => new Map(tiles.map((tile) => [tile.key, tile])), [tiles]);
+  const renderedTiles = useMemo(() => tiles.map((tile) => {
+    const state = tileStates[tile.key];
+    const positionStyle = { left: `${tile.x * TILE_SIZE}px`, top: `${tile.y * TILE_SIZE}px` };
+    if (state?.destroyed) {
+      return <div key={tile.key} className="guest-miner-tile guest-miner-tile--empty" style={positionStyle} aria-hidden="true" />;
+    }
+    return (
+      <img
+        key={tile.key}
+        className={`guest-miner-tile guest-miner-tile--${tile.kind}${state?.hits ? ' is-damaged' : ''}`}
+        src={tile.src}
+        width={TILE_SIZE}
+        height={TILE_SIZE}
+        style={positionStyle}
+        alt={tile.kind === 'wallet' ? 'Connect Wallet block. Drill into this tile to activate.' : ''}
+        draggable={false}
+        data-hits={state?.hits ?? 0}
+      />
+    );
+  }), [tileStates, tiles]);
 
   const act = useCallback((direction: Direction) => {
     const delta: Record<Direction, [number, number]> = {
@@ -548,6 +567,27 @@ export function GuestMinerWorld() {
     const x = currentPlayer.x + dx;
     const y = currentPlayer.y + dy;
     const now = performance.now();
+
+    // The miner may travel along the surface or return to it from underground,
+    // but it can never enter the sky rows above the ground line.
+    if (direction === 'up' && currentPlayer.y <= SKY_ROWS - 1) {
+      motionRef.current = {
+        ...motionRef.current,
+        fromX: currentPlayer.x,
+        fromY: currentPlayer.y,
+        toX: currentPlayer.x,
+        toY: currentPlayer.y,
+        at: now,
+        actionAt: 0,
+        action: null,
+        direction,
+        targetX: currentPlayer.x,
+        targetY: currentPlayer.y,
+      };
+      playerRef.current = { ...currentPlayer, direction };
+      bumpAnimationRevision();
+      return;
+    }
 
     if (x < 0 || x >= columns || y < 0 || y >= rows) {
       motionRef.current = {
@@ -571,7 +611,7 @@ export function GuestMinerWorld() {
     const key = `${x}:${y}`;
     const tile = tileMap.get(key);
     const tileState = tileStatesRef.current[key];
-    if (!tile || tileState?.destroyed || tile.kind === 'sky') {
+    if (!tile || tileState?.destroyed) {
       const nextPlayer = { x, y, direction };
       motionRef.current = {
         fromX: currentPlayer.x,
@@ -742,7 +782,7 @@ export function GuestMinerWorld() {
       <div
         ref={stageRef}
         className="guest-miner-stage"
-        aria-label={isNight ? 'Night sky and underground terrain' : 'Day sky and underground terrain'}
+        aria-label={gameTime.isDay ? 'Day sky and underground terrain' : 'Night sky and underground terrain'}
         onPointerDown={handleStagePointerDown}
         onPointerMove={handleStagePointerMove}
         onPointerUp={handleStagePointerEnd}
@@ -762,32 +802,28 @@ export function GuestMinerWorld() {
           }}
         >
           <div
-            className="guest-miner-grid"
+            className="guest-miner-sky"
+            aria-hidden="true"
             style={{
               width: `${columns * TILE_SIZE}px`,
-              height: `${rows * TILE_SIZE}px`,
-              gridTemplateColumns: `repeat(${columns}, ${TILE_SIZE}px)`,
-              gridAutoRows: `${TILE_SIZE}px`,
+              height: `${SKY_ROWS * TILE_SIZE}px`,
+              background: gameTime.skyGradient,
             }}
           >
-          {tiles.map((tile) => {
-            const state = tileStates[tile.key];
-            if (state?.destroyed) {
-              return <div key={tile.key} className="guest-miner-tile guest-miner-tile--empty" aria-hidden="true" />;
-            }
-            return (
-              <img
-                key={tile.key}
-                className={`guest-miner-tile guest-miner-tile--${tile.kind}${state?.hits ? ' is-damaged' : ''}`}
-                src={tile.src}
-                width={TILE_SIZE}
-                height={TILE_SIZE}
-                alt={tile.kind === 'wallet' ? 'Connect Wallet block. Drill into this tile to activate.' : ''}
-                draggable={false}
-                data-hits={state?.hits ?? 0}
-              />
-            );
-          })}
+            <img
+              key={gameTime.celestial}
+              className="guest-miner-celestial"
+              src={`/images/world/${gameTime.celestial}.svg`}
+              alt=""
+              draggable={false}
+              width={CELESTIAL_SIZE}
+              height={CELESTIAL_SIZE}
+              style={{ left: `${gameTime.celestialLeft}px`, top: `${TILE_SIZE}px` }}
+            />
+          </div>
+
+          <div className="guest-miner-grid" style={{ width: `${columns * TILE_SIZE}px`, height: `${rows * TILE_SIZE}px` }}>
+            {renderedTiles}
           </div>
 
           <div className="guest-miner-wallet-trigger" aria-hidden="true">
@@ -796,6 +832,10 @@ export function GuestMinerWorld() {
         </div>
         <canvas ref={effectsCanvasRef} className="guest-miner-effects-canvas" aria-hidden="true" />
         <img ref={drillSpriteRef} className="guest-miner-drill-sprite" alt="" aria-hidden="true" draggable={false} />
+      </div>
+
+      <div className="guest-miner-clock" role="timer" aria-label={`In-game time ${gameTime.clockLabel}`}>
+        {gameTime.clockLabel}
       </div>
 
       <div className="guest-miner-controls" aria-label="Movement and mining controls">
