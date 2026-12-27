@@ -48,8 +48,9 @@
   left: 0;
   overflow: hidden;
   pointer-events: none;
-  transition: background 900ms linear;
-  will-change: background;
+  background-color: #0098e5;
+  transition: background-color 900ms linear;
+  will-change: background-color;
 }
 
 .guest-miner-celestial {

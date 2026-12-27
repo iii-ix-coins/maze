@@ -1,15 +1,21 @@
-/** Guest Miner uses a 24-minute in-game clock: one in-game hour per real minute. */
-export const GUEST_MINER_DAY_CYCLE_MS = 24 * 60_000;
+import platformWorldClock from '../../../shared/platform-world-clock.json';
+
+/**
+ * The guest world uses the platform-wide UTC clock. One in-game minute takes
+ * 1.5 real seconds, so the complete 24-hour game day lasts exactly 36 minutes.
+ */
+export const GUEST_MINER_REAL_MS_PER_GAME_MINUTE = platformWorldClock.realMillisecondsPerGameMinute;
+export const GUEST_MINER_WORLD_CLOCK_EPOCH_MS = Date.parse(platformWorldClock.epochUtc);
+export const GUEST_MINER_DAY_CYCLE_MS = 24 * 60 * GUEST_MINER_REAL_MS_PER_GAME_MINUTE;
 export const GUEST_MINER_HALF_DAY_MS = GUEST_MINER_DAY_CYCLE_MS / 2;
-export const GUEST_MINER_START_MINUTE_OF_DAY = 4 * 60 + 20;
+export const GUEST_MINER_START_MINUTE_OF_DAY = platformWorldClock.gameStartMinuteOfDay;
 
-export type GuestMinerSkyStops = readonly [string, string, string];
-
-// The day-blue and solar-orange values are taken from sky-model.svg and sky-colors.svg.
-const SUNRISE_STOPS: GuestMinerSkyStops = ['#ef9f22', '#f25a30', '#163247'];
-const DAY_STOPS: GuestMinerSkyStops = ['#0074b2', '#0098e5', '#001526'];
-const SUNSET_STOPS: GuestMinerSkyStops = ['#f25a30', '#8d4b52', '#10243a'];
-const NIGHT_STOPS: GuestMinerSkyStops = ['#07182c', '#0b2031', '#001526'];
+// A single color is used for the entire sky at every moment. These stops only
+// describe how that one color changes over time; there is no vertical gradient.
+const SUNRISE_COLOR = '#ef9f22';
+const DAY_COLOR = '#0098e5';
+const SUNSET_COLOR = '#f25a30';
+const NIGHT_COLOR = '#07182c';
 
 function clamp01(value: number): number {
   return Math.min(1, Math.max(0, value));
@@ -25,23 +31,19 @@ function mixHex(first: string, second: string, amount: number): string {
   return `#${channel(1)}${channel(3)}${channel(5)}`;
 }
 
-function mixStops(first: GuestMinerSkyStops, second: GuestMinerSkyStops, amount: number): GuestMinerSkyStops {
-  return [mixHex(first[0], second[0], amount), mixHex(first[1], second[1], amount), mixHex(first[2], second[2], amount)];
+function getSkyColor(cycleProgress: number): string {
+  // 4:20 AM sunrise, clear single-color daytime, 4:20 PM sunset, then night.
+  if (cycleProgress < 0.08) return mixHex(SUNRISE_COLOR, DAY_COLOR, cycleProgress / 0.08);
+  if (cycleProgress < 0.40) return DAY_COLOR;
+  if (cycleProgress < 0.50) return mixHex(DAY_COLOR, SUNSET_COLOR, (cycleProgress - 0.40) / 0.10);
+  if (cycleProgress < 0.58) return mixHex(SUNSET_COLOR, NIGHT_COLOR, (cycleProgress - 0.50) / 0.08);
+  if (cycleProgress < 0.90) return NIGHT_COLOR;
+  return mixHex(NIGHT_COLOR, SUNRISE_COLOR, (cycleProgress - 0.90) / 0.10);
 }
 
-function getSkyStops(cycleProgress: number): GuestMinerSkyStops {
-  // 4:20 AM sunrise, clear daytime, 4:20 PM sunset, night, then pre-dawn.
-  if (cycleProgress < 0.08) return mixStops(SUNRISE_STOPS, DAY_STOPS, cycleProgress / 0.08);
-  if (cycleProgress < 0.40) return DAY_STOPS;
-  if (cycleProgress < 0.50) return mixStops(DAY_STOPS, SUNSET_STOPS, (cycleProgress - 0.40) / 0.10);
-  if (cycleProgress < 0.58) return mixStops(SUNSET_STOPS, NIGHT_STOPS, (cycleProgress - 0.50) / 0.08);
-  if (cycleProgress < 0.90) return NIGHT_STOPS;
-  return mixStops(NIGHT_STOPS, SUNRISE_STOPS, (cycleProgress - 0.90) / 0.10);
-}
-
-function formatGameClock(cycleElapsedMs: number): string {
-  // At 60x speed, each real second advances one in-game minute (one game hour per real minute).
-  const elapsedGameMinutes = Math.floor(cycleElapsedMs / 1_000);
+function formatGameClock(elapsedMs: number): string {
+  // A game minute advances after 1,500 real milliseconds (36 minutes per day).
+  const elapsedGameMinutes = Math.floor(elapsedMs / GUEST_MINER_REAL_MS_PER_GAME_MINUTE);
   const minuteOfDay = (GUEST_MINER_START_MINUTE_OF_DAY + elapsedGameMinutes) % (24 * 60);
   const hour24 = Math.floor(minuteOfDay / 60);
   const minute = minuteOfDay % 60;
@@ -56,13 +58,13 @@ export type GuestMinerWorldTimeState = {
   isDay: boolean;
   celestial: 'sun' | 'moon';
   celestialLeft: number;
-  skyGradient: string;
+  skyColor: string;
 };
 
 /**
- * Returns the clock, sky and celestial-object position for the current 24-minute cycle.
- * The sun travels right-to-left from 4:20 AM to 4:20 PM; the moon repeats that path
- * from 4:20 PM to 4:20 AM.
+ * Returns the synchronized in-game clock, one-color sky and celestial position.
+ * elapsedMs is measured from the immutable platform UTC epoch, not from mount.
+ * The sun moves right-to-left from 4:20 AM to 4:20 PM; the moon repeats at night.
  */
 export function getGuestMinerWorldTime(
   elapsedMs: number,
@@ -75,7 +77,6 @@ export function getGuestMinerWorldTime(
   const halfDayElapsed = isDay ? cycleElapsedMs : cycleElapsedMs - GUEST_MINER_HALF_DAY_MS;
   const travelProgress = clamp01(halfDayElapsed / GUEST_MINER_HALF_DAY_MS);
   const maxLeft = Math.max(0, worldWidth - celestialSize);
-  const [top, middle, bottom] = getSkyStops(cycleElapsedMs / GUEST_MINER_DAY_CYCLE_MS);
 
   return {
     cycleElapsedMs,
@@ -83,6 +84,6 @@ export function getGuestMinerWorldTime(
     isDay,
     celestial: isDay ? 'sun' : 'moon',
     celestialLeft: maxLeft * (1 - travelProgress),
-    skyGradient: `linear-gradient(180deg, ${top} 0%, ${middle} 50%, ${bottom} 100%)`,
+    skyColor: getSkyColor(cycleElapsedMs / GUEST_MINER_DAY_CYCLE_MS),
   };
 }

@@ -15,6 +15,7 @@ import {
 } from './guest-miner-drill';
 import './guest-miner-world.css';
 import { getGuestMinerWorldTime } from './guest-miner-world-time';
+import { usePlatformWorldClock } from '../../services/time/usePlatformWorldClock';
 
 const TILE_SIZE = 50;
 const WORLD_COLUMNS = 27;
@@ -359,8 +360,7 @@ export function GuestMinerWorld() {
   const rows = getWorldRows(viewport);
   const walletPosition = useState(() => chooseWalletPosition(columns))[0];
   const initialPlayer = getInitialPlayer(columns);
-  const cycleStartedAtRef = useRef(performance.now());
-  const [gameElapsedMs, setGameElapsedMs] = useState(0);
+  const gameElapsedMs = usePlatformWorldClock();
   const gameTime = useMemo(
     () => getGuestMinerWorldTime(gameElapsedMs, columns * TILE_SIZE, CELESTIAL_SIZE),
     [columns, gameElapsedMs],
@@ -434,13 +434,6 @@ export function GuestMinerWorld() {
       return;
     }
     gestureRef.current = null;
-  }, []);
-
-  useEffect(() => {
-    const updateGameClock = () => setGameElapsedMs(performance.now() - cycleStartedAtRef.current);
-    updateGameClock();
-    const intervalId = window.setInterval(updateGameClock, 1_000);
-    return () => window.clearInterval(intervalId);
   }, []);
 
   useEffect(() => {
@@ -807,7 +800,7 @@ export function GuestMinerWorld() {
             style={{
               width: `${columns * TILE_SIZE}px`,
               height: `${SKY_ROWS * TILE_SIZE}px`,
-              background: gameTime.skyGradient,
+              backgroundColor: gameTime.skyColor,
             }}
           >
             <img

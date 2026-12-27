@@ -97,6 +97,7 @@ const SITE_DIST_INDEX = path.join(SITE_DIST_DIR, 'index.html');
 const LEGACY_SITE_INDEX = path.join(__dirname, 'legacy', 'home.html');
 const SITE_ROUTE_CONFIG = require('./shared/site-routes.json').routes;
 const API_PATHS = require('./shared/api-routes.json');
+const { getPlatformWorldClockSnapshot } = require('./shared/platform-world-clock');
 const { createIdentityHandlers } = require('./shared/identity/identity-routes');
 const identityHandlers = createIdentityHandlers();
 const { createSnapshot, injectIdentityBootstrap } = require('./shared/identity/identity-bootstrap');
@@ -221,6 +222,26 @@ app.get(
             ok: true,
             service: 'web'
         });
+    }
+);
+
+/*
+ * --------------------------------------------------
+ * Shared platform world clock
+ * --------------------------------------------------
+ * Every visitor derives the same accelerated world time from this immutable
+ * UTC epoch and the server's UTC clock. No per-session timer or browser-local
+ * timezone is used, so reloads, new users and server restarts do not reset it.
+ */
+app.get(
+    API_PATHS.platformClock,
+    (req, res) => {
+        res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, proxy-revalidate');
+        res.setHeader('Pragma', 'no-cache');
+        res.setHeader('Expires', '0');
+        res.setHeader('Surrogate-Control', 'no-store');
+
+        return res.json(getPlatformWorldClockSnapshot());
     }
 );
 

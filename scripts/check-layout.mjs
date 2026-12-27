@@ -10,6 +10,7 @@ const read = (file) => {
   return fs.readFileSync(target, 'utf8');
 };
 const routes = JSON.parse(read('shared/site-routes.json'));
+const apiRoutes = JSON.parse(read('shared/api-routes.json'));
 const routeIds = routes.routes.map((route) => route.id);
 for (const id of ['home','explore','miner','notifications','profile']) {
   if (!routeIds.includes(id)) errors.push(`The shared route manifest is missing ${id}`);
@@ -25,6 +26,12 @@ const explore = read('src/features/explore/ExplorePage.tsx');
 const router = read('src/app/router.tsx');
 const routePolicy = read('src/app/routes.ts');
 if (!routePolicy.includes("GUEST_DEFAULT_ROUTE_ID = 'miner'")) errors.push('Guests must land on the Miner world');
+if (apiRoutes.platformClock !== '/api/platform-clock') errors.push('The shared platform world-clock API route is missing');
+const platformClockConfig = JSON.parse(read('shared/platform-world-clock.json'));
+if (platformClockConfig.realMillisecondsPerGameMinute !== 1_500) errors.push('Platform world clock must advance one game minute every 1.5 real seconds');
+if (platformClockConfig.gameStartMinuteOfDay !== 260 || !Number.isFinite(Date.parse(platformClockConfig.epochUtc))) errors.push('Platform world clock must keep a valid immutable UTC epoch and the 4:20 AM baseline');
+const platformClockService = read('shared/platform-world-clock.js');
+const platformClockHook = read('src/services/time/usePlatformWorldClock.ts');
 const loaders = read('src/app/route-loaders.ts');
 const nav = read('src/components/navigation/SiteNavigation.tsx');
 const chrome = read('src/components/layout/SiteChromeHosts.tsx');
@@ -79,7 +86,9 @@ if (!guestMiner.includes("random() < 0.10 ? 'stone' : 'soil'") || !guestMiner.in
 }
 if (!guestMiner.includes('currentPlayer.y <= SKY_ROWS - 1')) errors.push('Guest Miner must block upward movement above the surface');
 if (guestMiner.includes('directionY * travel + bob') || guestMiner.includes('getGuestDrillBob(')) errors.push('Guest Miner machine must not use vertical bob or strike travel that can lift it off the ground');
-if (!guestMiner.includes('getGuestMinerWorldTime') || !guestMiner.includes('guest-miner-clock')) errors.push('Guest Miner accelerated clock and independent HUD are missing');
+if (!guestMiner.includes('getGuestMinerWorldTime') || !guestMiner.includes('guest-miner-clock') || !guestMiner.includes('usePlatformWorldClock')) errors.push('Guest Miner must use the shared platform clock and independent HUD');
+if (!platformClockService.includes('getPlatformWorldClockSnapshot') || !platformClockHook.includes('API_PATHS.platformClock') || !platformClockHook.includes("cache: 'no-store'")) errors.push('Platform world time must be supplied by the no-cache server-authoritative UTC clock');
+if (!guestMiner.includes('backgroundColor: gameTime.skyColor') || guestMiner.includes('gameTime.skyGradient')) errors.push('Guest Miner sky must transition as one flat color with no dark vertical gradient');
 if (!guestMiner.includes('CELESTIAL_SIZE = TILE_SIZE * 2') || !guestMiner.includes('gameTime.celestialLeft')) errors.push('Guest Miner sun/moon must use a 2-by-2 block path across the sky');
 if (!guestMiner.includes('INITIAL_FOCUS_COLUMN = Math.floor(INITIAL_VISIBLE_COLUMNS / 2)')) errors.push('Guest Miner must start in the first seven columns, not the world center');
 if (/\/images\/world\/[\w-]+\.png/.test(guestMiner + guestMinerCss)) errors.push('Guest Miner world rendering must use SVG assets, not PNG references');
