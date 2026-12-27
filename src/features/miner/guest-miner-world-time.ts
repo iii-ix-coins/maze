@@ -106,14 +106,18 @@ export type GuestMinerWorldTimeState = {
   clockLabel: string;
   isDay: boolean;
   celestial: 'sun' | 'moon';
+  /** Active and inactive bodies remain mounted and travel beyond opposite edges. */
   celestialLeft: number;
+  sunLeft: number;
+  moonLeft: number;
   skyColor: string;
 };
 
 /**
  * Returns the synchronized in-game clock, one-color sky and celestial position.
  * elapsedMs is measured from the immutable platform UTC epoch, not from mount.
- * The sun moves right-to-left from 4:20 AM to 4:20 PM; the moon repeats at night.
+ * Sun and moon remain mounted at all times and each travels fully beyond the
+ * left edge before the other starts entering from the right edge.
  */
 export function getGuestMinerWorldTime(
   elapsedMs: number,
@@ -123,16 +127,31 @@ export function getGuestMinerWorldTime(
   const positiveElapsed = Math.max(0, Number.isFinite(elapsedMs) ? elapsedMs : 0);
   const cycleElapsedMs = positiveElapsed % GUEST_MINER_DAY_CYCLE_MS;
   const isDay = cycleElapsedMs < GUEST_MINER_HALF_DAY_MS;
-  const halfDayElapsed = isDay ? cycleElapsedMs : cycleElapsedMs - GUEST_MINER_HALF_DAY_MS;
-  const travelProgress = clamp01(halfDayElapsed / GUEST_MINER_HALF_DAY_MS);
-  const maxLeft = Math.max(0, worldWidth - celestialSize);
+  const dayProgress = clamp01(cycleElapsedMs / GUEST_MINER_HALF_DAY_MS);
+  const nightElapsed = Math.max(0, cycleElapsedMs - GUEST_MINER_HALF_DAY_MS);
+  const nightProgress = clamp01(nightElapsed / GUEST_MINER_HALF_DAY_MS);
+  const startAtRightEdge = worldWidth - 1;
+  const endAtLeftEdge = -celestialSize + 1;
+  const fullTravelDistance = startAtRightEdge - endAtLeftEdge;
+  // After sunrise/sunset each outgoing body continues moving just beyond the
+  // left edge at the same speed, while the incoming body starts at the right.
+  // This 1:1 edge continuation avoids teleporting or vanishing at hand-off.
+  const handoffProgress = Math.min(1, (celestialSize + 2) / fullTravelDistance);
+  const sunLeft = isDay
+    ? startAtRightEdge - dayProgress * fullTravelDistance
+    : endAtLeftEdge - Math.min(1, nightProgress / handoffProgress) * (celestialSize + 2);
+  const moonLeft = isDay
+    ? endAtLeftEdge - Math.min(1, dayProgress / handoffProgress) * (celestialSize + 2)
+    : startAtRightEdge - nightProgress * fullTravelDistance;
 
   return {
     cycleElapsedMs,
     clockLabel: formatGameClock(cycleElapsedMs),
     isDay,
     celestial: isDay ? 'sun' : 'moon',
-    celestialLeft: maxLeft * (1 - travelProgress),
+    celestialLeft: isDay ? sunLeft : moonLeft,
+    sunLeft,
+    moonLeft,
     skyColor: getSkyColor(cycleElapsedMs / GUEST_MINER_DAY_CYCLE_MS),
   };
 }

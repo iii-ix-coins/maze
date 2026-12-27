@@ -87,9 +87,16 @@ if (!guestMiner.includes("random() < 0.10 ? 'stone' : 'soil'") || !guestMiner.in
 if (!guestMiner.includes('currentPlayer.y <= SKY_ROWS - 1')) errors.push('Guest Miner must block upward movement above the surface');
 if (guestMiner.includes('directionY * travel + bob') || guestMiner.includes('getGuestDrillBob(')) errors.push('Guest Miner machine must not use vertical bob or strike travel that can lift it off the ground');
 if (!guestMiner.includes('getGuestMinerWorldTime') || !guestMiner.includes('guest-miner-clock') || !guestMiner.includes('usePlatformWorldClock')) errors.push('Guest Miner must use the shared platform clock and independent HUD');
-if (!platformClockService.includes('getPlatformWorldClockSnapshot') || !platformClockHook.includes('API_PATHS.platformClock') || !platformClockHook.includes("cache: 'no-store'")) errors.push('Platform world time must be supplied by the no-cache server-authoritative UTC clock');
+if (!platformClockService.includes('getPlatformWorldClockSnapshot') || !platformClockHook.includes('API_PATHS.platformClock') || !platformClockHook.includes("cache: 'no-store'") || !guestMiner.includes('clockDisplayRef') || !guestMiner.includes('requestAnimationFrame(animateSky)')) errors.push('Platform world time must use a no-cache server clock and animation-frame-based absolute minute boundaries');
 if (!guestMiner.includes('backgroundColor: gameTime.skyColor') || guestMiner.includes('gameTime.skyGradient')) errors.push('Guest Miner sky must transition as one flat color with no dark vertical gradient');
-if (!guestMiner.includes('CELESTIAL_SIZE = TILE_SIZE * 2') || !guestMiner.includes('gameTime.celestialLeft')) errors.push('Guest Miner sun/moon must use a 2-by-2 block path across the sky');
+if (!guestMiner.includes('CELESTIAL_SIZE = TILE_SIZE * 2') || !guestMiner.includes('gameTime.sunLeft') || !guestMiner.includes('gameTime.moonLeft')) errors.push('Guest Miner sun/moon must use separate continuous 2-by-2 paths across the sky');
+const guestClouds = read('src/features/miner/guest-miner-clouds.ts');
+if (!guestMiner.includes('guest-miner-cloud-layer') || !guestMiner.includes('cloudSpecs.map') || !guestMiner.includes('requestAnimationFrame(animateSky)')) errors.push('Guest Miner must render continuously animated platform-clock-driven clouds');
+if (!guestClouds.includes('accelerationAmplitude') || !guestClouds.includes('left-to-right') || !guestClouds.includes('right-to-left')) errors.push('Guest Miner clouds must vary acceleration and enter from both edges');
+for (let cloud = 1; cloud <= 22; cloud += 1) {
+  const cloudAsset = path.join(root, 'public/images/world', `Cloud-${cloud}.svg`);
+  if (!fs.existsSync(cloudAsset)) errors.push(`Guest Miner cloud asset is missing: public/images/world/Cloud-${cloud}.svg`);
+}
 if (!guestMiner.includes('INITIAL_FOCUS_COLUMN = Math.floor(INITIAL_VISIBLE_COLUMNS / 2)')) errors.push('Guest Miner must start in the first seven columns, not the world center');
 if (/\/images\/world\/[\w-]+\.png/.test(guestMiner + guestMinerCss)) errors.push('Guest Miner world rendering must use SVG assets, not PNG references');
 for (const sprite of ['move-up.png','move-left.png','move-right.png','move-down.png','blow-up.png','blow-left.png','blow-right.png','blow-down.png']) {

@@ -49,7 +49,7 @@
   overflow: hidden;
   pointer-events: none;
   background-color: #0098e5;
-  transition: background-color 900ms linear;
+  transition: none;
   will-change: background-color;
 }
 
@@ -68,8 +68,34 @@
   pointer-events: none;
   user-select: none;
   -webkit-user-drag: none;
-  transition: left 900ms linear;
-  will-change: left;
+  transition: none;
+  will-change: transform;
+}
+
+.guest-miner-cloud-layer {
+  position: absolute;
+  z-index: 2;
+  inset: 0;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.guest-miner-cloud {
+  position: absolute;
+  left: 0;
+  display: block;
+  max-width: none;
+  max-height: 100px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  object-fit: contain;
+  pointer-events: none;
+  user-select: none;
+  -webkit-user-drag: none;
+  opacity: .88;
+  filter: drop-shadow(0 1px 2px rgba(0, 0, 0, .13));
+  will-change: transform;
 }
 
 .guest-miner-grid {
@@ -299,6 +325,7 @@
 @media (prefers-reduced-motion: reduce) {
   .guest-miner-arrow,
   .guest-miner-celestial,
+  .guest-miner-cloud,
   .guest-miner-sky {
     transition-duration: 0.01ms;
   }

@@ -15,6 +15,7 @@ import {
 } from './guest-miner-drill';
 import './guest-miner-world.css';
 import { getGuestMinerWorldTime } from './guest-miner-world-time';
+import { buildGuestMinerCloudSpecs, getGuestMinerCloudPosition } from './guest-miner-clouds';
 import { usePlatformWorldClock } from '../../services/time/usePlatformWorldClock';
 
 const TILE_SIZE = 50;
@@ -360,10 +361,15 @@ export function GuestMinerWorld() {
   const rows = getWorldRows(viewport);
   const walletPosition = useState(() => chooseWalletPosition(columns))[0];
   const initialPlayer = getInitialPlayer(columns);
-  const gameElapsedMs = usePlatformWorldClock();
+  const gameClock = usePlatformWorldClock();
+  const gameElapsedMs = gameClock.elapsedMs;
   const gameTime = useMemo(
     () => getGuestMinerWorldTime(gameElapsedMs, columns * TILE_SIZE, CELESTIAL_SIZE),
     [columns, gameElapsedMs],
+  );
+  const cloudSpecs = useMemo(
+    () => buildGuestMinerCloudSpecs(columns * TILE_SIZE, SKY_ROWS * TILE_SIZE, TILE_SIZE),
+    [columns],
   );
   const tiles = useMemo(
     () => buildWorld(columns, rows, walletPosition.x, walletPosition.y),
@@ -375,6 +381,12 @@ export function GuestMinerWorld() {
   const motionRef = useRef<GuestMinerMotionState>(createInitialMotion(initialPlayer));
   const effectsCanvasRef = useRef<HTMLCanvasElement | null>(null);
   const drillSpriteRef = useRef<HTMLImageElement | null>(null);
+  const skyRef = useRef<HTMLDivElement | null>(null);
+  const clockDisplayRef = useRef<HTMLDivElement | null>(null);
+  const sunRef = useRef<HTMLImageElement | null>(null);
+  const moonRef = useRef<HTMLImageElement | null>(null);
+  const cloudImageRefs = useRef<Array<HTMLImageElement | null>>([]);
+  const clockAnchorRef = useRef(gameClock);
   const renderDrillFrameRef = useRef<((time: number) => boolean) | null>(null);
   const stageRef = useRef<HTMLDivElement | null>(null);
   const cameraLayerRef = useRef<HTMLDivElement | null>(null);
@@ -398,6 +410,61 @@ export function GuestMinerWorld() {
     }
     renderDrillFrameRef.current?.(performance.now());
   }, [rows, viewport.height, viewport.width]);
+
+  // Keep the most recent UTC/server sample available to the visual animation
+  // loop without causing the terrain grid to re-render on every animation frame.
+  useEffect(() => {
+    clockAnchorRef.current = gameClock;
+  }, [gameClock]);
+
+  // Celestials and clouds use a continuous monotonic animation clock. Their
+  // positions are recomputed from the shared platform epoch, so every visitor
+  // sees the same deterministic paths while reloads never restart animations.
+  useEffect(() => {
+    let animationFrame = 0;
+    let active = true;
+    const worldWidth = columns * TILE_SIZE;
+
+    const animateSky = (frameTime: number) => {
+      if (!active) return;
+      const anchor = clockAnchorRef.current;
+      const elapsedMs = Math.max(0, anchor.elapsedMs + Math.max(0, frameTime - anchor.monotonicAt));
+      const worldTime = getGuestMinerWorldTime(elapsedMs, worldWidth, CELESTIAL_SIZE);
+      if (skyRef.current) skyRef.current.style.backgroundColor = worldTime.skyColor;
+      if (clockDisplayRef.current && clockDisplayRef.current.textContent !== worldTime.clockLabel) {
+        clockDisplayRef.current.textContent = worldTime.clockLabel;
+        clockDisplayRef.current.setAttribute('aria-label', `In-game time ${worldTime.clockLabel}`);
+      }
+      const stageLabel = worldTime.isDay
+        ? 'Day sky and underground terrain'
+        : 'Night sky and underground terrain';
+      if (stageRef.current?.getAttribute('aria-label') !== stageLabel) {
+        stageRef.current?.setAttribute('aria-label', stageLabel);
+      }
+      if (sunRef.current) {
+        sunRef.current.style.transform = `translate3d(${worldTime.sunLeft}px, 0, 0)`;
+      }
+      if (moonRef.current) {
+        moonRef.current.style.transform = `translate3d(${worldTime.moonLeft}px, 0, 0)`;
+      }
+
+      cloudSpecs.forEach((cloud, index) => {
+        const image = cloudImageRefs.current[index];
+        if (!image) return;
+        const position = getGuestMinerCloudPosition(cloud, elapsedMs, worldWidth);
+        image.style.transform = `translate3d(${position.left}px, 0, 0)`;
+        image.style.visibility = position.visible ? 'visible' : 'hidden';
+      });
+
+      animationFrame = window.requestAnimationFrame(animateSky);
+    };
+
+    animationFrame = window.requestAnimationFrame(animateSky);
+    return () => {
+      active = false;
+      window.cancelAnimationFrame(animationFrame);
+    };
+  }, [cloudSpecs, columns]);
 
   const getStagePoint = useCallback((clientX: number, clientY: number): PointerPoint => {
     const rect = stageRef.current?.getBoundingClientRect();
@@ -795,6 +862,7 @@ export function GuestMinerWorld() {
           }}
         >
           <div
+            ref={skyRef}
             className="guest-miner-sky"
             aria-hidden="true"
             style={{
@@ -803,16 +871,51 @@ export function GuestMinerWorld() {
               backgroundColor: gameTime.skyColor,
             }}
           >
+            {/* Both remain mounted: one exits the left edge as the other enters from the right. */}
             <img
-              key={gameTime.celestial}
+              ref={sunRef}
               className="guest-miner-celestial"
-              src={`/images/world/${gameTime.celestial}.svg`}
+              src="/images/world/sun.svg"
               alt=""
               draggable={false}
               width={CELESTIAL_SIZE}
               height={CELESTIAL_SIZE}
-              style={{ left: `${gameTime.celestialLeft}px`, top: `${TILE_SIZE}px` }}
+              style={{ left: 0, top: `${TILE_SIZE}px`, transform: `translate3d(${gameTime.sunLeft}px, 0, 0)` }}
             />
+            <img
+              ref={moonRef}
+              className="guest-miner-celestial"
+              src="/images/world/moon.svg"
+              alt=""
+              draggable={false}
+              width={CELESTIAL_SIZE}
+              height={CELESTIAL_SIZE}
+              style={{ left: 0, top: `${TILE_SIZE}px`, transform: `translate3d(${gameTime.moonLeft}px, 0, 0)` }}
+            />
+            <div className="guest-miner-cloud-layer">
+              {cloudSpecs.map((cloud, index) => {
+                const position = getGuestMinerCloudPosition(cloud, gameElapsedMs, columns * TILE_SIZE);
+                return (
+                  <img
+                    key={cloud.id}
+                    ref={(element) => { cloudImageRefs.current[index] = element; }}
+                    className="guest-miner-cloud"
+                    src={cloud.src}
+                    alt=""
+                    draggable={false}
+                    width={Math.ceil(cloud.width)}
+                    height={Math.ceil(cloud.height)}
+                    style={{
+                      top: `${cloud.top}px`,
+                      width: `${cloud.width}px`,
+                      height: `${cloud.height}px`,
+                      transform: `translate3d(${position.left}px, 0, 0)`,
+                      visibility: position.visible ? 'visible' : 'hidden',
+                    }}
+                  />
+                );
+              })}
+            </div>
           </div>
 
           <div className="guest-miner-grid" style={{ width: `${columns * TILE_SIZE}px`, height: `${rows * TILE_SIZE}px` }}>
@@ -827,7 +930,7 @@ export function GuestMinerWorld() {
         <img ref={drillSpriteRef} className="guest-miner-drill-sprite" alt="" aria-hidden="true" draggable={false} />
       </div>
 
-      <div className="guest-miner-clock" role="timer" aria-label={`In-game time ${gameTime.clockLabel}`}>
+      <div ref={clockDisplayRef} className="guest-miner-clock" role="timer" aria-label={`In-game time ${gameTime.clockLabel}`}>
         {gameTime.clockLabel}
       </div>
 
