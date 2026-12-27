@@ -5,24 +5,27 @@ describe('Guest Miner SVG cloud system', () => {
   const worldWidth = 27 * 50;
   const skyHeight = 6 * 50;
 
-  it('creates all 22 deterministic SVG clouds with a maximum height of two blocks', () => {
+  it('creates all 22 deterministic SVG clouds with a maximum height of one block and uses the first sky row', () => {
     const first = buildGuestMinerCloudSpecs(worldWidth, skyHeight, 50);
     const second = buildGuestMinerCloudSpecs(worldWidth, skyHeight, 50);
 
     expect(first).toHaveLength(22);
     expect(first).toEqual(second);
     expect(first.every((cloud) => cloud.src.endsWith('.svg'))).toBe(true);
-    expect(first.every((cloud) => cloud.height <= 100)).toBe(true);
-    expect(first.every((cloud) => cloud.top >= 50 && cloud.top + cloud.height <= 250)).toBe(true);
+    expect(first.every((cloud) => cloud.height <= 50)).toBe(true);
+    expect(first.every((cloud) => cloud.top >= 0 && cloud.top + cloud.height <= skyHeight)).toBe(true);
+    expect(first.some((cloud) => cloud.top < 50)).toBe(true);
+    expect(first.some((cloud) => cloud.top >= 250)).toBe(true);
     expect(first.filter((cloud) => cloud.direction === 'left-to-right')).toHaveLength(11);
     expect(first.filter((cloud) => cloud.direction === 'right-to-left')).toHaveLength(11);
 
-    const visibleCounts = Array.from({ length: 60 }, (_, sample) => (
-      first.filter((cloud) => getGuestMinerCloudPosition(cloud, sample * 5_000, worldWidth).visible).length
+    const visibleCounts = Array.from({ length: 616 }, (_, sample) => (
+      first.filter((cloud) => getGuestMinerCloudPosition(cloud, sample * 1_000, worldWidth).visible).length
     ));
     const averageVisible = visibleCounts.reduce((sum, count) => sum + count, 0) / visibleCounts.length;
-    expect(averageVisible).toBeGreaterThan(6);
-    expect(averageVisible).toBeLessThan(14);
+    expect(averageVisible).toBeGreaterThan(2);
+    expect(averageVisible).toBeLessThan(4.5);
+    expect(Math.max(...visibleCounts)).toBeLessThanOrEqual(5);
   });
 
   it('enters and exits fully beyond the viewport instead of appearing or vanishing inside it', () => {

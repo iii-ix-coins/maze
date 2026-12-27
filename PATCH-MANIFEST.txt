@@ -92,3 +92,12 @@ PATCH-MANIFEST.txt
 ADDED
 src/features/miner/miner-pickaxe-renderer.test.ts
 MINER-GUEST-WORLD-STRIKE-UPDATE-FA.md
+
+GUEST MINER CLOUD HEIGHT, DENSITY AND FIRST-ROW UPDATE (2026-12-28)
+CHANGED
+src/features/miner/guest-miner-clouds.ts
+src/features/miner/guest-miner-clouds.test.ts
+src/features/miner/guest-miner-world.css
+PATCH-MANIFEST.txt
+ADDED
+CLOUD-DENSITY-ONE-BLOCK-UPDATE-FA.md

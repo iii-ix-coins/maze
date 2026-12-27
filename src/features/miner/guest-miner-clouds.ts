@@ -31,6 +31,8 @@ const CLOUD_ASPECT_RATIOS = [
 ] as const;
 
 const TWO_PI = Math.PI * 2;
+const CLOUD_SPAWN_SLOT_MS = 28_000;
+const CLOUD_TRAFFIC_CYCLE_MS = 22 * CLOUD_SPAWN_SLOT_MS;
 
 type CloudDirection = 'left-to-right' | 'right-to-left';
 
@@ -74,30 +76,43 @@ export function buildGuestMinerCloudSpecs(
   tileSize = 50,
 ): GuestMinerCloudSpec[] {
   const random = makeSeededRandom(0x434c4f55);
+  const skyRows = Math.max(1, Math.ceil(skyHeight / tileSize));
+
   return CLOUD_ASPECT_RATIOS.map((aspectRatio, index) => {
-    const desiredHeight = 38 + random() * 62;
+    // Every cloud is at most one tile high. Wide SVGs are scaled down while
+    // preserving their intrinsic aspect ratio.
+    const desiredHeight = tileSize * (0.50 + random() * 0.50);
     const desiredWidth = desiredHeight * aspectRatio;
     const maxWidth = Math.max(tileSize * 2, worldWidth * 0.22);
     const scale = Math.min(1, maxWidth / desiredWidth);
     const height = desiredHeight * scale;
     const width = desiredWidth * scale;
 
-    // Keep the bottommost sky row beside the ground clear. Clouds may occupy
-    // the second sky row and every row above it, never the first row at ground.
-    const topMin = tileSize;
-    const topMax = Math.max(topMin, skyHeight - tileSize - height);
-    const top = topMin + random() * (topMax - topMin);
+    // Distribute clouds across all sky rows, including row zero at the very
+    // top of the sky. Each cloud stays wholly inside its assigned row band.
+    const rowIndex = index % skyRows;
+    const rowTop = rowIndex * tileSize;
+    const rowHeight = Math.max(0, Math.min(tileSize, skyHeight - rowTop));
+    const availableVerticalSpace = Math.max(0, rowHeight - height);
+    const top = rowTop + random() * availableVerticalSpace;
+
+    // Twenty-two evenly staggered spawn slots cap simultaneous traffic. Each
+    // cloud crosses the full world in 70–100 seconds, then waits off-screen
+    // for the remainder of the shared traffic cycle (about 10 minutes).
+    const travelDurationMs = 70_000 + random() * 30_000;
+    const offscreenPauseMs = CLOUD_TRAFFIC_CYCLE_MS - travelDurationMs;
+    const slotJitterMs = (random() - 0.5) * 2_500;
 
     return {
       id: index + 1,
       src: `/images/world/Cloud-${index + 1}.svg`,
       width,
-      height: Math.min(tileSize * 2, height),
+      height,
       top,
       direction: index % 2 === 0 ? 'right-to-left' : 'left-to-right',
-      travelDurationMs: 55_000 + random() * 65_000,
-      offscreenPauseMs: 65_000 + random() * 95_000,
-      phaseOffsetMs: index * 12_000 + random() * 3_500,
+      travelDurationMs,
+      offscreenPauseMs,
+      phaseOffsetMs: index * CLOUD_SPAWN_SLOT_MS + slotJitterMs,
       accelerationAmplitude: 0.16 + random() * 0.25,
     };
   });
