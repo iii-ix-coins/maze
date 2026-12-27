@@ -31,15 +31,64 @@ function mixHex(first: string, second: string, amount: number): string {
   return `#${channel(1)}${channel(3)}${channel(5)}`;
 }
 
+
 function getSkyColor(cycleProgress: number): string {
-  // 4:20 AM sunrise, clear single-color daytime, 4:20 PM sunset, then night.
-  if (cycleProgress < 0.08) return mixHex(SUNRISE_COLOR, DAY_COLOR, cycleProgress / 0.08);
-  if (cycleProgress < 0.40) return DAY_COLOR;
-  if (cycleProgress < 0.50) return mixHex(DAY_COLOR, SUNSET_COLOR, (cycleProgress - 0.40) / 0.10);
-  if (cycleProgress < 0.58) return mixHex(SUNSET_COLOR, NIGHT_COLOR, (cycleProgress - 0.50) / 0.08);
-  if (cycleProgress < 0.90) return NIGHT_COLOR;
-  return mixHex(NIGHT_COLOR, SUNRISE_COLOR, (cycleProgress - 0.90) / 0.10);
+  const progress = clamp01(cycleProgress);
+
+  // Each stop changes the color of the ENTIRE sky uniformly.
+  // Avoid direct interpolation between dark navy and orange.
+
+  const stops = [
+    // SUNRISE — 4:20 AM to daytime
+    { at: 0.000, color: SUNRISE_COLOR },
+    { at: 0.020, color: '#F4B94E' },
+    { at: 0.045, color: '#B8DFF0' },
+    { at: 0.080, color: DAY_COLOR },
+
+    // DAY — perfectly constant blue
+    { at: 0.400, color: DAY_COLOR },
+
+    // SUNSET — blue to warm colors
+    { at: 0.425, color: '#78CBEA' },
+    { at: 0.450, color: '#F0CC76' },
+    { at: 0.465, color: '#F25A30' },
+    { at: 0.480, color: '#D95668' },
+    { at: 0.495, color: '#A34F78' },
+
+    // EVENING — purple to dark blue
+    { at: 0.500, color: '#4B3B63' },
+    { at: 0.540, color: '#1D3151' },
+    { at: 0.580, color: NIGHT_COLOR },
+
+    // NIGHT — perfectly constant dark navy
+    { at: 0.900, color: NIGHT_COLOR },
+
+    // PRE-DAWN — navy to indigo
+    { at: 0.925, color: '#102F55' },
+    { at: 0.950, color: '#354A83' },
+    { at: 0.967, color: '#A44E82' },
+    { at: 0.985, color: '#E36E45' },
+
+    // Sunrise begins again
+    { at: 1.000, color: SUNRISE_COLOR },
+  ];
+
+  for (let i = 1; i < stops.length; i++) {
+    const previous = stops[i - 1];
+    const next = stops[i];
+
+    if (progress <= next.at) {
+      const t =
+        (progress - previous.at) /
+        (next.at - previous.at);
+
+      return mixHex(previous.color, next.color, t);
+    }
+  }
+
+  return SUNRISE_COLOR;
 }
+
 
 function formatGameClock(elapsedMs: number): string {
   // A game minute advances after 1,500 real milliseconds (36 minutes per day).
