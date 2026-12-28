@@ -17,7 +17,7 @@ export class AppErrorBoundary extends Component<Props, State> {
   render() {
     if (this.state.hasError) {
       return (
-        <main role="alert" style={{ padding: '24px', fontFamily: 'sans-serif' }}>
+        <main role="alert" style={{ padding: '24px', fontFamily: 'MINER' }}>
           <h1>Page could not be rendered</h1>
           <p>Please reload the page. Existing backend services have not been changed.</p>
         </main>

@@ -10,7 +10,7 @@
   .feature-page-title h1 {
     margin: 0;
     color: var(--text, #f5f7f8);
-    font-family: var(--font-display, Nunito, sans-serif);
+    font-family: var(--font-display);
     font-size: clamp(2rem, 4vw, 3.1rem);
     line-height: 1.05;
   }
@@ -50,7 +50,7 @@
   .feature-section-heading h2 {
     margin: 0;
     color: var(--text, #f5f7f8);
-    font-family: var(--font-display, Nunito, sans-serif);
+    font-family: var(--font-display);
     font-size: clamp(1.35rem, 2.6vw, 1.8rem);
   }
 

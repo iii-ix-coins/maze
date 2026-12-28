@@ -340,7 +340,7 @@
   bottom: 0;
   left: 0;
   display: block;
-  width: 18px;
+  width: var(--depth-height-bar-width, 18px);
   margin: 0;
   padding: 0;
   overflow: hidden;
@@ -357,7 +357,7 @@
   top: 0;
   left: 0;
   display: block;
-  width: 18px;
+  width: var(--depth-height-bar-width, 18px);
   margin: 0;
   padding: 0;
   border: 0;
@@ -369,7 +369,7 @@
   position: absolute;
   left: 0;
   display: block;
-  width: 18px;
+  width: var(--depth-height-bar-width, 18px);
   height: 50px;
   margin: 0;
   padding: 0;
@@ -396,19 +396,21 @@
   align-items: center;
   justify-content: center;
   width: 50px;
-  height: 18px;
+  height: var(--depth-height-bar-width, 18px);
   margin: 0;
   padding: 0;
   border: 0;
   color: inherit;
-  font-family: Arial, Helvetica, sans-serif;
-  font-size: 12px;
+  font-family: "MINER";
+  font-size: var(--depth-height-label-size, 12px);
   font-weight: 700;
   font-variant-numeric: tabular-nums;
   line-height: 1;
   letter-spacing: 0;
   white-space: nowrap;
   text-align: center;
-  transform: translate(-50%, -50%) rotate(90deg);
+  /* +90deg points the glyph tops inward (right); scaleX cancels the
+     parent world scaleY after rotation so the letters never become stretched. */
+  transform: translate(-50%, -50%) rotate(90deg) scaleX(var(--depth-height-inverse-camera-scale, 1));
   transform-origin: center;
 }

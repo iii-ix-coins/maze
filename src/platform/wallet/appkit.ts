@@ -6,7 +6,7 @@ import { installWalletModalVisuals } from './walletModalVisuals';
 /**
  * Official Reown AppKit initialization for Hollld.
  * The AppKit UI keeps Reown's default appearance and components, with two small
- * presentation preferences: the site's Nunito font and a palette-accent
+ * presentation preferences: the site's MINER font and a palette-accent
  * ambient glow behind the modal. The removed site theme selector does not
  * control Reown's own default appearance mode.
  *
@@ -42,7 +42,7 @@ function initWalletModal() {
     // Reown's independent appearance mode remains at its default (follow system).
     // Only the base font is overridden; no site theme preference is passed through.
     themeVariables: {
-      '--apkt-font-family': 'Nunito, sans-serif',
+      '--apkt-font-family': 'MINER',
     },
   });
 

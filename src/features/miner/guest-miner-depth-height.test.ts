@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { buildGuestMinerDepthHeightBands } from './guest-miner-depth-height';
+import { buildGuestMinerDepthHeightBands, getGuestMinerDepthHeightBarMetrics } from './guest-miner-depth-height';
 
 describe('guest Miner depth and height ruler', () => {
   it('labels the six 50m sky blocks from 300m down to 50m', () => {
@@ -18,5 +18,31 @@ describe('guest Miner depth and height ruler', () => {
     expect(buildGuestMinerDepthHeightBands(18)).toHaveLength(18);
     expect(buildGuestMinerDepthHeightBands(-5)).toEqual([]);
     expect(buildGuestMinerDepthHeightBands(Number.NaN)).toEqual([]);
+  });
+});
+
+
+describe('guest Miner depth and height ruler zoom styling', () => {
+  it('changes rail width and font size by the same restrained zoom factor', () => {
+    const baseline = getGuestMinerDepthHeightBarMetrics(4, 1400);
+    const zoomedIn = getGuestMinerDepthHeightBarMetrics(8, 1400);
+    const zoomedOut = getGuestMinerDepthHeightBarMetrics(2, 1400);
+
+    expect(zoomedIn.widthPx / baseline.widthPx).toBeCloseTo(zoomedIn.fontSizePx / baseline.fontSizePx, 8);
+    expect(zoomedOut.widthPx / baseline.widthPx).toBeCloseTo(zoomedOut.fontSizePx / baseline.fontSizePx, 8);
+    expect(zoomedIn.widthPx).toBeGreaterThan(baseline.widthPx);
+    expect(zoomedOut.widthPx).toBeLessThan(baseline.widthPx);
+  });
+
+  it('returns a counter-scale to prevent rotated text distortion', () => {
+    const metrics = getGuestMinerDepthHeightBarMetrics(4, 1400);
+    expect(metrics.inverseCameraScale).toBeCloseTo(0.25, 8);
+  });
+
+  it('keeps the visual response within the intended subtle range', () => {
+    const minimum = getGuestMinerDepthHeightBarMetrics(0.001, 1400);
+    const maximum = getGuestMinerDepthHeightBarMetrics(100, 1400);
+    expect(minimum.zoomFactor).toBe(0.9);
+    expect(maximum.zoomFactor).toBe(1.1);
   });
 });

@@ -44,7 +44,7 @@
   .notifications-page__empty-copy h2 {
     margin: 0;
     color: var(--ar-text, var(--text, #f5f7f8));
-    font: 800 .95rem/1.35 var(--font-display, Nunito, sans-serif);
+    font: 800 .95rem/1.35 var(--font-display);
   }
 
   .notifications-page__empty-copy p {

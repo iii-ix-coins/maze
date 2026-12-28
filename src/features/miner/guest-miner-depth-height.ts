@@ -33,3 +33,39 @@ export function buildGuestMinerDepthHeightBands(
     };
   });
 }
+
+
+export type GuestMinerDepthHeightBarMetrics = {
+  widthPx: number;
+  fontSizePx: number;
+  inverseCameraScale: number;
+  zoomFactor: number;
+};
+
+/**
+ * Gives the fixed ruler a restrained zoom response. The band layer itself is
+ * scaled with the world camera; inverseCameraScale keeps rotated text glyphs
+ * isotropic while the font size and rail width change together by zoomFactor.
+ */
+export function getGuestMinerDepthHeightBarMetrics(
+  cameraScale: number,
+  viewportWidth: number,
+  referenceVisibleColumns = 7,
+  tileSize = 50,
+): GuestMinerDepthHeightBarMetrics {
+  const safeScale = Math.max(0.001, Number.isFinite(cameraScale) ? cameraScale : 1);
+  const safeViewportWidth = Math.max(1, Number.isFinite(viewportWidth) ? viewportWidth : 1);
+  const safeVisibleColumns = Math.max(1, Number.isFinite(referenceVisibleColumns) ? referenceVisibleColumns : 7);
+  const safeTileSize = Math.max(1, Number.isFinite(tileSize) ? tileSize : 50);
+  const referenceScale = safeViewportWidth / (safeVisibleColumns * safeTileSize);
+  const zoomRatio = safeScale / Math.max(0.001, referenceScale);
+  // Subtle 10% response over the complete supported zoom range.
+  const zoomFactor = Math.min(1.1, Math.max(0.9, Math.pow(zoomRatio, 0.1)));
+
+  return {
+    widthPx: 18 * zoomFactor,
+    fontSizePx: 12 * zoomFactor,
+    inverseCameraScale: 1 / safeScale,
+    zoomFactor,
+  };
+}

@@ -23,67 +23,12 @@
 }
 
 /* ==========================================================================
-   Nunito (self-hosted) — the single font family used across the site and game
+   MINER — the single self-hosted typeface for the complete application
    ========================================================================== */
 @font-face {
-    font-family: "Nunito";
-    src: url("/fonts/nunito/nunito-200-normal.woff2") format("woff2"),
-        url("/fonts/nunito/nunito-200-normal.woff") format("woff");
-    font-weight: 200;
-    font-style: normal;
-    font-display: swap;
-}
-
-@font-face {
-    font-family: "Nunito";
-    src: url("/fonts/nunito/nunito-300-normal.woff2") format("woff2"),
-        url("/fonts/nunito/nunito-300-normal.woff") format("woff");
-    font-weight: 300;
-    font-style: normal;
-    font-display: swap;
-}
-
-@font-face {
-    font-family: "Nunito";
-    src: url("/fonts/nunito/nunito-400-normal.woff2") format("woff2"),
-        url("/fonts/nunito/nunito-400-normal.woff") format("woff");
+    font-family: "MINER";
+    src: url("/fonts/miner/MINER.woff") format("woff");
     font-weight: 400;
-    font-style: normal;
-    font-display: swap;
-}
-
-@font-face {
-    font-family: "Nunito";
-    src: url("/fonts/nunito/nunito-600-normal.woff2") format("woff2"),
-        url("/fonts/nunito/nunito-600-normal.woff") format("woff");
-    font-weight: 600;
-    font-style: normal;
-    font-display: swap;
-}
-
-@font-face {
-    font-family: "Nunito";
-    src: url("/fonts/nunito/nunito-700-normal.woff2") format("woff2"),
-        url("/fonts/nunito/nunito-700-normal.woff") format("woff");
-    font-weight: 700;
-    font-style: normal;
-    font-display: swap;
-}
-
-@font-face {
-    font-family: "Nunito";
-    src: url("/fonts/nunito/nunito-800-normal.woff2") format("woff2"),
-        url("/fonts/nunito/nunito-800-normal.woff") format("woff");
-    font-weight: 800;
-    font-style: normal;
-    font-display: swap;
-}
-
-@font-face {
-    font-family: "Nunito";
-    src: url("/fonts/nunito/nunito-900-normal.woff2") format("woff2"),
-        url("/fonts/nunito/nunito-900-normal.woff") format("woff");
-    font-weight: 900;
     font-style: normal;
     font-display: swap;
 }
@@ -222,9 +167,9 @@
         --r-pill: 999px;
 
         /* —— Type —— */
-        --font-display: "Nunito", sans-serif;
-        --font-body: "Nunito", sans-serif;
-        --font-mono: "Nunito", sans-serif;
+        --font-display: "MINER";
+        --font-body: "MINER";
+        --font-mono: "MINER";
 
         --fs-xs: clamp(12px, 0.66rem + 0.10vw, 14px);
         --fs-sm: clamp(14px, 0.75rem + 0.14vw, 16px);
@@ -1239,7 +1184,7 @@
     samp,
     pre,
     svg text {
-        font-family: "Nunito", sans-serif !important;
+        font-family: "MINER" !important;
     }
 }
 

@@ -11,7 +11,7 @@ const FONT_CSS = `
 ::slotted(*),
 *::before,
 *::after {
-  font-family: "Nunito", sans-serif !important;
+  font-family: "MINER" !important;
 }
 `;
 

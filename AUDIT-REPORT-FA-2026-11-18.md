@@ -26,7 +26,7 @@
 
 - تمام ۱۸ stylesheet قابل‌دسترسی از entry pointهای واقعی برنامه بررسی شدند؛ هر ۱۸ فایل در graph فعال هستند.
 - ۱۷ تعریف تکراری `@keyframes` از `maze-site.css` حذف شد. انیمیشن‌های `cg*` فقط در `create-game.css` و انیمیشن‌های `lb*` فقط در `lobby.css` باقی مانده‌اند.
-- تعریف‌های تکراری Montserrat در CSS Maze حذف شدند؛ مالک فونت عمومی سایت `src/styles/style.css` است.
+- تعریف‌های تکراری فونت در CSS Maze حذف شدند؛ مالک فونت عمومی سایت `src/styles/style.css` است.
 - ۵۵ custom property تعریف‌شده که در هیچ فایل CSS/TS/TSX/JS/HTML پروژه مصرف نمی‌شدند حذف شدند. متغیرهای theme که واقعاً مصرف دارند حفظ شده‌اند.
 - declarationهای تکراری یا superseded پاک‌سازی شدند. fallbackهای مرورگر که قبلاً با declaration پشت‌سرهم نوشته شده بودند (مانند `vh/dvh` و `overflow:hidden/clip`) به `@supports` صریح منتقل شدند تا پشتیبانی قدیمی حفظ شود، اما Cascade دوگانه و مبهم نماند.
 - فایل قدیمی و بدون ارجاع `src/features/maze/styles/style.css` حذف شده است. ورودی یگانه CSS مربوط به Maze، `src/features/maze/styles/index.css` است.

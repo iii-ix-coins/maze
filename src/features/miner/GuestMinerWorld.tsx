@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent } from 'react';
 import { WalletConnectButton } from '../../platform/wallet/WalletConnectButton';
 import {
   GUEST_DRILL_ACTION_DURATION,
@@ -16,7 +16,7 @@ import {
 import './guest-miner-world.css';
 import { getGuestMinerWorldTime } from './guest-miner-world-time';
 import { buildGuestMinerCloudSpecs, getGuestMinerCloudPosition } from './guest-miner-clouds';
-import { buildGuestMinerDepthHeightBands } from './guest-miner-depth-height';
+import { buildGuestMinerDepthHeightBands, getGuestMinerDepthHeightBarMetrics } from './guest-miner-depth-height';
 import { usePlatformWorldClock } from '../../services/time/usePlatformWorldClock';
 
 const TILE_SIZE = 50;
@@ -392,8 +392,10 @@ export function GuestMinerWorld() {
   const renderDrillFrameRef = useRef<((time: number) => boolean) | null>(null);
   const stageRef = useRef<HTMLDivElement | null>(null);
   const cameraLayerRef = useRef<HTMLDivElement | null>(null);
+  const depthHeightBarRef = useRef<HTMLDivElement | null>(null);
   const depthHeightWorldRef = useRef<HTMLDivElement | null>(null);
   const cameraRef = useRef<CameraTransform>(getInitialCamera(viewport, initialPlayer, rows));
+  const initialRulerMetrics = getGuestMinerDepthHeightBarMetrics(cameraRef.current.scale, viewport.width, INITIAL_VISIBLE_COLUMNS, TILE_SIZE);
   const activePointersRef = useRef(new Map<number, PointerPoint>());
   const gestureRef = useRef<CameraGesture | null>(null);
   const walletTriggerRef = useRef<(() => void) | null>(null);
@@ -411,9 +413,15 @@ export function GuestMinerWorld() {
     if (layer) {
       layer.style.transform = `translate3d(${next.x}px, ${next.y}px, 0) scale(${next.scale})`;
     }
-    // The ruler stays screen-pinned at the left edge, while its 50m bands
-    // follow the camera's vertical pan and zoom exactly like world tiles.
+    // The ruler rail stays screen-pinned. Its width and type size respond
+    // subtly to zoom, while its rows follow world Y and camera scale.
+    const rulerMetrics = getGuestMinerDepthHeightBarMetrics(next.scale, viewport.width, INITIAL_VISIBLE_COLUMNS, TILE_SIZE);
+    if (depthHeightBarRef.current) {
+      depthHeightBarRef.current.style.setProperty('--depth-height-bar-width', `${rulerMetrics.widthPx}px`);
+      depthHeightBarRef.current.style.setProperty('--depth-height-label-size', `${rulerMetrics.fontSizePx}px`);
+    }
     if (depthHeightWorldRef.current) {
+      depthHeightWorldRef.current.style.setProperty('--depth-height-inverse-camera-scale', String(rulerMetrics.inverseCameraScale));
       depthHeightWorldRef.current.style.transform = `translate3d(0, ${next.y}px, 0) scaleY(${next.scale})`;
     }
     renderDrillFrameRef.current?.(performance.now());
@@ -938,11 +946,22 @@ export function GuestMinerWorld() {
         <img ref={drillSpriteRef} className="guest-miner-drill-sprite" alt="" aria-hidden="true" draggable={false} />
       </div>
 
-      <div className="guest-miner-depth-height-bar" aria-hidden="true">
+      <div
+        ref={depthHeightBarRef}
+        className="guest-miner-depth-height-bar"
+        aria-hidden="true"
+        style={{
+          '--depth-height-bar-width': `${initialRulerMetrics.widthPx}px`,
+          '--depth-height-label-size': `${initialRulerMetrics.fontSizePx}px`,
+        } as CSSProperties}
+      >
         <div
           ref={depthHeightWorldRef}
           className="guest-miner-depth-height-world"
-          style={{ transform: `translate3d(0, ${cameraRef.current.y}px, 0) scaleY(${cameraRef.current.scale})` }}
+          style={{
+            transform: `translate3d(0, ${cameraRef.current.y}px, 0) scaleY(${cameraRef.current.scale})`,
+            '--depth-height-inverse-camera-scale': String(initialRulerMetrics.inverseCameraScale),
+          } as CSSProperties}
         >
           {depthHeightBands.map((band) => (
             <div
