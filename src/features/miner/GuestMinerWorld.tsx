@@ -16,6 +16,7 @@ import {
 import './guest-miner-world.css';
 import { getGuestMinerWorldTime } from './guest-miner-world-time';
 import { buildGuestMinerCloudSpecs, getGuestMinerCloudPosition } from './guest-miner-clouds';
+import { buildGuestMinerDepthHeightBands } from './guest-miner-depth-height';
 import { usePlatformWorldClock } from '../../services/time/usePlatformWorldClock';
 
 const TILE_SIZE = 50;
@@ -359,6 +360,7 @@ export function GuestMinerWorld() {
   const [viewport, setViewport] = useState(() => ({ width: window.innerWidth, height: window.innerHeight }));
   const columns = WORLD_COLUMNS;
   const rows = getWorldRows(viewport);
+  const depthHeightBands = useMemo(() => buildGuestMinerDepthHeightBands(rows, SKY_ROWS, TILE_SIZE), [rows]);
   const walletPosition = useState(() => chooseWalletPosition(columns))[0];
   const initialPlayer = getInitialPlayer(columns);
   const gameClock = usePlatformWorldClock();
@@ -390,6 +392,7 @@ export function GuestMinerWorld() {
   const renderDrillFrameRef = useRef<((time: number) => boolean) | null>(null);
   const stageRef = useRef<HTMLDivElement | null>(null);
   const cameraLayerRef = useRef<HTMLDivElement | null>(null);
+  const depthHeightWorldRef = useRef<HTMLDivElement | null>(null);
   const cameraRef = useRef<CameraTransform>(getInitialCamera(viewport, initialPlayer, rows));
   const activePointersRef = useRef(new Map<number, PointerPoint>());
   const gestureRef = useRef<CameraGesture | null>(null);
@@ -407,6 +410,11 @@ export function GuestMinerWorld() {
     const layer = cameraLayerRef.current;
     if (layer) {
       layer.style.transform = `translate3d(${next.x}px, ${next.y}px, 0) scale(${next.scale})`;
+    }
+    // The ruler stays screen-pinned at the left edge, while its 50m bands
+    // follow the camera's vertical pan and zoom exactly like world tiles.
+    if (depthHeightWorldRef.current) {
+      depthHeightWorldRef.current.style.transform = `translate3d(0, ${next.y}px, 0) scaleY(${next.scale})`;
     }
     renderDrillFrameRef.current?.(performance.now());
   }, [rows, viewport.height, viewport.width]);
@@ -928,6 +936,24 @@ export function GuestMinerWorld() {
         </div>
         <canvas ref={effectsCanvasRef} className="guest-miner-effects-canvas" aria-hidden="true" />
         <img ref={drillSpriteRef} className="guest-miner-drill-sprite" alt="" aria-hidden="true" draggable={false} />
+      </div>
+
+      <div className="guest-miner-depth-height-bar" aria-hidden="true">
+        <div
+          ref={depthHeightWorldRef}
+          className="guest-miner-depth-height-world"
+          style={{ transform: `translate3d(0, ${cameraRef.current.y}px, 0) scaleY(${cameraRef.current.scale})` }}
+        >
+          {depthHeightBands.map((band) => (
+            <div
+              key={band.row}
+              className={`guest-miner-depth-height-band guest-miner-depth-height-band--${band.region}`}
+              style={{ top: `${band.row * TILE_SIZE}px` }}
+            >
+              <span>{band.label}</span>
+            </div>
+          ))}
+        </div>
       </div>
 
       <div ref={clockDisplayRef} className="guest-miner-clock" role="timer" aria-label={`In-game time ${gameTime.clockLabel}`}>
