@@ -63,8 +63,8 @@ export function getGuestMinerDepthHeightBarMetrics(
   const zoomFactor = Math.min(1.1, Math.max(0.9, Math.pow(zoomRatio, 0.1)));
 
   return {
-    widthPx: 20 * zoomFactor,
-    fontSizePx: 14 * zoomFactor,
+    widthPx: 30 * zoomFactor,
+    fontSizePx: 16 * zoomFactor,
     inverseCameraScale: 1 / safeScale,
     zoomFactor,
   };

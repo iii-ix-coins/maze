@@ -115,23 +115,38 @@ function clampAxis(offset: number, viewportSize: number, worldSize: number) {
   return Math.min(0, Math.max(viewportSize - worldSize, offset));
 }
 
+function getRulerGutterWidth(scale: number, viewportWidth: number) {
+  return getGuestMinerDepthHeightBarMetrics(
+    scale, viewportWidth, INITIAL_VISIBLE_COLUMNS, TILE_SIZE,
+  ).widthPx;
+}
+
+/** Camera X is measured in the usable world viewport, to the right of the ruler gutter. */
 function clampCamera(camera: CameraTransform, viewport: { width: number; height: number }, rows: number): CameraTransform {
   const scale = clampCameraScale(camera.scale, viewport.width);
   const worldWidth = WORLD_COLUMNS * TILE_SIZE * scale;
   const worldHeight = rows * TILE_SIZE * scale;
+  const rulerGutter = getRulerGutterWidth(scale, viewport.width);
+  const usableWorldViewportWidth = Math.max(1, viewport.width - rulerGutter);
   return {
-    x: clampAxis(camera.x, viewport.width, worldWidth),
+    x: clampAxis(camera.x, usableWorldViewportWidth, worldWidth),
     y: clampAxis(camera.y, viewport.height, worldHeight),
     scale,
   };
 }
 
 function getInitialCamera(viewport: { width: number; height: number }, player: PlayerPosition, rows: number): CameraTransform {
-  const scale = clampCameraScale(viewport.width / (INITIAL_VISIBLE_COLUMNS * TILE_SIZE), viewport.width);
-  const playerCenterX = (player.x + 0.5) * TILE_SIZE * scale;
+  // Make seven world columns fit to the right of the dedicated left-hand ruler.
+  const initialScale = clampCameraScale(viewport.width / (INITIAL_VISIBLE_COLUMNS * TILE_SIZE), viewport.width);
+  const initialGutter = getRulerGutterWidth(initialScale, viewport.width);
+  const scale = clampCameraScale(
+    (viewport.width - initialGutter) / (INITIAL_VISIBLE_COLUMNS * TILE_SIZE),
+    viewport.width,
+  );
   const playerCenterY = (player.y + 0.5) * TILE_SIZE * scale;
+  // X=0 means the first full world block begins immediately after the ruler.
   return clampCamera({
-    x: viewport.width / 2 - playerCenterX,
+    x: 0,
     y: viewport.height * 0.34 - playerCenterY,
     scale,
   }, viewport, rows);
@@ -469,6 +484,7 @@ export function GuestMinerWorld() {
   const clockAnchorRef = useRef(gameClock);
   const renderDrillFrameRef = useRef<((time: number) => boolean) | null>(null);
   const stageRef = useRef<HTMLDivElement | null>(null);
+  const playfieldRef = useRef<HTMLDivElement | null>(null);
   const cameraLayerRef = useRef<HTMLDivElement | null>(null);
   const depthHeightBarRef = useRef<HTMLDivElement | null>(null);
   const depthHeightWorldRef = useRef<HTMLDivElement | null>(null);
@@ -488,12 +504,25 @@ export function GuestMinerWorld() {
     const next = clampCamera(nextCamera, viewport, rows);
     cameraRef.current = next;
     const layer = cameraLayerRef.current;
+    // The playfield itself begins after the fixed ruler gutter. World camera X
+    // is local to that clipped viewport, so no block can render underneath the bar.
+    const rulerMetrics = getGuestMinerDepthHeightBarMetrics(next.scale, viewport.width, INITIAL_VISIBLE_COLUMNS, TILE_SIZE);
+    if (playfieldRef.current) {
+      playfieldRef.current.style.left = `${rulerMetrics.widthPx}px`;
+      const canvas = effectsCanvasRef.current;
+      if (canvas) {
+        const pixelRatio = Math.min(3, Math.max(1, window.devicePixelRatio || 1));
+        const nextCanvasWidth = Math.ceil(playfieldRef.current.clientWidth * pixelRatio);
+        if (canvas.width !== nextCanvasWidth) canvas.width = nextCanvasWidth;
+        canvas.style.width = '100%';
+        canvas.style.height = '100%';
+      }
+    }
     if (layer) {
       layer.style.transform = `translate3d(${next.x}px, ${next.y}px, 0) scale(${next.scale})`;
     }
     // The ruler rail stays screen-pinned. Its width and type size respond
     // subtly to zoom, while its rows follow world Y and camera scale.
-    const rulerMetrics = getGuestMinerDepthHeightBarMetrics(next.scale, viewport.width, INITIAL_VISIBLE_COLUMNS, TILE_SIZE);
     if (depthHeightBarRef.current) {
       depthHeightBarRef.current.style.setProperty('--depth-height-bar-width', `${rulerMetrics.widthPx}px`);
       depthHeightBarRef.current.style.setProperty('--depth-height-label-size', `${rulerMetrics.fontSizePx}px`);
@@ -621,11 +650,14 @@ export function GuestMinerWorld() {
           ? event.deltaY * viewport.height
           : event.deltaY;
       const nextScale = clampCameraScale(camera.scale * Math.exp(-delta * 0.0016), viewport.width);
-      const worldX = (point.x - camera.x) / camera.scale;
+      const currentGutter = getRulerGutterWidth(camera.scale, viewport.width);
+      const nextGutter = getRulerGutterWidth(nextScale, viewport.width);
+      const anchorX = Math.max(point.x, currentGutter) - currentGutter;
+      const worldX = (anchorX - camera.x) / camera.scale;
       const worldY = (point.y - camera.y) / camera.scale;
       applyCamera({
         scale: nextScale,
-        x: point.x - worldX * nextScale,
+        x: (Math.max(point.x, nextGutter) - nextGutter) - worldX * nextScale,
         y: point.y - worldY * nextScale,
       });
     };
@@ -637,7 +669,9 @@ export function GuestMinerWorld() {
   const handleStagePointerDown = useCallback((event: ReactPointerEvent<HTMLDivElement>) => {
     if (event.pointerType === 'mouse' && event.button !== 0) return;
     const point = getStagePoint(event.clientX, event.clientY);
-    activePointersRef.current.set(event.pointerId, point);
+    const rulerGutter = depthHeightBarRef.current?.getBoundingClientRect().width ?? 30;
+    if (point.x < rulerGutter) return;
+    activePointersRef.current.set(event.pointerId, { ...point, x: point.x - rulerGutter });
     startGestureFromPointers();
     event.currentTarget.setPointerCapture(event.pointerId);
     event.preventDefault();
@@ -645,7 +679,9 @@ export function GuestMinerWorld() {
 
   const handleStagePointerMove = useCallback((event: ReactPointerEvent<HTMLDivElement>) => {
     if (!activePointersRef.current.has(event.pointerId)) return;
-    const point = getStagePoint(event.clientX, event.clientY);
+    const stagePoint = getStagePoint(event.clientX, event.clientY);
+    const rulerGutter = depthHeightBarRef.current?.getBoundingClientRect().width ?? 30;
+    const point = { ...stagePoint, x: stagePoint.x - rulerGutter };
     activePointersRef.current.set(event.pointerId, point);
     const gesture = gestureRef.current;
     if (!gesture) return;
@@ -909,18 +945,18 @@ export function GuestMinerWorld() {
 
   useEffect(() => {
     const canvas = effectsCanvasRef.current;
-    const stage = stageRef.current;
+    const playfield = playfieldRef.current;
     const imageElement = drillSpriteRef.current;
     const ctx = canvas?.getContext('2d', { alpha: true });
-    if (!canvas || !stage || !imageElement || !ctx) return undefined;
+    if (!canvas || !playfield || !imageElement || !ctx) return undefined;
 
-    const stageWidth = Math.max(1, stage.clientWidth);
-    const stageHeight = Math.max(1, stage.clientHeight);
+    const stageWidth = Math.max(1, playfield.clientWidth);
+    const stageHeight = Math.max(1, playfield.clientHeight);
     const pixelRatio = Math.min(3, Math.max(1, window.devicePixelRatio || 1));
     canvas.width = Math.ceil(stageWidth * pixelRatio);
     canvas.height = Math.ceil(stageHeight * pixelRatio);
-    canvas.style.width = `${stageWidth}px`;
-    canvas.style.height = `${stageHeight}px`;
+    canvas.style.width = '100%';
+    canvas.style.height = '100%';
 
     let frame = 0;
     let cancelled = false;
@@ -951,14 +987,15 @@ export function GuestMinerWorld() {
         // camera matrix. The vehicle itself is an SVG DOM image at screen size.
         ctx.setTransform(1, 0, 0, 1, 0, 0);
         ctx.clearRect(0, 0, canvas.width, canvas.height);
+        const renderedCamera = camera;
         ctx.setTransform(
           pixelRatio * camera.scale, 0, 0, pixelRatio * camera.scale,
-          pixelRatio * camera.x, pixelRatio * camera.y,
+          pixelRatio * renderedCamera.x, pixelRatio * camera.y,
         );
         ctx.imageSmoothingEnabled = true;
         drawGuestDrillMachine(
           ctx, imageElement, playerX, playerY, TILE_SIZE, time, motion,
-          drillSprites, reduceMotion, camera,
+          drillSprites, reduceMotion, renderedCamera,
         );
         lastPaint = time || 1;
       }
@@ -998,6 +1035,11 @@ export function GuestMinerWorld() {
         onPointerUp={handleStagePointerEnd}
         onPointerCancel={handleStagePointerEnd}
       >
+        <div
+          ref={playfieldRef}
+          className="guest-miner-playfield"
+          style={{ left: `${initialRulerMetrics.widthPx}px` }}
+        >
         <div
           ref={cameraLayerRef}
           className="guest-miner-camera"
@@ -1078,6 +1120,7 @@ export function GuestMinerWorld() {
         </div>
         <canvas ref={effectsCanvasRef} className="guest-miner-effects-canvas" aria-hidden="true" />
         <img ref={drillSpriteRef} className="guest-miner-drill-sprite" alt="" aria-hidden="true" draggable={false} />
+        </div>
       </div>
 
       <div
@@ -1114,27 +1157,20 @@ export function GuestMinerWorld() {
       </div>
 
       <div className="guest-miner-control-system" aria-label="Amber engine and movement controls">
-        <div className="guest-miner-control-system__power-bar" aria-label="Amber engine start and stop">
-          <img
-            src={engineRunning
-              ? '/images/miner/miner%20controls/start-stop-turn-on.svg'
-              : '/images/miner/miner%20controls/start-stop-turn-off.svg'}
-            alt=""
-            draggable={false}
-          />
-          <button type="button" className="guest-miner-control-system__power-zone guest-miner-control-system__power-zone--start" onClick={() => setEnginePower(true)} aria-label="Start Amber engine" aria-pressed={engineRunning} />
-          <button type="button" className="guest-miner-control-system__power-zone guest-miner-control-system__power-zone--stop" onClick={() => setEnginePower(false)} aria-label="Stop Amber engine" aria-pressed={!engineRunning} />
-        </div>
-        <div className="guest-miner-control-console" aria-label={`Amber engine status and movement controls; engine ${engineRunning ? 'running' : 'stopped'}`}>
+        <div className="guest-miner-control-console" aria-label={`Amber engine and movement controls; engine ${engineRunning ? 'running' : 'stopped'}`}>
           <img className="guest-miner-control-console__background" src="/images/miner/miner%20controls/controls-background.svg" alt="" draggable={false} />
-          <img
-            className="guest-miner-control-console__power-status"
-            src={engineRunning
-              ? '/images/miner/miner%20controls/start-stop-turn-on.svg'
-              : '/images/miner/miner%20controls/start-stop-turn-off.svg'}
-            alt=""
-            draggable={false}
-          />
+          <div className="guest-miner-control-console__power-control" aria-label="Amber engine start and stop">
+            <img
+              className="guest-miner-control-console__power-status"
+              src={engineRunning
+                ? '/images/miner/miner%20controls/start-stop-turn-on.svg'
+                : '/images/miner/miner%20controls/start-stop-turn-off.svg'}
+              alt=""
+              draggable={false}
+            />
+            <button type="button" className="guest-miner-control-system__power-zone guest-miner-control-system__power-zone--start" onClick={() => setEnginePower(true)} aria-label="Start Amber engine" aria-pressed={engineRunning} />
+            <button type="button" className="guest-miner-control-system__power-zone guest-miner-control-system__power-zone--stop" onClick={() => setEnginePower(false)} aria-label="Stop Amber engine" aria-pressed={!engineRunning} />
+          </div>
           <img className="guest-miner-control-console__fuel" src="/images/miner/miner%20controls/fuel.svg" alt="Fuel gauge" draggable={false} />
           <MinerDragHandle axis="vertical" onDirectionChange={handleControlDirectionChange} />
           <MinerDragHandle axis="horizontal" onDirectionChange={handleControlDirectionChange} />

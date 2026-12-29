@@ -32,6 +32,8 @@ describe('guest Miner depth and height ruler zoom styling', () => {
     expect(zoomedOut.widthPx / baseline.widthPx).toBeCloseTo(zoomedOut.fontSizePx / baseline.fontSizePx, 8);
     expect(zoomedIn.widthPx).toBeGreaterThan(baseline.widthPx);
     expect(zoomedOut.widthPx).toBeLessThan(baseline.widthPx);
+    expect(baseline.widthPx).toBeCloseTo(30, 5);
+    expect(baseline.fontSizePx).toBeCloseTo(16, 5);
   });
 
   it('returns a counter-scale to prevent rotated text distortion', () => {
