@@ -220,110 +220,235 @@
   pointer-events: none !important;
 }
 
-/* The directional SVG pad floats above the world without a footer or plate. */
-.guest-miner-controls {
+/* Full Amber control layout follows the supplied full-controls.svg composition.
+   The upper Start/Stop bar is interactive; the lower copy is the live status. */
+.guest-miner-control-system {
   position: absolute;
-  z-index: 7;
-  bottom: max(0px, env(safe-area-inset-bottom));
-  left: max(0px, env(safe-area-inset-left));
+  z-index: 10;
+  right: max(12px, env(safe-area-inset-right));
+  bottom: max(12px, env(safe-area-inset-bottom));
   display: block;
-  width: 96px;
-  height: 96px;
+  width: clamp(270px, 31vw, 390px);
+  max-width: calc(100vw - 28px);
+  aspect-ratio: 1 / 1.15;
   margin: 0;
   padding: 0;
   border: 0;
-  border-radius: 0;
   background: transparent;
   pointer-events: none;
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: none;
 }
 
-.guest-miner-dpad {
+.guest-miner-control-system__power-bar {
   position: absolute;
-  right: 0;
-  bottom: 0;
+  top: 0;
   left: 0;
   display: block;
-  width: 96px;
-  height: 96px;
+  width: 73.3%;
+  height: 24.3%;
   margin: 0;
   padding: 0;
   border: 0;
-  border-radius: 0;
-  background: transparent;
   pointer-events: none;
 }
 
-.guest-miner-arrow {
+.guest-miner-control-system__power-bar > img {
   position: absolute;
+  inset: 0;
   display: block;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  object-fit: fill;
+  pointer-events: none;
+}
+
+.guest-miner-control-system__power-zone {
+  position: absolute;
+  left: 0;
+  display: block;
+  width: 100%;
+  height: 50%;
   margin: 0;
   padding: 0;
   border: 0;
   border-radius: 0;
-  background-color: transparent;
-  background-position: center;
-  background-repeat: no-repeat;
-  background-size: contain;
-  box-shadow: none;
+  outline: 0;
+  background: transparent !important;
+  box-shadow: none !important;
   cursor: pointer;
-  opacity: .6;
   pointer-events: auto;
   touch-action: manipulation;
   -webkit-tap-highlight-color: transparent;
-  transition: opacity 100ms ease;
 }
 
-.guest-miner-arrow:hover {
-  opacity: .7;
+.guest-miner-control-system__power-zone--start { top: 0; }
+.guest-miner-control-system__power-zone--stop { bottom: 0; }
+.guest-miner-control-system__power-zone:focus-visible {
+  outline: 2px solid rgba(255,255,255,.85);
+  outline-offset: -5px;
+  border-radius: 5px;
 }
 
-.guest-miner-arrow:active {
-  opacity: .8;
-}
-
-.guest-miner-arrow:focus-visible {
-  outline: 1px solid rgba(255,255,255,.75);
-  outline-offset: -2px;
-}
-
-.guest-miner-arrow--up {
-  top: 0;
-  left: 24px;
-  z-index: 3;
-  width: 48px;
-  height: 48px;
-  background-image: url('/images/world/up-arrow.svg');
-}
-
-.guest-miner-arrow--down {
-  bottom: 0;
-  left: 24px;
-  z-index: 3;
-  width: 48px;
-  height: 48px;
-  background-image: url('/images/world/down-arrow.svg');
-}
-
-.guest-miner-arrow--left {
-  top: 24px;
+.guest-miner-control-console {
+  position: absolute;
+  top: 31.2%;
   left: 0;
-  z-index: 2;
-  width: 48px;
-  height: 48px;
-  background-image: url('/images/world/left-arrow.svg');
+  display: block;
+  width: 100%;
+  height: 68.8%;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  pointer-events: none;
 }
 
-.guest-miner-arrow--right {
-  top: 24px;
-  right: 0;
-  z-index: 2;
-  width: 48px;
-  height: 48px;
-  background-image: url('/images/world/right-arrow.svg');
+.guest-miner-control-console__background {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  object-fit: fill;
+  pointer-events: none;
+}
+
+.guest-miner-control-console__power-status {
+  position: absolute;
+  top: 3.5%;
+  left: 2.7%;
+  display: block;
+  width: 73.3%;
+  height: 35.3%;
+  max-width: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  object-fit: fill;
+  pointer-events: none;
+}
+
+.guest-miner-control-console__fuel {
+  position: absolute;
+  top: 48.5%;
+  left: 2.7%;
+  display: block;
+  width: 73.3%;
+  height: 23.2%;
+  max-width: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  object-fit: fill;
+  pointer-events: none;
+}
+
+.guest-miner-control-slider {
+  position: absolute;
+  display: block;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  pointer-events: none;
+  touch-action: none;
+}
+
+.guest-miner-control-slider--vertical {
+  top: 3.5%;
+  right: 2.8%;
+  width: 14.8%;
+  height: 94%;
+}
+
+.guest-miner-control-slider--horizontal {
+  bottom: 3%;
+  left: 2.7%;
+  width: 73.3%;
+  height: 18.5%;
+}
+
+.guest-miner-control-slider__track {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  object-fit: fill;
+  pointer-events: none;
+}
+
+.guest-miner-control-slider__knob {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  display: block;
+  width: 72%;
+  height: 24.5%;
+  min-width: 0;
+  min-height: 0;
+  max-width: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  outline: 0;
+  background: transparent !important;
+  box-shadow: none !important;
+  cursor: grab;
+  pointer-events: auto;
+  touch-action: none;
+  -webkit-tap-highlight-color: transparent;
+  will-change: transform;
+}
+
+.guest-miner-control-slider--horizontal .guest-miner-control-slider__knob {
+  width: 24.5%;
+  height: 71%;
+}
+
+.guest-miner-control-slider__knob:active { cursor: grabbing; }
+.guest-miner-control-slider__knob:focus-visible {
+  outline: 2px solid rgba(255,255,255,.85);
+  outline-offset: 2px;
+  border-radius: 8px;
+}
+
+.guest-miner-control-slider__knob > img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  object-fit: fill;
+  pointer-events: none;
+}
+
+@media (max-width: 640px) {
+  .guest-miner-control-system {
+    right: max(8px, env(safe-area-inset-right));
+    bottom: max(8px, env(safe-area-inset-bottom));
+    width: min(88vw, 350px);
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .guest-miner-arrow,
   .guest-miner-celestial,
   .guest-miner-cloud,
   .guest-miner-sky {

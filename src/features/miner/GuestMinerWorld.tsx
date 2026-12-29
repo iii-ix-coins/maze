@@ -18,6 +18,7 @@ import { getGuestMinerWorldTime } from './guest-miner-world-time';
 import { buildGuestMinerCloudSpecs, getGuestMinerCloudPosition } from './guest-miner-clouds';
 import { buildGuestMinerDepthHeightBands, getGuestMinerDepthHeightBarMetrics } from './guest-miner-depth-height';
 import { usePlatformWorldClock } from '../../services/time/usePlatformWorldClock';
+import { getGuestMinerDragDirection, clampGuestMinerHandleOffset, GUEST_MINER_CONTINUOUS_MOVE_INTERVAL_MS, type GuestMinerControlAxis } from './guest-miner-controls';
 
 const TILE_SIZE = 50;
 const WORLD_COLUMNS = 27;
@@ -355,6 +356,77 @@ function createInitialMotion(player: PlayerPosition): GuestMinerMotionState {
   };
 }
 
+type MinerDragHandleProps = {
+  axis: GuestMinerControlAxis;
+  onDirectionChange: (direction: Direction | null) => void;
+};
+
+function MinerDragHandle({ axis, onDirectionChange }: MinerDragHandleProps) {
+  const railRef = useRef<HTMLDivElement | null>(null);
+  const dragRef = useRef<{ pointerId: number; start: number; maxTravel: number } | null>(null);
+  const [offsetPx, setOffsetPx] = useState(0);
+  const vertical = axis === 'vertical';
+  const trackSrc = vertical
+    ? '/images/miner/miner%20controls/up-down-track.svg'
+    : '/images/miner/miner%20controls/left-right-track.svg';
+  const knobSrc = vertical
+    ? '/images/miner/miner%20controls/up-down-knob.svg'
+    : '/images/miner/miner%20controls/left-right-knob.svg';
+
+  const handlePointerDown = (event: ReactPointerEvent<HTMLButtonElement>) => {
+    if (event.pointerType === 'mouse' && event.button !== 0) return;
+    const rect = railRef.current?.getBoundingClientRect();
+    if (!rect) return;
+    const start = vertical ? event.clientY : event.clientX;
+    const railLength = vertical ? rect.height : rect.width;
+    dragRef.current = {
+      pointerId: event.pointerId,
+      start,
+      maxTravel: Math.max(16, railLength * 0.34),
+    };
+    event.currentTarget.setPointerCapture(event.pointerId);
+    event.preventDefault();
+  };
+
+  const handlePointerMove = (event: ReactPointerEvent<HTMLButtonElement>) => {
+    const drag = dragRef.current;
+    if (!drag || drag.pointerId !== event.pointerId) return;
+    const current = vertical ? event.clientY : event.clientX;
+    const offset = clampGuestMinerHandleOffset(current - drag.start, drag.maxTravel);
+    setOffsetPx(offset);
+    onDirectionChange(getGuestMinerDragDirection(axis, offset));
+    event.preventDefault();
+  };
+
+  const finishDrag = (event: ReactPointerEvent<HTMLButtonElement>) => {
+    const drag = dragRef.current;
+    if (!drag || drag.pointerId !== event.pointerId) return;
+    dragRef.current = null;
+    setOffsetPx(0);
+    onDirectionChange(null);
+  };
+
+  return (
+    <div ref={railRef} className={`guest-miner-control-slider guest-miner-control-slider--${axis}`}>
+      <img className="guest-miner-control-slider__track" src={trackSrc} alt="" draggable={false} />
+      <button
+        type="button"
+        className="guest-miner-control-slider__knob"
+        style={{ transform: vertical
+          ? `translate(-50%, -50%) translate3d(0, ${offsetPx}px, 0)`
+          : `translate(-50%, -50%) translate3d(${offsetPx}px, 0, 0)` }}
+        onPointerDown={handlePointerDown}
+        onPointerMove={handlePointerMove}
+        onPointerUp={finishDrag}
+        onPointerCancel={finishDrag}
+        aria-label={vertical ? 'Drag and hold the handle up or down to move Amber' : 'Drag and hold the handle left or right to move Amber'}
+      >
+        <img src={knobSrc} alt="" draggable={false} />
+      </button>
+    </div>
+  );
+}
+
 /** Full-screen signed-out Miner surface using world SVGs and eight authored directional SVG drill poses. */
 export function GuestMinerWorld() {
   const [viewport, setViewport] = useState(() => ({ width: window.innerWidth, height: window.innerHeight }));
@@ -378,8 +450,14 @@ export function GuestMinerWorld() {
     [columns, rows, walletPosition.x, walletPosition.y],
   );
   const [tileStates, setTileStates] = useState<Record<string, TileState>>({});
+  const [engineRunning, setEngineRunning] = useState(false);
   const tileStatesRef = useRef<Record<string, TileState>>({});
   const playerRef = useRef<PlayerPosition>(initialPlayer);
+  const engineRunningRef = useRef(false);
+  const heldDirectionRef = useRef<Direction | null>(null);
+  const keyboardDirectionRef = useRef<Direction | null>(null);
+  const movementIntervalRef = useRef<number | null>(null);
+  const actRef = useRef<((direction: Direction) => void) | null>(null);
   const motionRef = useRef<GuestMinerMotionState>(createInitialMotion(initialPlayer));
   const effectsCanvasRef = useRef<HTMLCanvasElement | null>(null);
   const drillSpriteRef = useRef<HTMLImageElement | null>(null);
@@ -609,6 +687,38 @@ export function GuestMinerWorld() {
     bumpAnimationRevision();
   }, [columns, rows, bumpAnimationRevision]);
 
+  const stopContinuousMovement = useCallback(() => {
+    heldDirectionRef.current = null;
+    if (movementIntervalRef.current !== null) {
+      window.clearInterval(movementIntervalRef.current);
+      movementIntervalRef.current = null;
+    }
+  }, []);
+
+  const setEnginePower = useCallback((running: boolean) => {
+    engineRunningRef.current = running;
+    setEngineRunning(running);
+    if (!running) {
+      keyboardDirectionRef.current = null;
+      stopContinuousMovement();
+    }
+  }, [stopContinuousMovement]);
+
+  const beginContinuousMovement = useCallback((direction: Direction) => {
+    if (!engineRunningRef.current || heldDirectionRef.current === direction) return;
+    stopContinuousMovement();
+    heldDirectionRef.current = direction;
+    actRef.current?.(direction);
+    movementIntervalRef.current = window.setInterval(() => {
+      const activeDirection = heldDirectionRef.current;
+      if (!engineRunningRef.current || !activeDirection) {
+        stopContinuousMovement();
+        return;
+      }
+      actRef.current?.(activeDirection);
+    }, GUEST_MINER_CONTINUOUS_MOVE_INTERVAL_MS);
+  }, [stopContinuousMovement]);
+
   const tileMap = useMemo(() => new Map(tiles.map((tile) => [tile.key, tile])), [tiles]);
   const renderedTiles = useMemo(() => tiles.map((tile) => {
     const state = tileStates[tile.key];
@@ -632,6 +742,7 @@ export function GuestMinerWorld() {
   }), [tileStates, tiles]);
 
   const act = useCallback((direction: Direction) => {
+    if (!engineRunningRef.current) return;
     const delta: Record<Direction, [number, number]> = {
       up: [0, -1],
       right: [1, 0],
@@ -646,7 +757,7 @@ export function GuestMinerWorld() {
 
     // The miner may travel along the surface or return to it from underground,
     // but it can never enter the sky rows above the ground line.
-    if (direction === 'up' && currentPlayer.y <= SKY_ROWS - 1) {
+    if (direction === 'up' && currentPlayer.y <= SKY_ROWS) {
       motionRef.current = {
         ...motionRef.current,
         fromX: currentPlayer.x,
@@ -751,27 +862,50 @@ export function GuestMinerWorld() {
     else playerRef.current = { ...currentPlayer, direction };
     bumpAnimationRevision();
   }, [bumpAnimationRevision, columns, rows, tileMap]);
+  actRef.current = act;
 
   useEffect(() => {
+    const keyDirections: Record<string, Direction> = {
+      arrowup: 'up', w: 'up',
+      arrowright: 'right', d: 'right',
+      arrowdown: 'down', s: 'down',
+      arrowleft: 'left', a: 'left',
+    };
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.repeat) return;
       const target = event.target as HTMLElement | null;
       if (target && ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName)) return;
-      const key = event.key.toLowerCase();
-      const direction: Record<string, Direction> = {
-        arrowup: 'up', w: 'up',
-        arrowright: 'right', d: 'right',
-        arrowdown: 'down', s: 'down',
-        arrowleft: 'left', a: 'left',
-      };
-      if (direction[key]) {
-        event.preventDefault();
-        act(direction[key]);
-      }
+      const direction = keyDirections[event.key.toLowerCase()];
+      if (!direction) return;
+      event.preventDefault();
+      if (event.repeat || !engineRunningRef.current) return;
+      keyboardDirectionRef.current = direction;
+      beginContinuousMovement(direction);
+    };
+    const onKeyUp = (event: KeyboardEvent) => {
+      const direction = keyDirections[event.key.toLowerCase()];
+      if (!direction || keyboardDirectionRef.current !== direction) return;
+      keyboardDirectionRef.current = null;
+      stopContinuousMovement();
+    };
+    const onWindowBlur = () => {
+      keyboardDirectionRef.current = null;
+      stopContinuousMovement();
     };
     window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, [act]);
+    window.addEventListener('keyup', onKeyUp);
+    window.addEventListener('blur', onWindowBlur);
+    return () => {
+      window.removeEventListener('keydown', onKeyDown);
+      window.removeEventListener('keyup', onKeyUp);
+      window.removeEventListener('blur', onWindowBlur);
+      stopContinuousMovement();
+    };
+  }, [beginContinuousMovement, stopContinuousMovement]);
+
+  const handleControlDirectionChange = useCallback((direction: Direction | null) => {
+    if (direction) beginContinuousMovement(direction);
+    else stopContinuousMovement();
+  }, [beginContinuousMovement, stopContinuousMovement]);
 
   useEffect(() => {
     const canvas = effectsCanvasRef.current;
@@ -979,13 +1113,33 @@ export function GuestMinerWorld() {
         {gameTime.clockLabel}
       </div>
 
-      <div className="guest-miner-controls" aria-label="Movement and mining controls">
-        <div className="guest-miner-dpad">
-          <button type="button" className="guest-miner-arrow guest-miner-arrow--up" onClick={() => act('up')} aria-label="Move and drill up" />
-          <button type="button" className="guest-miner-arrow guest-miner-arrow--right" onClick={() => act('right')} aria-label="Move and drill right" />
-          <button type="button" className="guest-miner-arrow guest-miner-arrow--down" onClick={() => act('down')} aria-label="Move and drill down" />
-          <button type="button" className="guest-miner-arrow guest-miner-arrow--left" onClick={() => act('left')} aria-label="Move and drill left" />
+      <div className="guest-miner-control-system" aria-label="Amber engine and movement controls">
+        <div className="guest-miner-control-system__power-bar" aria-label="Amber engine start and stop">
+          <img
+            src={engineRunning
+              ? '/images/miner/miner%20controls/start-stop-turn-on.svg'
+              : '/images/miner/miner%20controls/start-stop-turn-off.svg'}
+            alt=""
+            draggable={false}
+          />
+          <button type="button" className="guest-miner-control-system__power-zone guest-miner-control-system__power-zone--start" onClick={() => setEnginePower(true)} aria-label="Start Amber engine" aria-pressed={engineRunning} />
+          <button type="button" className="guest-miner-control-system__power-zone guest-miner-control-system__power-zone--stop" onClick={() => setEnginePower(false)} aria-label="Stop Amber engine" aria-pressed={!engineRunning} />
         </div>
+        <div className="guest-miner-control-console" aria-label={`Amber engine status and movement controls; engine ${engineRunning ? 'running' : 'stopped'}`}>
+          <img className="guest-miner-control-console__background" src="/images/miner/miner%20controls/controls-background.svg" alt="" draggable={false} />
+          <img
+            className="guest-miner-control-console__power-status"
+            src={engineRunning
+              ? '/images/miner/miner%20controls/start-stop-turn-on.svg'
+              : '/images/miner/miner%20controls/start-stop-turn-off.svg'}
+            alt=""
+            draggable={false}
+          />
+          <img className="guest-miner-control-console__fuel" src="/images/miner/miner%20controls/fuel.svg" alt="Fuel gauge" draggable={false} />
+          <MinerDragHandle axis="vertical" onDirectionChange={handleControlDirectionChange} />
+          <MinerDragHandle axis="horizontal" onDirectionChange={handleControlDirectionChange} />
+        </div>
+        <span className="sr-only" aria-live="polite">Amber engine {engineRunning ? 'running' : 'stopped'}</span>
       </div>
     </section>
   );
