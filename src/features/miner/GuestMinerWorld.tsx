@@ -18,6 +18,7 @@ import { getGuestMinerWorldTime } from './guest-miner-world-time';
 import { buildGuestMinerCloudSpecs, getGuestMinerCloudPosition } from './guest-miner-clouds';
 import { buildGuestMinerDepthHeightBands, getGuestMinerDepthHeightBarMetrics } from './guest-miner-depth-height';
 import { usePlatformWorldClock } from '../../services/time/usePlatformWorldClock';
+import { AmberAudioController } from './amber-audio-controller';
 import { getGuestMinerDragDirection, clampGuestMinerHandleOffset, GUEST_MINER_CONTINUOUS_MOVE_INTERVAL_MS, type GuestMinerControlAxis } from './guest-miner-controls';
 
 const TILE_SIZE = 50;
@@ -466,6 +467,7 @@ export function GuestMinerWorld() {
   );
   const [tileStates, setTileStates] = useState<Record<string, TileState>>({});
   const [engineRunning, setEngineRunning] = useState(false);
+  const amberAudioRef = useRef<AmberAudioController | null>(null);
   const tileStatesRef = useRef<Record<string, TileState>>({});
   const playerRef = useRef<PlayerPosition>(initialPlayer);
   const engineRunningRef = useRef(false);
@@ -498,6 +500,17 @@ export function GuestMinerWorld() {
 
   const bumpAnimationRevision = useCallback(() => {
     setAnimationRevision((revision) => revision + 1);
+  }, []);
+
+  const ensureAmberAudioController = useCallback(() => {
+    if (!amberAudioRef.current) {
+      const controller = new AmberAudioController();
+      amberAudioRef.current = controller;
+      void controller.preload().catch((error) => {
+        console.warn('[Amber audio] Audio assets could not be preloaded.', error);
+      });
+    }
+    return amberAudioRef.current;
   }, []);
 
   const applyCamera = useCallback((nextCamera: CameraTransform) => {
@@ -533,6 +546,16 @@ export function GuestMinerWorld() {
     }
     renderDrillFrameRef.current?.(performance.now());
   }, [rows, viewport.height, viewport.width]);
+
+  // Audio files are prefetched while the world loads, but playback remains
+  // completely silent until the user explicitly presses START.
+  useEffect(() => {
+    const controller = ensureAmberAudioController();
+    return () => {
+      controller?.dispose();
+      if (amberAudioRef.current === controller) amberAudioRef.current = null;
+    };
+  }, [ensureAmberAudioController]);
 
   // Keep the most recent UTC/server sample available to the visual animation
   // loop without causing the terrain grid to re-render on every animation frame.
@@ -729,16 +752,26 @@ export function GuestMinerWorld() {
       window.clearInterval(movementIntervalRef.current);
       movementIntervalRef.current = null;
     }
+    // The travel layer fades out, while the engine idle loop continues.
+    amberAudioRef.current?.setMovementActive(false);
   }, []);
 
   const setEnginePower = useCallback((running: boolean) => {
+    // Ignore duplicate presses so START/STOP one-shots never restart accidentally.
+    if (engineRunningRef.current === running) return;
+
     engineRunningRef.current = running;
     setEngineRunning(running);
-    if (!running) {
-      keyboardDirectionRef.current = null;
-      stopContinuousMovement();
+    if (running) {
+      // Called directly from the START button gesture to unlock Web Audio.
+      ensureAmberAudioController()?.start();
+      return;
     }
-  }, [stopContinuousMovement]);
+
+    keyboardDirectionRef.current = null;
+    stopContinuousMovement();
+    amberAudioRef.current?.stop();
+  }, [ensureAmberAudioController, stopContinuousMovement]);
 
   const beginContinuousMovement = useCallback((direction: Direction) => {
     if (!engineRunningRef.current || heldDirectionRef.current === direction) return;
@@ -778,7 +811,10 @@ export function GuestMinerWorld() {
   }), [tileStates, tiles]);
 
   const act = useCallback((direction: Direction) => {
-    if (!engineRunningRef.current) return;
+    if (!engineRunningRef.current) {
+      amberAudioRef.current?.setMovementActive(false);
+      return;
+    }
     const delta: Record<Direction, [number, number]> = {
       up: [0, -1],
       right: [1, 0],
@@ -794,6 +830,7 @@ export function GuestMinerWorld() {
     // The miner may travel along the surface or return to it from underground,
     // but it can never enter the sky rows above the ground line.
     if (direction === 'up' && currentPlayer.y <= SKY_ROWS) {
+      amberAudioRef.current?.setMovementActive(false);
       motionRef.current = {
         ...motionRef.current,
         fromX: currentPlayer.x,
@@ -813,6 +850,7 @@ export function GuestMinerWorld() {
     }
 
     if (x < 0 || x >= columns || y < 0 || y >= rows) {
+      amberAudioRef.current?.setMovementActive(false);
       motionRef.current = {
         ...motionRef.current,
         fromX: currentPlayer.x,
@@ -835,6 +873,9 @@ export function GuestMinerWorld() {
     const tile = tileMap.get(key);
     const tileState = tileStatesRef.current[key];
     if (!tile || tileState?.destroyed) {
+      // Excavation movement sound is layered over the idle engine only while
+      // the vehicle is actually travelling through a cleared cell.
+      amberAudioRef.current?.setMovementActive(true);
       const nextPlayer = { x, y, direction };
       motionRef.current = {
         fromX: currentPlayer.x,
@@ -854,6 +895,8 @@ export function GuestMinerWorld() {
     }
 
     if (tile.kind === 'wallet') {
+      // The travel layer is silenced during every drilling action.
+      amberAudioRef.current?.setMovementActive(false);
       // A strike is the only activation path. The image itself has no pointer handler.
       motionRef.current = {
         fromX: currentPlayer.x,
@@ -876,6 +919,9 @@ export function GuestMinerWorld() {
       return;
     }
 
+    // Drilling is intentionally silent apart from the persistent idle engine.
+    // Dedicated soil/stone drill sounds will be added in a later audio pass.
+    amberAudioRef.current?.setMovementActive(false);
     const hits = (tileState?.hits ?? 0) + 1;
     const destroyed = hits >= tile.hardness;
     const nextTileStates = { ...tileStatesRef.current, [key]: { hits, destroyed } };
