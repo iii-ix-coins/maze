@@ -3,6 +3,7 @@ import {
   GUEST_DRILL_ACTION_DURATION,
   GUEST_DRILL_MOVE_DURATION,
   getGuestDrillGroundedAnchorY,
+  getGuestDrillCeilingAnchoredAnchorY,
   getGuestDrillImpactProgress,
   getGuestDrillSpriteKey,
   getGuestDrillSpriteLayout,
@@ -94,5 +95,17 @@ describe('guest Miner directional 2D drill sprites', () => {
         expect(anchorY + layout.floorOffsetY).toBeCloseTo(300, 6);
       }
     }
+  });
+
+  it('pins the chassis to the top face of the lower block while travelling', () => {
+    const layout = getGuestDrillSpriteLayout('move-right', 50, 192.693, 257.1);
+    const anchorY = getGuestDrillGroundedAnchorY(7, 50, layout.floorOffsetY);
+    expect(anchorY + layout.floorOffsetY).toBeCloseTo(400, 6);
+  });
+
+  it('pins the drill SVG top to the underside of an upper block while drilling upward', () => {
+    const layout = getGuestDrillSpriteLayout('blow-up', 50, 192.693, 307.1);
+    const anchorY = getGuestDrillCeilingAnchoredAnchorY(7, 50, layout.anchorY);
+    expect(anchorY - layout.anchorY).toBeCloseTo(350, 6);
   });
 });

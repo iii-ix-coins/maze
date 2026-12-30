@@ -2,7 +2,10 @@ import { describe, expect, it } from 'vitest';
 import {
   clampGuestMinerHandleOffset,
   getGuestMinerDragDirection,
+  getGuestMinerHandleSpeedFactor,
+  advanceGuestMinerMovementAccumulator,
   GUEST_MINER_CONTINUOUS_MOVE_INTERVAL_MS,
+  GUEST_MINER_MIN_HANDLE_SPEED_FACTOR,
 } from './guest-miner-controls';
 
 describe('guest Miner controls', () => {
@@ -28,5 +31,26 @@ describe('guest Miner controls', () => {
   it('repeats movement slightly slower than the 260ms sprite travel cycle', () => {
     expect(GUEST_MINER_CONTINUOUS_MOVE_INTERVAL_MS).toBeGreaterThan(260);
     expect(GUEST_MINER_CONTINUOUS_MOVE_INTERVAL_MS).toBeLessThan(320);
+  });
+
+  it('scales handle movement smoothly from 50% to 100% speed', () => {
+    expect(getGuestMinerHandleSpeedFactor(0, 100)).toBe(0.5);
+    expect(getGuestMinerHandleSpeedFactor(50, 100)).toBe(0.75);
+    expect(getGuestMinerHandleSpeedFactor(100, 100)).toBe(1);
+    expect(GUEST_MINER_MIN_HANDLE_SPEED_FACTOR).toBe(0.5);
+  });
+
+  it('keeps keyboard speed at maximum and accumulates fractional handle ticks', () => {
+    let accumulator = 0;
+    const movements: boolean[] = [];
+    for (let tick = 0; tick < 4; tick += 1) {
+      const result = advanceGuestMinerMovementAccumulator(accumulator, 0.5);
+      movements.push(result.shouldMove);
+      accumulator = result.accumulator;
+    }
+    expect(movements).toEqual([false, true, false, true]);
+
+    const keyboardTick = advanceGuestMinerMovementAccumulator(0, 1);
+    expect(keyboardTick).toEqual({ shouldMove: true, accumulator: 0 });
   });
 });

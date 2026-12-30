@@ -3,6 +3,7 @@ import { WalletConnectButton } from '../../platform/wallet/WalletConnectButton';
 import {
   GUEST_DRILL_ACTION_DURATION,
   GUEST_DRILL_MOVE_DURATION,
+  getGuestDrillCeilingAnchoredAnchorY,
   getGuestDrillGroundedAnchorY,
   getGuestDrillImpactProgress,
   getGuestDrillSpriteKey,
@@ -19,7 +20,15 @@ import { buildGuestMinerCloudSpecs, getGuestMinerCloudPosition } from './guest-m
 import { buildGuestMinerDepthHeightBands, getGuestMinerDepthHeightBarMetrics } from './guest-miner-depth-height';
 import { usePlatformWorldClock } from '../../services/time/usePlatformWorldClock';
 import { AmberAudioController } from './amber-audio-controller';
-import { getGuestMinerDragDirection, clampGuestMinerHandleOffset, GUEST_MINER_CONTINUOUS_MOVE_INTERVAL_MS, type GuestMinerControlAxis } from './guest-miner-controls';
+import {
+  advanceGuestMinerMovementAccumulator,
+  getGuestMinerDragDirection,
+  getGuestMinerHandleSpeedFactor,
+  clampGuestMinerHandleOffset,
+  GUEST_MINER_CONTINUOUS_MOVE_INTERVAL_MS,
+  type GuestMinerControlAxis,
+} from './guest-miner-controls';
+import { canGuestMinerMoveUp, getGuestMinerCameraFollowTarget } from './guest-miner-camera';
 
 const TILE_SIZE = 50;
 const WORLD_COLUMNS = 27;
@@ -318,9 +327,13 @@ function drawGuestDrillMachine(
     ? Math.sin(actionAge / 15) * 0.8
     : moving ? Math.sin(movementAge / 23) * 0.45 : 0;
   const centerX = (x + 0.5) * tileSize + directionX * travel + chassisShake;
-  // Keep the crawler's contact line pinned to the current tile floor: no vertical bob,
-  // upward strike travel or tilt is allowed to lift the vehicle off the ground.
-  const centerY = getGuestDrillGroundedAnchorY(y, tileSize, floorOffsetY);
+  // Horizontal/downward movement rests exactly on the upper face of the lower
+  // block. While stationary drilling upward, the drill's top edge meets the
+  // underside of the block above instead of leaving a visible gap.
+  const ceilingAnchored = drilling && motion.direction === 'up' && !hasMovement;
+  const centerY = ceilingAnchored
+    ? getGuestDrillCeilingAnchoredAnchorY(y, tileSize, spriteLayout.anchorY)
+    : getGuestDrillGroundedAnchorY(y, tileSize, floorOffsetY);
 
   const placement = getGuestDrillScreenPlacement(spriteLayout, centerX, centerY, camera);
   if (imageElement.src !== sprite.src) imageElement.src = sprite.src;
@@ -340,7 +353,7 @@ function drawGuestDrillMachine(
   ctx.globalAlpha = 0.18;
   ctx.fillStyle = '#090909';
   ctx.beginPath();
-  ctx.ellipse(centerX, centerY + floorOffsetY + 0.8, chassisWidth * 0.36, tileSize * 0.045, 0, 0, Math.PI * 2);
+  ctx.ellipse(centerX, centerY + floorOffsetY - 0.35, chassisWidth * 0.36, tileSize * 0.045, 0, 0, Math.PI * 2);
   ctx.fill();
   ctx.restore();
   drawGuestDrillImpact(ctx, time, motion, tileSize, reduceMotion);
@@ -374,14 +387,24 @@ function createInitialMotion(player: PlayerPosition): GuestMinerMotionState {
 
 type MinerDragHandleProps = {
   axis: GuestMinerControlAxis;
-  onDirectionChange: (direction: Direction | null) => void;
+  engineRunning: boolean;
+  keyboardDirection: Direction | null;
+  onDirectionChange: (direction: Direction | null, speedFactor: number) => void;
 };
 
-function MinerDragHandle({ axis, onDirectionChange }: MinerDragHandleProps) {
+function MinerDragHandle({ axis, engineRunning, keyboardDirection, onDirectionChange }: MinerDragHandleProps) {
   const railRef = useRef<HTMLDivElement | null>(null);
   const dragRef = useRef<{ pointerId: number; start: number; maxTravel: number } | null>(null);
   const [offsetPx, setOffsetPx] = useState(0);
+  const [maxTravelPx, setMaxTravelPx] = useState(16);
   const vertical = axis === 'vertical';
+  const axisKeyboardDirection = vertical
+    ? (keyboardDirection === 'up' || keyboardDirection === 'down' ? keyboardDirection : null)
+    : (keyboardDirection === 'left' || keyboardDirection === 'right' ? keyboardDirection : null);
+  const keyboardOffset = axisKeyboardDirection
+    ? (axisKeyboardDirection === 'up' || axisKeyboardDirection === 'left' ? -maxTravelPx : maxTravelPx)
+    : null;
+  const renderedOffset = engineRunning && keyboardOffset !== null ? keyboardOffset : (engineRunning ? offsetPx : 0);
   const trackSrc = vertical
     ? '/images/miner/miner%20controls/up-down-track.svg'
     : '/images/miner/miner%20controls/left-right-track.svg';
@@ -389,7 +412,34 @@ function MinerDragHandle({ axis, onDirectionChange }: MinerDragHandleProps) {
     ? '/images/miner/miner%20controls/up-down-knob.svg'
     : '/images/miner/miner%20controls/left-right-knob.svg';
 
+  useEffect(() => {
+    const rail = railRef.current;
+    if (!rail) return undefined;
+    const measure = () => {
+      const rect = rail.getBoundingClientRect();
+      const travel = (vertical ? rect.height : rect.width) * 0.34;
+      setMaxTravelPx(Math.max(16, travel));
+    };
+    measure();
+    const observer = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(measure) : null;
+    observer?.observe(rail);
+    window.addEventListener('resize', measure, { passive: true });
+    return () => {
+      observer?.disconnect();
+      window.removeEventListener('resize', measure);
+    };
+  }, [vertical]);
+
+  useEffect(() => {
+    if (!engineRunning) {
+      dragRef.current = null;
+      setOffsetPx(0);
+      onDirectionChange(null, 0);
+    }
+  }, [engineRunning, onDirectionChange]);
+
   const handlePointerDown = (event: ReactPointerEvent<HTMLButtonElement>) => {
+    if (!engineRunning) return;
     if (event.pointerType === 'mouse' && event.button !== 0) return;
     const rect = railRef.current?.getBoundingClientRect();
     if (!rect) return;
@@ -398,7 +448,7 @@ function MinerDragHandle({ axis, onDirectionChange }: MinerDragHandleProps) {
     dragRef.current = {
       pointerId: event.pointerId,
       start,
-      maxTravel: Math.max(16, railLength * 0.34),
+      maxTravel: maxTravelPx || Math.max(16, railLength * 0.34),
     };
     event.currentTarget.setPointerCapture(event.pointerId);
     event.preventDefault();
@@ -410,7 +460,8 @@ function MinerDragHandle({ axis, onDirectionChange }: MinerDragHandleProps) {
     const current = vertical ? event.clientY : event.clientX;
     const offset = clampGuestMinerHandleOffset(current - drag.start, drag.maxTravel);
     setOffsetPx(offset);
-    onDirectionChange(getGuestMinerDragDirection(axis, offset));
+    const direction = getGuestMinerDragDirection(axis, offset);
+    onDirectionChange(direction, direction ? getGuestMinerHandleSpeedFactor(offset, drag.maxTravel) : 0);
     event.preventDefault();
   };
 
@@ -419,7 +470,7 @@ function MinerDragHandle({ axis, onDirectionChange }: MinerDragHandleProps) {
     if (!drag || drag.pointerId !== event.pointerId) return;
     dragRef.current = null;
     setOffsetPx(0);
-    onDirectionChange(null);
+    onDirectionChange(null, 0);
   };
 
   return (
@@ -428,9 +479,11 @@ function MinerDragHandle({ axis, onDirectionChange }: MinerDragHandleProps) {
       <button
         type="button"
         className="guest-miner-control-slider__knob"
+        disabled={!engineRunning}
+        aria-disabled={!engineRunning}
         style={{ transform: vertical
-          ? `translate(-50%, -50%) translate3d(0, ${offsetPx}px, 0)`
-          : `translate(-50%, -50%) translate3d(${offsetPx}px, 0, 0)` }}
+          ? `translate(-50%, -50%) translate3d(0, ${renderedOffset}px, 0)`
+          : `translate(-50%, -50%) translate3d(${renderedOffset}px, 0, 0)` }}
         onPointerDown={handlePointerDown}
         onPointerMove={handlePointerMove}
         onPointerUp={finishDrag}
@@ -467,12 +520,15 @@ export function GuestMinerWorld() {
   );
   const [tileStates, setTileStates] = useState<Record<string, TileState>>({});
   const [engineRunning, setEngineRunning] = useState(false);
+  const [keyboardDirection, setKeyboardDirection] = useState<Direction | null>(null);
   const amberAudioRef = useRef<AmberAudioController | null>(null);
   const tileStatesRef = useRef<Record<string, TileState>>({});
   const playerRef = useRef<PlayerPosition>(initialPlayer);
   const engineRunningRef = useRef(false);
   const heldDirectionRef = useRef<Direction | null>(null);
   const keyboardDirectionRef = useRef<Direction | null>(null);
+  const movementSpeedFactorRef = useRef(1);
+  const movementAccumulatorRef = useRef(0);
   const movementIntervalRef = useRef<number | null>(null);
   const actRef = useRef<((direction: Direction) => void) | null>(null);
   const motionRef = useRef<GuestMinerMotionState>(createInitialMotion(initialPlayer));
@@ -491,6 +547,7 @@ export function GuestMinerWorld() {
   const depthHeightBarRef = useRef<HTMLDivElement | null>(null);
   const depthHeightWorldRef = useRef<HTMLDivElement | null>(null);
   const cameraRef = useRef<CameraTransform>(getInitialCamera(viewport, initialPlayer, rows));
+  const cameraFollowActiveRef = useRef(false);
   const initialRulerMetrics = getGuestMinerDepthHeightBarMetrics(cameraRef.current.scale, viewport.width, INITIAL_VISIBLE_COLUMNS, TILE_SIZE);
   const activePointersRef = useRef(new Map<number, PointerPoint>());
   const gestureRef = useRef<CameraGesture | null>(null);
@@ -741,6 +798,7 @@ export function GuestMinerWorld() {
     tileStatesRef.current = {};
     playerRef.current = nextPlayer;
     motionRef.current = createInitialMotion(nextPlayer);
+    cameraFollowActiveRef.current = false;
     walletHitCooldownRef.current = Number.NEGATIVE_INFINITY;
     setTileStates({});
     bumpAnimationRevision();
@@ -748,6 +806,8 @@ export function GuestMinerWorld() {
 
   const stopContinuousMovement = useCallback(() => {
     heldDirectionRef.current = null;
+    movementSpeedFactorRef.current = 1;
+    movementAccumulatorRef.current = 0;
     if (movementIntervalRef.current !== null) {
       window.clearInterval(movementIntervalRef.current);
       movementIntervalRef.current = null;
@@ -769,14 +829,21 @@ export function GuestMinerWorld() {
     }
 
     keyboardDirectionRef.current = null;
+    setKeyboardDirection(null);
     stopContinuousMovement();
     amberAudioRef.current?.stop();
   }, [ensureAmberAudioController, stopContinuousMovement]);
 
-  const beginContinuousMovement = useCallback((direction: Direction) => {
-    if (!engineRunningRef.current || heldDirectionRef.current === direction) return;
+  const beginContinuousMovement = useCallback((direction: Direction, speedFactor = 1) => {
+    if (!engineRunningRef.current) return;
+    const safeSpeed = Math.min(1, Math.max(0.5, Number.isFinite(speedFactor) ? speedFactor : 1));
+    if (heldDirectionRef.current === direction) {
+      movementSpeedFactorRef.current = safeSpeed;
+      return;
+    }
     stopContinuousMovement();
     heldDirectionRef.current = direction;
+    movementSpeedFactorRef.current = safeSpeed;
     actRef.current?.(direction);
     movementIntervalRef.current = window.setInterval(() => {
       const activeDirection = heldDirectionRef.current;
@@ -784,7 +851,12 @@ export function GuestMinerWorld() {
         stopContinuousMovement();
         return;
       }
-      actRef.current?.(activeDirection);
+      const step = advanceGuestMinerMovementAccumulator(
+        movementAccumulatorRef.current,
+        movementSpeedFactorRef.current,
+      );
+      movementAccumulatorRef.current = step.accumulator;
+      if (step.shouldMove) actRef.current?.(activeDirection);
     }, GUEST_MINER_CONTINUOUS_MOVE_INTERVAL_MS);
   }, [stopContinuousMovement]);
 
@@ -829,7 +901,7 @@ export function GuestMinerWorld() {
 
     // The miner may travel along the surface or return to it from underground,
     // but it can never enter the sky rows above the ground line.
-    if (direction === 'up' && currentPlayer.y <= SKY_ROWS) {
+    if (direction === 'up' && !canGuestMinerMoveUp(currentPlayer.y, SKY_ROWS)) {
       amberAudioRef.current?.setMovementActive(false);
       motionRef.current = {
         ...motionRef.current,
@@ -890,6 +962,7 @@ export function GuestMinerWorld() {
         targetY: y,
       };
       playerRef.current = nextPlayer;
+      cameraFollowActiveRef.current = true;
       bumpAnimationRevision();
       return;
     }
@@ -940,7 +1013,10 @@ export function GuestMinerWorld() {
       targetX: x,
       targetY: y,
     };
-    if (destroyed) playerRef.current = { x, y, direction };
+    if (destroyed) {
+      playerRef.current = { x, y, direction };
+      cameraFollowActiveRef.current = true;
+    }
     else playerRef.current = { ...currentPlayer, direction };
     bumpAnimationRevision();
   }, [bumpAnimationRevision, columns, rows, tileMap]);
@@ -961,16 +1037,19 @@ export function GuestMinerWorld() {
       event.preventDefault();
       if (event.repeat || !engineRunningRef.current) return;
       keyboardDirectionRef.current = direction;
-      beginContinuousMovement(direction);
+      setKeyboardDirection(direction);
+      beginContinuousMovement(direction, 1);
     };
     const onKeyUp = (event: KeyboardEvent) => {
       const direction = keyDirections[event.key.toLowerCase()];
       if (!direction || keyboardDirectionRef.current !== direction) return;
       keyboardDirectionRef.current = null;
+      setKeyboardDirection(null);
       stopContinuousMovement();
     };
     const onWindowBlur = () => {
       keyboardDirectionRef.current = null;
+      setKeyboardDirection(null);
       stopContinuousMovement();
     };
     window.addEventListener('keydown', onKeyDown);
@@ -984,8 +1063,9 @@ export function GuestMinerWorld() {
     };
   }, [beginContinuousMovement, stopContinuousMovement]);
 
-  const handleControlDirectionChange = useCallback((direction: Direction | null) => {
-    if (direction) beginContinuousMovement(direction);
+  const handleControlDirectionChange = useCallback((direction: Direction | null, speedFactor: number) => {
+    if (!engineRunningRef.current) return;
+    if (direction) beginContinuousMovement(direction, speedFactor);
     else stopContinuousMovement();
   }, [beginContinuousMovement, stopContinuousMovement]);
 
@@ -1019,7 +1099,7 @@ export function GuestMinerWorld() {
       const moving = (motion.fromX !== motion.toX || motion.fromY !== motion.toY)
         && movementAge < GUEST_DRILL_MOVE_DURATION;
       const drilling = motion.action === 'mine' && actionAge < GUEST_DRILL_ACTION_DURATION;
-      const animating = !reduceMotion && (moving || drilling);
+      const animating = !reduceMotion && (moving || drilling || cameraFollowActiveRef.current);
       const shouldPaint = forcePaint || reduceMotion || animating || wasAnimating || lastPaint === 0;
 
       if (shouldPaint) {
@@ -1027,7 +1107,30 @@ export function GuestMinerWorld() {
         const eased = 1 - Math.pow(1 - movementProgress, 3);
         const playerX = motion.fromX + (motion.toX - motion.fromX) * eased;
         const playerY = motion.fromY + (motion.toY - motion.fromY) * eased;
-        const camera = cameraRef.current;
+        let camera = cameraRef.current;
+
+        if (cameraFollowActiveRef.current) {
+          const rulerWidth = getRulerGutterWidth(camera.scale, viewport.width);
+          const followTarget = getGuestMinerCameraFollowTarget({
+            camera,
+            player: { x: playerX, y: playerY },
+            viewport,
+            rulerWidth,
+            tileSize: TILE_SIZE,
+          });
+          const followedCamera = clampCamera(followTarget, viewport, rows);
+          cameraRef.current = followedCamera;
+          camera = followedCamera;
+          cameraLayerRef.current?.style.setProperty(
+            'transform',
+            `translate3d(${camera.x}px, ${camera.y}px, 0) scale(${camera.scale})`,
+          );
+          depthHeightWorldRef.current?.style.setProperty(
+            'transform',
+            `translate3d(0, ${camera.y}px, 0) scaleY(${camera.scale})`,
+          );
+          if (!moving || reduceMotion) cameraFollowActiveRef.current = false;
+        }
 
         // Clear in backing-store pixels, then draw effects through the current
         // camera matrix. The vehicle itself is an SVG DOM image at screen size.
@@ -1071,7 +1174,10 @@ export function GuestMinerWorld() {
   }, [animationRevision, columns, rows, viewport.width, viewport.height]);
 
   return (
-    <section className="route-view guest-miner-world" aria-label="Miner world">
+    <section
+      className={`route-view guest-miner-world${engineRunning ? ' is-engine-running' : ' is-engine-off'}`}
+      aria-label="Miner world"
+    >
       <div
         ref={stageRef}
         className="guest-miner-stage"
@@ -1202,7 +1308,10 @@ export function GuestMinerWorld() {
         {gameTime.clockLabel}
       </div>
 
-      <div className="guest-miner-control-system" aria-label="Amber engine and movement controls">
+      <div
+        className={`guest-miner-control-system${engineRunning ? ' is-engine-running' : ' is-engine-off'}`}
+        aria-label="Amber engine and movement controls"
+      >
         <div className="guest-miner-control-console" aria-label={`Amber engine and movement controls; engine ${engineRunning ? 'running' : 'stopped'}`}>
           <img className="guest-miner-control-console__background" src="/images/miner/miner%20controls/controls-background.svg" alt="" draggable={false} />
           <div className="guest-miner-control-console__power-control" aria-label="Amber engine start and stop">
@@ -1218,8 +1327,18 @@ export function GuestMinerWorld() {
             <button type="button" className="guest-miner-control-system__power-zone guest-miner-control-system__power-zone--stop" onClick={() => setEnginePower(false)} aria-label="Stop Amber engine" aria-pressed={!engineRunning} />
           </div>
           <img className="guest-miner-control-console__fuel" src="/images/miner/miner%20controls/fuel.svg" alt="Fuel gauge" draggable={false} />
-          <MinerDragHandle axis="vertical" onDirectionChange={handleControlDirectionChange} />
-          <MinerDragHandle axis="horizontal" onDirectionChange={handleControlDirectionChange} />
+        <MinerDragHandle
+          axis="vertical"
+          engineRunning={engineRunning}
+          keyboardDirection={keyboardDirection}
+          onDirectionChange={handleControlDirectionChange}
+        />
+        <MinerDragHandle
+          axis="horizontal"
+          engineRunning={engineRunning}
+          keyboardDirection={keyboardDirection}
+          onDirectionChange={handleControlDirectionChange}
+        />
         </div>
         <span className="sr-only" aria-live="polite">Amber engine {engineRunning ? 'running' : 'stopped'}</span>
       </div>

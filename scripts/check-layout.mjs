@@ -96,7 +96,7 @@ if (!guestMiner.includes('getGuestDrillGroundedAnchorY(y, tileSize, floorOffsetY
 if (!guestMiner.includes("random() < 0.10 ? 'stone' : 'soil'") || !guestMiner.includes("'/images/world/soil.svg'") || !guestMiner.includes("'/images/world/stone.svg'")) {
   errors.push('Guest Miner underground must use only the 90% soil / 10% stone SVG material mix');
 }
-if (!guestMiner.includes('currentPlayer.y <= SKY_ROWS')) errors.push('Guest Miner must block upward movement above the surface');
+if (!guestMiner.includes('!canGuestMinerMoveUp(currentPlayer.y, SKY_ROWS)')) errors.push('Guest Miner must allow returning to the surface while blocking upward travel into the sky');
 if (guestMiner.includes('directionY * travel + bob') || guestMiner.includes('getGuestDrillBob(')) errors.push('Guest Miner machine must not use vertical bob or strike travel that can lift it off the ground');
 if (!guestMiner.includes('getGuestMinerWorldTime') || !guestMiner.includes('guest-miner-clock') || !guestMiner.includes('usePlatformWorldClock')) errors.push('Guest Miner must use the shared platform clock and independent HUD');
 if (!platformClockService.includes('getPlatformWorldClockSnapshot') || !platformClockHook.includes('API_PATHS.platformClock') || !platformClockHook.includes("cache: 'no-store'") || !guestMiner.includes('clockDisplayRef') || !guestMiner.includes('requestAnimationFrame(animateSky)')) errors.push('Platform world time must use a no-cache server clock and animation-frame-based absolute minute boundaries');

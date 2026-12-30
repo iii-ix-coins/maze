@@ -13,6 +13,17 @@
   -webkit-user-select: none;
 }
 
+/* A stopped engine gently dims the playfield and repeatedly directs attention
+   to the Start/Stop panel without obscuring the controls or the game clock. */
+.guest-miner-world.is-engine-off::after {
+  content: "";
+  position: absolute;
+  z-index: 13;
+  inset: 0;
+  background: rgba(0, 0, 0, .13);
+  pointer-events: none;
+}
+
 /* The stage is the fixed viewport; the world camera moves only its own child layer. */
 .guest-miner-stage {
   position: absolute;
@@ -294,6 +305,26 @@
   pointer-events: none;
 }
 
+.guest-miner-control-system.is-engine-off .guest-miner-control-console__power-control {
+  animation: amber-power-attention 2.8s ease-in-out infinite;
+  transform-origin: center;
+}
+
+.guest-miner-control-system.is-engine-off .guest-miner-control-slider {
+  opacity: .5;
+  pointer-events: none;
+}
+
+.guest-miner-control-system.is-engine-running .guest-miner-control-slider {
+  opacity: 1;
+  pointer-events: none;
+}
+
+@keyframes amber-power-attention {
+  0%, 100% { opacity: 1; }
+  50% { opacity: .7; }
+}
+
 .guest-miner-control-console__power-status {
   position: absolute;
   inset: 0;
@@ -413,6 +444,10 @@
   will-change: transform;
 }
 
+.guest-miner-control-slider__knob:disabled {
+  cursor: default;
+}
+
 .guest-miner-control-slider--horizontal .guest-miner-control-slider__knob {
   width: 24.5%;
   height: 71%;
@@ -451,6 +486,11 @@
   .guest-miner-cloud,
   .guest-miner-sky {
     transition-duration: 0.01ms;
+  }
+
+  .guest-miner-control-system.is-engine-off .guest-miner-control-console__power-control {
+    animation: none;
+    opacity: .82;
   }
 }
 

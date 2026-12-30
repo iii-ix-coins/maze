@@ -53,6 +53,18 @@ export function getGuestDrillGroundedAnchorY(tileY: number, tileSize: number, fl
   return (tileY + 1) * tileSize - floorOffsetY;
 }
 
+/**
+ * Places the top of the drill SVG exactly on the lower face of the block above
+ * while Amber is stationary and actively drilling upward.
+ */
+export function getGuestDrillCeilingAnchoredAnchorY(
+  tileY: number,
+  tileSize: number,
+  spriteAnchorY: number,
+): number {
+  return tileY * tileSize + spriteAnchorY;
+}
+
 /** A short, eased travel cycle for the 2D drill pose when the drill bites into a tile. */
 export const GUEST_DRILL_MOVE_DURATION = 260;
 export const GUEST_DRILL_ACTION_DURATION = 540;
