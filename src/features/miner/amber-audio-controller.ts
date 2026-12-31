@@ -15,6 +15,8 @@ export const AMBER_AUDIO_URLS = {
   engine: '/audio/amber/turn-on.ogg',
   movement: '/audio/amber/excavation.ogg',
   stop: '/audio/amber/stop.ogg',
+  soil: '/audio/amber/soil.ogg',
+  stone: '/audio/amber/stone.ogg',
 } as const;
 
 /** MP3 fallback keeps Web Audio decoding available on Safari/iOS versions without OGG Vorbis support. */
@@ -23,11 +25,14 @@ export const AMBER_AUDIO_FALLBACK_URLS = {
   engine: '/audio/amber/turn-on.mp3',
   movement: '/audio/amber/excavation.mp3',
   stop: '/audio/amber/stop.mp3',
+  soil: '/audio/amber/soil.mp3',
+  stone: '/audio/amber/stone.mp3',
 } as const;
 
 export type AmberAudioAsset = keyof typeof AMBER_AUDIO_URLS;
 type AmberAudioFormat = 'ogg' | 'mp3';
 
+export type AmberDrillMaterial = 'soil' | 'stone';
 type DecodedAssets = Record<AmberAudioAsset, AudioBuffer>;
 type LoopHandle = { source: AudioBufferSourceNode; gain: GainNode };
 type OneShotHandle = { source: AudioBufferSourceNode; gain: GainNode };
@@ -45,11 +50,15 @@ export const AMBER_AUDIO_MIX = {
   start: 0.72,
   engine: 0.58,
   movement: 0.22,
+  soil: 0.34,
+  stone: 0.3,
   stop: 0.82,
   engineFadeInSeconds: 0.32,
   engineFadeOutSeconds: 0.28,
   movementFadeInSeconds: 0.11,
   movementFadeOutSeconds: 0.09,
+  drillFadeInSeconds: 0.07,
+  drillFadeOutSeconds: 0.12,
   oneShotFadeSeconds: 0.035,
 } as const;
 
@@ -63,10 +72,13 @@ export class AmberAudioController {
   private engineState: EngineState = 'off';
   private generation = 0;
   private movementRequested = false;
+  private drillMaterialRequested: AmberDrillMaterial | null = null;
   private startShot: OneShotHandle | null = null;
   private stopShot: OneShotHandle | null = null;
   private engineLoop: LoopHandle | null = null;
   private movementLoop: LoopHandle | null = null;
+  private drillLoop: LoopHandle | null = null;
+  private activeDrillMaterial: AmberDrillMaterial | null = null;
   private disposed = false;
 
   private readonly createAudioContext: () => AudioContext;
@@ -107,6 +119,8 @@ export class AmberAudioController {
 
     this.engineState = 'starting';
     this.movementRequested = false;
+    this.drillMaterialRequested = null;
+    this.activeDrillMaterial = null;
     const generation = ++this.generation;
 
     this.fadeAndStopOneShot(this.stopShot, AMBER_AUDIO_MIX.oneShotFadeSeconds);
@@ -143,12 +157,16 @@ export class AmberAudioController {
     const context = this.context;
     this.engineState = 'off';
     this.movementRequested = false;
+    this.drillMaterialRequested = null;
+    this.activeDrillMaterial = null;
     const generation = ++this.generation;
 
     this.fadeAndStopOneShot(this.startShot, AMBER_AUDIO_MIX.oneShotFadeSeconds);
     this.startShot = null;
     this.fadeAndStopLoop(this.movementLoop, AMBER_AUDIO_MIX.movementFadeOutSeconds);
     this.movementLoop = null;
+    this.fadeAndStopLoop(this.drillLoop, AMBER_AUDIO_MIX.drillFadeOutSeconds);
+    this.drillLoop = null;
     this.fadeAndStopLoop(this.engineLoop, AMBER_AUDIO_MIX.engineFadeOutSeconds);
     this.engineLoop = null;
 
@@ -187,8 +205,41 @@ export class AmberAudioController {
     this.movementRequested = active;
     if (this.engineState !== 'running') return;
 
-    if (active) this.beginMovementLoop();
-    else this.endMovementLoop();
+    if (active) {
+      this.drillMaterialRequested = null;
+      this.activeDrillMaterial = null;
+      this.endDrillLoop();
+      this.beginMovementLoop();
+    } else {
+      this.endMovementLoop();
+    }
+  }
+
+  /** Plays the matching material-specific drill loop while a soil/stone tile is being mined. */
+  setDrillingMaterial(material: AmberDrillMaterial | null): void {
+    if (this.disposed || this.engineState === 'off') {
+      this.drillMaterialRequested = null;
+      this.activeDrillMaterial = null;
+      return;
+    }
+
+    this.drillMaterialRequested = material;
+    if (material) {
+      this.movementRequested = false;
+      this.endMovementLoop();
+    }
+    if (this.engineState !== 'running') return;
+
+    if (!material) {
+      this.activeDrillMaterial = null;
+      this.endDrillLoop();
+      return;
+    }
+    if (this.activeDrillMaterial === material && this.drillLoop) return;
+
+    this.endDrillLoop();
+    this.activeDrillMaterial = material;
+    this.beginDrillLoop(material);
   }
 
   /** Abruptly releases all resources when the Miner view unmounts. */
@@ -197,15 +248,19 @@ export class AmberAudioController {
     this.disposed = true;
     this.engineState = 'off';
     this.movementRequested = false;
+    this.drillMaterialRequested = null;
+    this.activeDrillMaterial = null;
     this.generation += 1;
 
     this.stopImmediately(this.startShot);
     this.stopImmediately(this.stopShot);
     this.stopImmediately(this.movementLoop);
+    this.stopImmediately(this.drillLoop);
     this.stopImmediately(this.engineLoop);
     this.startShot = null;
     this.stopShot = null;
     this.movementLoop = null;
+    this.drillLoop = null;
     this.engineLoop = null;
 
     if (this.context && this.context.state !== 'closed') {
@@ -297,6 +352,7 @@ export class AmberAudioController {
     this.engineState = 'running';
     this.engineLoop = this.createLoop(assets.engine, AMBER_AUDIO_MIX.engine, AMBER_AUDIO_MIX.engineFadeInSeconds);
     if (this.movementRequested) this.beginMovementLoop();
+    if (this.drillMaterialRequested) this.beginDrillLoop(this.drillMaterialRequested);
   }
 
   private beginMovementLoop(): void {
@@ -312,6 +368,21 @@ export class AmberAudioController {
     if (!this.movementLoop) return;
     this.fadeAndStopLoop(this.movementLoop, AMBER_AUDIO_MIX.movementFadeOutSeconds);
     this.movementLoop = null;
+  }
+
+  private beginDrillLoop(material: AmberDrillMaterial): void {
+    if (this.drillLoop || this.engineState !== 'running' || !this.decodedAssets) return;
+    this.drillLoop = this.createLoop(
+      this.decodedAssets[material],
+      AMBER_AUDIO_MIX[material],
+      AMBER_AUDIO_MIX.drillFadeInSeconds,
+    );
+  }
+
+  private endDrillLoop(): void {
+    if (!this.drillLoop) return;
+    this.fadeAndStopLoop(this.drillLoop, AMBER_AUDIO_MIX.drillFadeOutSeconds);
+    this.drillLoop = null;
   }
 
   private createLoop(buffer: AudioBuffer, volume: number, fadeInSeconds: number): LoopHandle | null {

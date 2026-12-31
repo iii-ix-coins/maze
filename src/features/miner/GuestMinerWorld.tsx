@@ -19,7 +19,8 @@ import { getGuestMinerWorldTime } from './guest-miner-world-time';
 import { buildGuestMinerCloudSpecs, getGuestMinerCloudPosition } from './guest-miner-clouds';
 import { buildGuestMinerDepthHeightBands, getGuestMinerDepthHeightBarMetrics } from './guest-miner-depth-height';
 import { usePlatformWorldClock } from '../../services/time/usePlatformWorldClock';
-import { AmberAudioController } from './amber-audio-controller';
+import { AmberAudioController, type AmberDrillMaterial } from './amber-audio-controller';
+import { drawGuestMinerLightEffects } from './guest-miner-lights';
 import {
   advanceGuestMinerMovementAccumulator,
   getGuestMinerDragDirection,
@@ -28,7 +29,7 @@ import {
   GUEST_MINER_CONTINUOUS_MOVE_INTERVAL_MS,
   type GuestMinerControlAxis,
 } from './guest-miner-controls';
-import { canGuestMinerMoveUp, getGuestMinerCameraFollowTarget } from './guest-miner-camera';
+import { canGuestMinerMoveUp, getGuestMinerCameraCenterTarget, getGuestMinerCameraFollowTarget } from './guest-miner-camera';
 
 const TILE_SIZE = 50;
 const WORLD_COLUMNS = 27;
@@ -520,16 +521,20 @@ export function GuestMinerWorld() {
   );
   const [tileStates, setTileStates] = useState<Record<string, TileState>>({});
   const [engineRunning, setEngineRunning] = useState(false);
+  const [lightsOn, setLightsOn] = useState(false);
   const [keyboardDirection, setKeyboardDirection] = useState<Direction | null>(null);
   const amberAudioRef = useRef<AmberAudioController | null>(null);
   const tileStatesRef = useRef<Record<string, TileState>>({});
   const playerRef = useRef<PlayerPosition>(initialPlayer);
   const engineRunningRef = useRef(false);
+  const lightsOnRef = useRef(false);
+  lightsOnRef.current = lightsOn;
   const heldDirectionRef = useRef<Direction | null>(null);
   const keyboardDirectionRef = useRef<Direction | null>(null);
   const movementSpeedFactorRef = useRef(1);
   const movementAccumulatorRef = useRef(0);
   const movementIntervalRef = useRef<number | null>(null);
+  const cameraFocusAnimationRef = useRef<number | null>(null);
   const actRef = useRef<((direction: Direction) => void) | null>(null);
   const motionRef = useRef<GuestMinerMotionState>(createInitialMotion(initialPlayer));
   const effectsCanvasRef = useRef<HTMLCanvasElement | null>(null);
@@ -721,6 +726,10 @@ export function GuestMinerWorld() {
     if (!stage) return undefined;
 
     const onWheel = (event: WheelEvent) => {
+      if (cameraFocusAnimationRef.current !== null) {
+        window.cancelAnimationFrame(cameraFocusAnimationRef.current);
+        cameraFocusAnimationRef.current = null;
+      }
       event.preventDefault();
       const point = getStagePoint(event.clientX, event.clientY);
       const camera = cameraRef.current;
@@ -747,6 +756,10 @@ export function GuestMinerWorld() {
   }, [applyCamera, getStagePoint, viewport.height, viewport.width]);
 
   const handleStagePointerDown = useCallback((event: ReactPointerEvent<HTMLDivElement>) => {
+    if (cameraFocusAnimationRef.current !== null) {
+      window.cancelAnimationFrame(cameraFocusAnimationRef.current);
+      cameraFocusAnimationRef.current = null;
+    }
     if (event.pointerType === 'mouse' && event.button !== 0) return;
     const point = getStagePoint(event.clientX, event.clientY);
     const rulerGutter = depthHeightBarRef.current?.getBoundingClientRect().width ?? 30;
@@ -814,6 +827,7 @@ export function GuestMinerWorld() {
     }
     // The travel layer fades out, while the engine idle loop continues.
     amberAudioRef.current?.setMovementActive(false);
+    amberAudioRef.current?.setDrillingMaterial(null);
   }, []);
 
   const setEnginePower = useCallback((running: boolean) => {
@@ -885,6 +899,7 @@ export function GuestMinerWorld() {
   const act = useCallback((direction: Direction) => {
     if (!engineRunningRef.current) {
       amberAudioRef.current?.setMovementActive(false);
+      amberAudioRef.current?.setDrillingMaterial(null);
       return;
     }
     const delta: Record<Direction, [number, number]> = {
@@ -903,6 +918,7 @@ export function GuestMinerWorld() {
     // but it can never enter the sky rows above the ground line.
     if (direction === 'up' && !canGuestMinerMoveUp(currentPlayer.y, SKY_ROWS)) {
       amberAudioRef.current?.setMovementActive(false);
+      amberAudioRef.current?.setDrillingMaterial(null);
       motionRef.current = {
         ...motionRef.current,
         fromX: currentPlayer.x,
@@ -923,6 +939,7 @@ export function GuestMinerWorld() {
 
     if (x < 0 || x >= columns || y < 0 || y >= rows) {
       amberAudioRef.current?.setMovementActive(false);
+      amberAudioRef.current?.setDrillingMaterial(null);
       motionRef.current = {
         ...motionRef.current,
         fromX: currentPlayer.x,
@@ -945,6 +962,7 @@ export function GuestMinerWorld() {
     const tile = tileMap.get(key);
     const tileState = tileStatesRef.current[key];
     if (!tile || tileState?.destroyed) {
+      amberAudioRef.current?.setDrillingMaterial(null);
       // Excavation movement sound is layered over the idle engine only while
       // the vehicle is actually travelling through a cleared cell.
       amberAudioRef.current?.setMovementActive(true);
@@ -968,8 +986,9 @@ export function GuestMinerWorld() {
     }
 
     if (tile.kind === 'wallet') {
-      // The travel layer is silenced during every drilling action.
+      // Wallet interaction has no material excavation sound.
       amberAudioRef.current?.setMovementActive(false);
+      amberAudioRef.current?.setDrillingMaterial(null);
       // A strike is the only activation path. The image itself has no pointer handler.
       motionRef.current = {
         fromX: currentPlayer.x,
@@ -992,9 +1011,10 @@ export function GuestMinerWorld() {
       return;
     }
 
-    // Drilling is intentionally silent apart from the persistent idle engine.
-    // Dedicated soil/stone drill sounds will be added in a later audio pass.
+    // Select one persistent drilling loop by the material being struck. The
+    // engine idle layer remains underneath; movement audio is mutually exclusive.
     amberAudioRef.current?.setMovementActive(false);
+    amberAudioRef.current?.setDrillingMaterial(tile.kind as AmberDrillMaterial);
     const hits = (tileState?.hits ?? 0) + 1;
     const destroyed = hits >= tile.hardness;
     const nextTileStates = { ...tileStatesRef.current, [key]: { hits, destroyed } };
@@ -1069,6 +1089,49 @@ export function GuestMinerWorld() {
     else stopContinuousMovement();
   }, [beginContinuousMovement, stopContinuousMovement]);
 
+  const focusAmber = useCallback(() => {
+    if (cameraFocusAnimationRef.current !== null) {
+      window.cancelAnimationFrame(cameraFocusAnimationRef.current);
+      cameraFocusAnimationRef.current = null;
+    }
+    const startCamera = { ...cameraRef.current };
+    const rulerWidth = getRulerGutterWidth(startCamera.scale, viewport.width);
+    const target = clampCamera(getGuestMinerCameraCenterTarget({
+      camera: startCamera,
+      player: { x: playerRef.current.x, y: playerRef.current.y },
+      viewport,
+      rulerWidth,
+      tileSize: TILE_SIZE,
+    }), viewport, rows);
+    const startedAt = performance.now();
+    const duration = 420;
+    const animateFocus = (time: number) => {
+      const progress = Math.min(1, Math.max(0, (time - startedAt) / duration));
+      const eased = 1 - Math.pow(1 - progress, 3);
+      applyCamera({
+        scale: startCamera.scale,
+        x: startCamera.x + (target.x - startCamera.x) * eased,
+        y: startCamera.y + (target.y - startCamera.y) * eased,
+      });
+      if (progress < 1) cameraFocusAnimationRef.current = window.requestAnimationFrame(animateFocus);
+      else cameraFocusAnimationRef.current = null;
+    };
+    cameraFocusAnimationRef.current = window.requestAnimationFrame(animateFocus);
+  }, [applyCamera, rows, viewport]);
+
+  useEffect(() => () => {
+    if (cameraFocusAnimationRef.current !== null) {
+      window.cancelAnimationFrame(cameraFocusAnimationRef.current);
+      cameraFocusAnimationRef.current = null;
+    }
+  }, []);
+
+  // Repaint the light cones immediately when the lamp state changes, even
+  // while Amber and the camera are otherwise stationary.
+  useEffect(() => {
+    renderDrillFrameRef.current?.(performance.now());
+  }, [lightsOn]);
+
   useEffect(() => {
     const canvas = effectsCanvasRef.current;
     const playfield = playfieldRef.current;
@@ -1142,6 +1205,15 @@ export function GuestMinerWorld() {
           pixelRatio * renderedCamera.x, pixelRatio * camera.y,
         );
         ctx.imageSmoothingEnabled = true;
+        if (lightsOnRef.current) {
+          drawGuestMinerLightEffects(
+            ctx,
+            (playerX + 0.5) * TILE_SIZE,
+            (playerY + 0.5) * TILE_SIZE,
+            motion.direction,
+            TILE_SIZE,
+          );
+        }
         drawGuestDrillMachine(
           ctx, imageElement, playerX, playerY, TILE_SIZE, time, motion,
           drillSprites, reduceMotion, renderedCamera,
@@ -1309,38 +1381,93 @@ export function GuestMinerWorld() {
       </div>
 
       <div
-        className={`guest-miner-control-system${engineRunning ? ' is-engine-running' : ' is-engine-off'}`}
-        aria-label="Amber engine and movement controls"
+        className={`guest-miner-control-system${engineRunning ? ' is-engine-running' : ' is-engine-off'}${lightsOn ? ' are-lights-on' : ' are-lights-off'}`}
+        aria-label="Amber engine, lighting and movement controls"
       >
-        <div className="guest-miner-control-console" aria-label={`Amber engine and movement controls; engine ${engineRunning ? 'running' : 'stopped'}`}>
-          <img className="guest-miner-control-console__background" src="/images/miner/miner%20controls/controls-background.svg" alt="" draggable={false} />
-          <div className="guest-miner-control-console__power-control" aria-label="Amber engine start and stop">
+        <div className="guest-miner-control-console" aria-label={`Amber controls; engine ${engineRunning ? 'running' : 'stopped'}; lights ${lightsOn ? 'on' : 'off'}`}>
+          <img
+            className="guest-miner-control-console__layout"
+            src="/images/miner/miner%20controls/full-controls.svg"
+            alt=""
+            draggable={false}
+          />
+
+          <img className="guest-miner-control-console__fuel-face" src="/images/miner/miner%20controls/fuel.svg" alt="Fuel gauge face" draggable={false} />
+          <img
+            className="guest-miner-control-console__fuel-needle"
+            src="/images/miner/miner%20controls/fuel-gauge.svg"
+            alt="Fuel level indicator"
+            draggable={false}
+          />
+
+          <button
+            type="button"
+            className="guest-miner-control-console__switch guest-miner-control-console__switch--engine"
+            onClick={() => setEnginePower(!engineRunning)}
+            aria-label={engineRunning ? 'Turn Amber engine off' : 'Start Amber engine'}
+            aria-pressed={engineRunning}
+            data-off-asset="/images/miner/miner%20controls/start-stop-turn-off.svg"
+          >
+            {engineRunning ? (
+              <img
+                src="/images/miner/miner%20controls/start-stop-turn-on.svg"
+                alt=""
+                draggable={false}
+              />
+            ) : null}
+          </button>
+
+          <button
+            type="button"
+            className="guest-miner-control-console__switch guest-miner-control-console__switch--lights"
+            onClick={() => setLightsOn((current) => !current)}
+            aria-label={lightsOn ? 'Turn Amber lights off' : 'Turn Amber lights on'}
+            aria-pressed={lightsOn}
+            data-off-asset="/images/miner/miner%20controls/light-off.svg"
+          >
+            {lightsOn ? (
+              <img
+                src="/images/miner/miner%20controls/start-stop-turn-on.svg"
+                alt=""
+                draggable={false}
+              />
+            ) : null}
+          </button>
+
+          {lightsOn ? (
             <img
-              className="guest-miner-control-console__power-status"
-              src={engineRunning
-                ? '/images/miner/miner%20controls/start-stop-turn-on.svg'
-                : '/images/miner/miner%20controls/start-stop-turn-off.svg'}
+              className="guest-miner-control-console__light-indicator"
+              src="/images/miner/miner%20controls/light-on.svg"
               alt=""
               draggable={false}
             />
-            <button type="button" className="guest-miner-control-system__power-zone guest-miner-control-system__power-zone--start" onClick={() => setEnginePower(true)} aria-label="Start Amber engine" aria-pressed={engineRunning} />
-            <button type="button" className="guest-miner-control-system__power-zone guest-miner-control-system__power-zone--stop" onClick={() => setEnginePower(false)} aria-label="Stop Amber engine" aria-pressed={!engineRunning} />
-          </div>
-          <img className="guest-miner-control-console__fuel" src="/images/miner/miner%20controls/fuel.svg" alt="Fuel gauge" draggable={false} />
-        <MinerDragHandle
-          axis="vertical"
-          engineRunning={engineRunning}
-          keyboardDirection={keyboardDirection}
-          onDirectionChange={handleControlDirectionChange}
-        />
-        <MinerDragHandle
-          axis="horizontal"
-          engineRunning={engineRunning}
-          keyboardDirection={keyboardDirection}
-          onDirectionChange={handleControlDirectionChange}
-        />
+          ) : null}
+
+          <button
+            type="button"
+            className="guest-miner-control-console__find"
+            onClick={focusAmber}
+            aria-label="Find Amber and center the camera on the vehicle"
+            title="Find Amber"
+            data-asset="/images/miner/miner%20controls/find-amber.svg"
+          />
+
+          <MinerDragHandle
+            axis="vertical"
+            engineRunning={engineRunning}
+            keyboardDirection={keyboardDirection}
+            onDirectionChange={handleControlDirectionChange}
+          />
+          <MinerDragHandle
+            axis="horizontal"
+            engineRunning={engineRunning}
+            keyboardDirection={keyboardDirection}
+            onDirectionChange={handleControlDirectionChange}
+          />
         </div>
-        <span className="sr-only" aria-live="polite">Amber engine {engineRunning ? 'running' : 'stopped'}</span>
+        <span className="sr-only" aria-live="polite">
+          Amber engine {engineRunning ? 'running' : 'stopped'}; lights {lightsOn ? 'on' : 'off'}
+        </span>
       </div>
     </section>
   );

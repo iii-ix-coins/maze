@@ -68,7 +68,7 @@ async function flushPromises() {
 }
 
 describe('Amber audio controller', () => {
-  it('preloads all four assets without creating a playing context or producing sound', async () => {
+  it('preloads all six assets without creating a playing context or producing sound', async () => {
     const context = new FakeAudioContext();
     const fetchAsset = vi.fn(async () => new ArrayBuffer(8));
     const controller = new AmberAudioController({
@@ -78,11 +78,13 @@ describe('Amber audio controller', () => {
 
     await controller.preload();
 
-    expect(fetchAsset).toHaveBeenCalledTimes(4);
+    expect(fetchAsset).toHaveBeenCalledTimes(6);
     expect(fetchAsset).toHaveBeenCalledWith(AMBER_AUDIO_URLS.start);
     expect(fetchAsset).toHaveBeenCalledWith(AMBER_AUDIO_URLS.engine);
     expect(fetchAsset).toHaveBeenCalledWith(AMBER_AUDIO_URLS.movement);
     expect(fetchAsset).toHaveBeenCalledWith(AMBER_AUDIO_URLS.stop);
+    expect(fetchAsset).toHaveBeenCalledWith(AMBER_AUDIO_URLS.soil);
+    expect(fetchAsset).toHaveBeenCalledWith(AMBER_AUDIO_URLS.stone);
     expect(context.sources).toHaveLength(0);
     controller.dispose();
   });
@@ -101,11 +103,13 @@ describe('Amber audio controller', () => {
 
     await controller.preload();
 
-    expect(fetchAsset).toHaveBeenCalledTimes(4);
+    expect(fetchAsset).toHaveBeenCalledTimes(6);
     expect(fetchAsset).toHaveBeenCalledWith(AMBER_AUDIO_FALLBACK_URLS.start);
     expect(fetchAsset).toHaveBeenCalledWith(AMBER_AUDIO_FALLBACK_URLS.engine);
     expect(fetchAsset).toHaveBeenCalledWith(AMBER_AUDIO_FALLBACK_URLS.movement);
     expect(fetchAsset).toHaveBeenCalledWith(AMBER_AUDIO_FALLBACK_URLS.stop);
+    expect(fetchAsset).toHaveBeenCalledWith(AMBER_AUDIO_FALLBACK_URLS.soil);
+    expect(fetchAsset).toHaveBeenCalledWith(AMBER_AUDIO_FALLBACK_URLS.stone);
     controller.dispose();
     vi.unstubAllGlobals();
   });
@@ -115,7 +119,7 @@ describe('Amber audio controller', () => {
     let decodeAttempts = 0;
     context.decodeAudioData = vi.fn(async () => {
       decodeAttempts += 1;
-      if (decodeAttempts <= 4) throw new Error('simulated OGG decoder limitation');
+      if (decodeAttempts <= 6) throw new Error('simulated OGG decoder limitation');
       return { duration: 2 } as AudioBuffer;
     });
     const fetched: string[] = [];
@@ -197,6 +201,67 @@ describe('Amber audio controller', () => {
     const shutdownSource = context.sources[3];
     expect(shutdownSource.loop).toBe(false);
     expect(shutdownSource.startCalls).toBe(1);
+    controller.dispose();
+  });
+
+
+  it('plays distinct soil and stone drill loops over the persistent engine, and stops them independently', async () => {
+    const context = new FakeAudioContext();
+    const controller = new AmberAudioController({
+      createAudioContext: () => context as unknown as AudioContext,
+      fetchAsset: async () => new ArrayBuffer(8),
+    });
+
+    controller.start();
+    await flushPromises();
+    context.sources[0].finish();
+    const engineSource = context.sources[1];
+
+    controller.setDrillingMaterial('soil');
+    expect(context.sources).toHaveLength(3);
+    const soilSource = context.sources[2];
+    expect(soilSource.loop).toBe(true);
+    expect(engineSource.stopCalls).toHaveLength(0);
+
+    // Repeated impacts on the same soil block must not restart the sound.
+    controller.setDrillingMaterial('soil');
+    expect(context.sources).toHaveLength(3);
+
+    // Changing material fades the soil loop and starts the stone loop.
+    controller.setDrillingMaterial('stone');
+    expect(soilSource.stopCalls).toHaveLength(1);
+    expect(context.sources).toHaveLength(4);
+    const stoneSource = context.sources[3];
+    expect(stoneSource.loop).toBe(true);
+    expect(engineSource.stopCalls).toHaveLength(0);
+
+    // Releasing the drill control stops only the material-specific drill layer.
+    controller.setDrillingMaterial(null);
+    expect(stoneSource.stopCalls).toHaveLength(1);
+    expect(engineSource.stopCalls).toHaveLength(0);
+
+    controller.stop();
+    await flushPromises();
+    expect(engineSource.stopCalls).toHaveLength(1);
+    controller.dispose();
+  });
+
+  it('never layers movement audio on top of a material-specific drill loop', async () => {
+    const context = new FakeAudioContext();
+    const controller = new AmberAudioController({
+      createAudioContext: () => context as unknown as AudioContext,
+      fetchAsset: async () => new ArrayBuffer(8),
+    });
+
+    controller.start();
+    await flushPromises();
+    context.sources[0].finish();
+
+    controller.setDrillingMaterial('stone');
+    const stoneSource = context.sources[2];
+    controller.setMovementActive(true);
+    expect(stoneSource.stopCalls).toHaveLength(1);
+    expect(context.sources[3].loop).toBe(true);
     controller.dispose();
   });
 

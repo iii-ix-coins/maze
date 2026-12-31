@@ -25,8 +25,8 @@ export function getGuestMinerCameraFollowTarget({
   rulerWidth,
   tileSize = 50,
   floorOffsetY = 15.65,
-  horizontalDeadZone = [0.2, 0.8],
-  verticalDeadZone = [0.24, 0.76],
+  horizontalDeadZone = [0.48, 0.52],
+  verticalDeadZone = [0.48, 0.52],
 }: GuestMinerCameraFollowOptions): GuestMinerCameraTransform {
   const scale = Math.max(0.001, Number.isFinite(camera.scale) ? camera.scale : 1);
   const width = Math.max(1, Number.isFinite(viewport.width) ? viewport.width : 1);
@@ -40,10 +40,10 @@ export function getGuestMinerCameraFollowTarget({
   const screenX = worldX * scale + camera.x;
   const screenY = worldY * scale + camera.y;
 
-  const left = playfieldWidth * Math.min(0.45, Math.max(0.05, horizontalDeadZone[0]));
-  const right = playfieldWidth * Math.min(0.95, Math.max(0.55, horizontalDeadZone[1]));
-  const top = height * Math.min(0.45, Math.max(0.05, verticalDeadZone[0]));
-  const bottom = height * Math.min(0.95, Math.max(0.55, verticalDeadZone[1]));
+  const left = playfieldWidth * Math.min(0.5, Math.max(0.05, horizontalDeadZone[0]));
+  const right = playfieldWidth * Math.min(0.95, Math.max(0.5, horizontalDeadZone[1]));
+  const top = height * Math.min(0.5, Math.max(0.05, verticalDeadZone[0]));
+  const bottom = height * Math.min(0.95, Math.max(0.5, verticalDeadZone[1]));
 
   let x = camera.x;
   let y = camera.y;
@@ -60,4 +60,32 @@ export function canGuestMinerMoveUp(currentRow: number, skyRows: number): boolea
   const safeCurrentRow = Math.floor(Number.isFinite(currentRow) ? currentRow : 0);
   const safeSkyRows = Math.max(0, Math.floor(Number.isFinite(skyRows) ? skyRows : 0));
   return safeCurrentRow > safeSkyRows - 1;
+}
+
+
+/** Returns a camera transform that places Amber's chassis center at viewport center. */
+export function getGuestMinerCameraCenterTarget({
+  camera,
+  player,
+  viewport,
+  rulerWidth,
+  tileSize = 50,
+  chassisCenterYOffset = 0,
+}: Omit<GuestMinerCameraFollowOptions, 'horizontalDeadZone' | 'verticalDeadZone' | 'floorOffsetY'> & {
+  chassisCenterYOffset?: number;
+}): GuestMinerCameraTransform {
+  const scale = Math.max(0.001, Number.isFinite(camera.scale) ? camera.scale : 1);
+  const width = Math.max(1, Number.isFinite(viewport.width) ? viewport.width : 1);
+  const height = Math.max(1, Number.isFinite(viewport.height) ? viewport.height : 1);
+  const gutter = Math.min(width - 1, Math.max(0, Number.isFinite(rulerWidth) ? rulerWidth : 0));
+  const playfieldWidth = Math.max(1, width - gutter);
+  const safeTileSize = Math.max(1, Number.isFinite(tileSize) ? tileSize : 50);
+  const worldX = (player.x + 0.5) * safeTileSize;
+  const worldY = (player.y + 0.5) * safeTileSize + chassisCenterYOffset;
+
+  return {
+    ...camera,
+    x: playfieldWidth * 0.5 - worldX * scale,
+    y: height * 0.5 - worldY * scale,
+  };
 }

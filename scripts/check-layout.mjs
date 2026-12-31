@@ -52,7 +52,8 @@ for (const asset of guestWorldAssets) {
   }
 }
 const minerControlAssets = [
-  'controls-background.svg', 'fuel.svg', 'start-stop-turn-off.svg', 'start-stop-turn-on.svg',
+  'full-controls.svg', 'fuel.svg', 'fuel-gauge.svg', 'start-stop-turn-off.svg', 'start-stop-turn-on.svg',
+  'light-off.svg', 'light-on.svg', 'find-amber.svg',
   'up-down-track.svg', 'up-down-knob.svg', 'left-right-track.svg', 'left-right-knob.svg',
 ];
 for (const asset of minerControlAssets) {
@@ -110,7 +111,15 @@ for (let cloud = 1; cloud <= 22; cloud += 1) {
   if (!fs.existsSync(cloudAsset)) errors.push(`Guest Miner cloud asset is missing: public/images/world/Cloud-${cloud}.svg`);
 }
 if (!guestMiner.includes('INITIAL_FOCUS_COLUMN = Math.floor(INITIAL_VISIBLE_COLUMNS / 2)')) errors.push('Guest Miner must start in the first seven columns, not the world center');
-if (!guestMiner.includes('engineRunningRef.current') || !guestMiner.includes('setEnginePower(true)') || !guestMiner.includes('setEnginePower(false)')) errors.push('Amber engine must start stopped and be controlled by the Start/Stop selector');
+if (!guestMiner.includes('useState(false)') || !guestMiner.includes('engineRunningRef.current') || !guestMiner.includes('onClick={() => setEnginePower(!engineRunning)}')) errors.push('Amber engine must start stopped and be controlled by its rotary Start/Stop switch');
+if (!guestMiner.includes('lightsOn') || !guestMiner.includes('drawGuestMinerLightEffects') || !guestMiner.includes('focusAmber')) errors.push('Amber light controls and Find Amber action must be integrated');
+
+const amberAudio = read('src/features/miner/amber-audio-controller.ts');
+for (const materialSound of ['soil.ogg', 'stone.ogg', 'soil.mp3', 'stone.mp3']) {
+  if (!fs.existsSync(path.join(root, 'public/audio/amber', materialSound))) errors.push(`Amber material sound is missing: public/audio/amber/${materialSound}`);
+}
+if (!amberAudio.includes('setDrillingMaterial(material') || !amberAudio.includes("soil: '/audio/amber/soil.ogg'") || !amberAudio.includes("stone: '/audio/amber/stone.ogg'")) errors.push('Amber soil and stone excavation sounds must be independent material loops');
+
 if (!guestMiner.includes('beginContinuousMovement') || !guestMiner.includes('GUEST_MINER_CONTINUOUS_MOVE_INTERVAL_MS') || !guestMiner.includes('onPointerMove={handlePointerMove}')) errors.push('Guest Miner controls must support continuous held keyboard movement and drag handles');
 if (guestMiner.includes('guest-miner-arrow--up') || guestMiner.includes('guest-miner-arrow--left')) errors.push('Legacy click-only directional buttons must be removed');
 if (/\/images\/world\/[\w-]+\.png/.test(guestMiner + guestMinerCss)) errors.push('Guest Miner world rendering must use SVG assets, not PNG references');
@@ -124,7 +133,7 @@ for (const legacyAsset of ['dark-sky-1.png', 'light-sky-1.png', 'soft-soil-1.png
 
 for (const [label, source, tokens] of [
   ['Miner page', miner, ['<canvas','useMinerDynamite','miner-hud','miner-control-card','GuestMinerWorld']],
-  ['Guest Miner world', guestMiner + guestMinerCss, ['/images/world/soil.svg','/images/world/stone.svg','/images/world/connect-wallet.svg','start-stop-turn-off.svg','start-stop-turn-on.svg','controls-background.svg','fuel.svg','getGuestDrillSpriteKey','getGuestMinerWorldTime','guest-miner-clock','guest-miner-control-console','MinerDragHandle','WalletConnectButton']],
+  ['Guest Miner world', guestMiner + guestMinerCss, ['/images/world/soil.svg','/images/world/stone.svg','/images/world/connect-wallet.svg','start-stop-turn-off.svg','start-stop-turn-on.svg','full-controls.svg','fuel.svg','fuel-gauge.svg','light-on.svg','light-off.svg','find-amber.svg','getGuestDrillSpriteKey','getGuestMinerWorldTime','guest-miner-clock','guest-miner-control-console','MinerDragHandle','WalletConnectButton']],
   ['Guest Miner styles', guestMinerCss, ['inset: 0','guest-miner-control-console','guest-miner-control-slider--vertical','guest-miner-control-slider--horizontal','touch-action: none','margin: 0','padding: 0','border: 0','guest-miner-effects-canvas','guest-miner-drill-sprite','image-rendering: auto']],
   ['Guest Miner camera gestures', guestMiner, ['WORLD_COLUMNS = 27','MIN_VISIBLE_COLUMNS = 21','MAX_VISIBLE_COLUMNS = 3','INITIAL_VISIBLE_COLUMNS = 7','WheelEvent','onPointerDown','onPointerMove','onPointerUp',"kind: 'pinch'"]],
   ['Miner engine', engine, ['MINER_TARGET_DEPTH','moveMiner','useMinerDynamite','oxygen','inventory']],

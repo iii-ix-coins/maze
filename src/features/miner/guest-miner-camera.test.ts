@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { getGuestMinerCameraFollowTarget, canGuestMinerMoveUp } from './guest-miner-camera';
+import { getGuestMinerCameraCenterTarget, getGuestMinerCameraFollowTarget, canGuestMinerMoveUp } from './guest-miner-camera';
 
 describe('guest Miner camera follow and surface return', () => {
   it('moves the camera only when Amber leaves the horizontal dead-zone', () => {
@@ -7,7 +7,7 @@ describe('guest Miner camera follow and surface return', () => {
     const viewport = { width: 1200, height: 800 };
     const inside = getGuestMinerCameraFollowTarget({
       camera,
-      player: { x: 2, y: 5 },
+      player: { x: 2.35, y: 5 },
       viewport,
       rulerWidth: 30,
     });
@@ -54,11 +54,23 @@ describe('guest Miner camera follow and surface return', () => {
       });
       const screenX = (player.x + 0.5) * 50 * scale + followed.x;
       const screenY = (player.y + 1) * 50 * scale - 15.65 * scale + followed.y;
-      expect(screenX).toBeGreaterThanOrEqual((viewport.width - rulerWidth) * 0.2 - 0.001);
-      expect(screenX).toBeLessThanOrEqual((viewport.width - rulerWidth) * 0.8 + 0.001);
-      expect(screenY).toBeGreaterThanOrEqual(viewport.height * 0.24 - 0.001);
-      expect(screenY).toBeLessThanOrEqual(viewport.height * 0.76 + 0.001);
+      expect(screenX).toBeGreaterThanOrEqual((viewport.width - rulerWidth) * 0.48 - 0.001);
+      expect(screenX).toBeLessThanOrEqual((viewport.width - rulerWidth) * 0.52 + 0.001);
+      expect(screenY).toBeGreaterThanOrEqual(viewport.height * 0.48 - 0.001);
+      expect(screenY).toBeLessThanOrEqual(viewport.height * 0.52 + 0.001);
     }
+  });
+
+  it('centers Amber in the playable viewport when Find Amber is pressed', () => {
+    const target = getGuestMinerCameraCenterTarget({
+      camera: { x: 0, y: 0, scale: 3 },
+      player: { x: 8, y: 14 },
+      viewport: { width: 1200, height: 800 },
+      rulerWidth: 30,
+      tileSize: 50,
+    });
+    expect((8.5 * 50 * 3) + target.x).toBeCloseTo((1200 - 30) / 2, 6);
+    expect((14.5 * 50 * 3) + target.y).toBeCloseTo(800 / 2, 6);
   });
 
   it('allows returning from the first underground row to the surface, but not into the sky', () => {
