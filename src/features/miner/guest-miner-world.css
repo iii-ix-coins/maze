@@ -244,16 +244,16 @@
 }
 
 /* Compact Amber console: the only Start/Stop actions live inside this panel. */
-/* Compact, fully responsive console built from the new 31.113 : 20 SVG master. */
+/* Cropped, fully responsive console built from the 24.913 : 20 SVG master. */
 .guest-miner-control-system {
   position: absolute;
   z-index: 15;
   right: max(10px, env(safe-area-inset-right));
   bottom: max(10px, env(safe-area-inset-bottom));
   display: block;
-  width: clamp(132px, 13.2vw, 180px);
-  max-width: min(180px, calc(100vw - 16px));
-  aspect-ratio: 31.113274 / 20;
+  width: clamp(106px, 10.56vw, 144px);
+  max-width: min(144px, calc(100vw - 16px));
+  aspect-ratio: 24.913274 / 20;
   margin: 0;
   padding: 0;
   border: 0;
@@ -293,10 +293,10 @@
 
 .guest-miner-control-console__fuel-face {
   position: absolute;
-  left: 22.5%;
+  left: 3.3%;
   top: 4%;
-  width: 59.2%;
-  height: 39%;
+  width: 73.7%;
+  height: 38.9%;
   max-width: none;
   margin: 0;
   padding: 0;
@@ -307,10 +307,10 @@
 
 .guest-miner-control-console__fuel-needle {
   position: absolute;
-  left: 68.5%;
-  top: 6.5%;
-  width: 5.6%;
-  height: 33.5%;
+  left: 61%;
+  top: 6.7%;
+  width: 6.6%;
+  height: 33.2%;
   max-width: none;
   margin: 0;
   padding: 0;
@@ -348,19 +348,20 @@
   pointer-events: none;
 }
 
-/* Main rotary switch: left upper control in full-controls.svg. */
+/* The two obsolete far-left controls were removed from full-controls.svg.
+   The first central rotary pad is the dedicated engine START/STOP switch. */
 .guest-miner-control-console__switch--engine {
-  left: 3.4%;
-  top: 20%;
-  width: 15%;
-  height: 26%;
+  left: 3.3%;
+  top: 46.3%;
+  width: 18.3%;
+  height: 25.8%;
 }
 
-/* Independent lamp rotary switch: lower-left position in the master artwork. */
+/* The next central pad is exclusively the headlight ON/OFF switch. */
 .guest-miner-control-console__switch--lights {
-  left: 22.5%;
+  left: 28.1%;
   top: 46.3%;
-  width: 15%;
+  width: 20.6%;
   height: 25.8%;
 }
 
@@ -380,26 +381,13 @@
   50% { opacity: .7; }
 }
 
-.guest-miner-control-console__light-indicator {
-  position: absolute;
-  left: 1.5%;
-  top: 53%;
-  width: 18%;
-  height: 26%;
-  max-width: none;
-  margin: 0;
-  padding: 0;
-  border: 0;
-  object-fit: contain;
-  pointer-events: none;
-}
 
 .guest-miner-control-console__find {
   position: absolute;
-  left: 64%;
+  left: 55.3%;
   top: 46.3%;
   display: block;
-  width: 18%;
+  width: 21.7%;
   height: 25.8%;
   margin: 0;
   padding: 0;
@@ -439,15 +427,15 @@
 
 .guest-miner-control-slider--vertical {
   top: 4%;
-  right: 2.5%;
-  width: 13.4%;
-  height: 92%;
+  right: 3.2%;
+  width: 16.5%;
+  height: 91.8%;
 }
 
 .guest-miner-control-slider--horizontal {
-  left: 22.5%;
+  left: 3.3%;
   bottom: 4%;
-  width: 59.2%;
+  width: 73.7%;
   height: 20.7%;
 }
 
@@ -531,8 +519,8 @@
   .guest-miner-control-system {
     right: max(7px, env(safe-area-inset-right));
     bottom: max(7px, env(safe-area-inset-bottom));
-    width: min(46vw, 174px);
-    min-width: 132px;
+    width: min(36.8vw, 139px);
+    min-width: 106px;
     max-width: calc(100vw - 14px);
   }
 }

@@ -30,6 +30,7 @@ import {
   type GuestMinerControlAxis,
 } from './guest-miner-controls';
 import { canGuestMinerMoveUp, getGuestMinerCameraCenterTarget, getGuestMinerCameraFollowTarget } from './guest-miner-camera';
+import { buildGuestMinerTerrainLayout } from './guest-miner-world-layout';
 
 const TILE_SIZE = 50;
 const WORLD_COLUMNS = 27;
@@ -64,40 +65,28 @@ const TILE_ASSETS: Record<Exclude<MaterialKind, 'wallet'>, string> = {
   stone: '/images/world/stone.svg',
 };
 
-function createRandom(seed: number) {
-  let value = seed >>> 0;
-  return () => {
-    value += 0x6d2b79f5;
-    let next = value;
-    next = Math.imul(next ^ (next >>> 15), next | 1);
-    next ^= next + Math.imul(next ^ (next >>> 7), next | 61);
-    return ((next ^ (next >>> 14)) >>> 0) / 4_294_967_296;
-  };
-}
-
 function buildWorld(columns: number, rows: number, walletX: number, walletY: number): WorldTile[] {
-  const random = createRandom((Date.now() ^ (columns << 8) ^ rows) >>> 0);
   const tiles: WorldTile[] = [];
 
-  // The sky is now one continuous gradient layer, not a field of generated tiles.
-  for (let y = FIRST_SOIL_ROW; y < rows; y += 1) {
-    for (let x = 0; x < columns; x += 1) {
-      let kind: MaterialKind;
-      let src: string;
-      let hardness: number;
+  // Generate cells from fixed world coordinates. Viewport/DevTools resize may
+  // extend the world downward, but never re-rolls an existing block.
+  const terrainCells = buildGuestMinerTerrainLayout(columns, FIRST_SOIL_ROW, rows);
+  for (const cell of terrainCells) {
+    let kind: MaterialKind;
+    let src: string;
+    let hardness: number;
 
-      if (x === walletX && y === walletY) {
-        kind = 'wallet';
-        hardness = 1;
-        src = '/images/world/connect-wallet.svg';
-      } else {
-        kind = random() < 0.10 ? 'stone' : 'soil';
-        hardness = HARDNESS[kind];
-        src = TILE_ASSETS[kind];
-      }
-
-      tiles.push({ key: `${x}:${y}`, x, y, src, kind, hardness });
+    if (cell.x === walletX && cell.y === walletY) {
+      kind = 'wallet';
+      hardness = 1;
+      src = '/images/world/connect-wallet.svg';
+    } else {
+      kind = cell.material;
+      hardness = HARDNESS[kind];
+      src = TILE_ASSETS[kind];
     }
+
+    tiles.push({ key: `${cell.x}:${cell.y}`, x: cell.x, y: cell.y, src, kind, hardness });
   }
   return tiles;
 }
@@ -500,8 +489,9 @@ function MinerDragHandle({ axis, engineRunning, keyboardDirection, onDirectionCh
 /** Full-screen signed-out Miner surface using world SVGs and eight authored directional SVG drill poses. */
 export function GuestMinerWorld() {
   const [viewport, setViewport] = useState(() => ({ width: window.innerWidth, height: window.innerHeight }));
+  const [worldRows, setWorldRows] = useState(() => getWorldRows({ width: window.innerWidth, height: window.innerHeight }));
   const columns = WORLD_COLUMNS;
-  const rows = getWorldRows(viewport);
+  const rows = worldRows;
   const depthHeightBands = useMemo(() => buildGuestMinerDepthHeightBands(rows, SKY_ROWS, TILE_SIZE), [rows]);
   const walletPosition = useState(() => chooseWalletPosition(columns))[0];
   const initialPlayer = getInitialPlayer(columns);
@@ -712,9 +702,33 @@ export function GuestMinerWorld() {
   }, []);
 
   useEffect(() => {
-    const updateViewport = () => setViewport({ width: window.innerWidth, height: window.innerHeight });
+    const stage = stageRef.current;
+    if (!stage) return undefined;
+
+    const updateViewport = () => {
+      // Use the actual game stage, not the outer browser window. This also
+      // handles docked DevTools, split panes and responsive site-frame changes.
+      const bounds = stage.getBoundingClientRect();
+      const nextViewport = {
+        width: Math.max(1, Math.round(bounds.width)),
+        height: Math.max(1, Math.round(bounds.height)),
+      };
+      setViewport((current) => current.width === nextViewport.width && current.height === nextViewport.height
+        ? current
+        : nextViewport);
+      // World rows only grow when a larger viewport needs more coverage.
+      // Shrinking DevTools/F12 never deletes existing world cells or resets play.
+      setWorldRows((currentRows) => Math.max(currentRows, getWorldRows(nextViewport)));
+    };
+
+    updateViewport();
+    const observer = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(updateViewport) : null;
+    observer?.observe(stage);
     window.addEventListener('resize', updateViewport, { passive: true });
-    return () => window.removeEventListener('resize', updateViewport);
+    return () => {
+      observer?.disconnect();
+      window.removeEventListener('resize', updateViewport);
+    };
   }, []);
 
   useEffect(() => {
@@ -805,17 +819,6 @@ export function GuestMinerWorld() {
     activePointersRef.current.delete(event.pointerId);
     startGestureFromPointers();
   }, [startGestureFromPointers]);
-
-  useEffect(() => {
-    const nextPlayer = getInitialPlayer(columns);
-    tileStatesRef.current = {};
-    playerRef.current = nextPlayer;
-    motionRef.current = createInitialMotion(nextPlayer);
-    cameraFollowActiveRef.current = false;
-    walletHitCooldownRef.current = Number.NEGATIVE_INFINITY;
-    setTileStates({});
-    bumpAnimationRevision();
-  }, [columns, rows, bumpAnimationRevision]);
 
   const stopContinuousMovement = useCallback(() => {
     heldDirectionRef.current = null;
@@ -1406,15 +1409,14 @@ export function GuestMinerWorld() {
             onClick={() => setEnginePower(!engineRunning)}
             aria-label={engineRunning ? 'Turn Amber engine off' : 'Start Amber engine'}
             aria-pressed={engineRunning}
-            data-off-asset="/images/miner/miner%20controls/start-stop-turn-off.svg"
           >
-            {engineRunning ? (
-              <img
-                src="/images/miner/miner%20controls/start-stop-turn-on.svg"
-                alt=""
-                draggable={false}
-              />
-            ) : null}
+            <img
+              src={engineRunning
+                ? '/images/miner/miner%20controls/start-stop-turn-on.svg'
+                : '/images/miner/miner%20controls/start-stop-turn-off.svg'}
+              alt=""
+              draggable={false}
+            />
           </button>
 
           <button
@@ -1423,25 +1425,15 @@ export function GuestMinerWorld() {
             onClick={() => setLightsOn((current) => !current)}
             aria-label={lightsOn ? 'Turn Amber lights off' : 'Turn Amber lights on'}
             aria-pressed={lightsOn}
-            data-off-asset="/images/miner/miner%20controls/light-off.svg"
           >
-            {lightsOn ? (
-              <img
-                src="/images/miner/miner%20controls/start-stop-turn-on.svg"
-                alt=""
-                draggable={false}
-              />
-            ) : null}
-          </button>
-
-          {lightsOn ? (
             <img
-              className="guest-miner-control-console__light-indicator"
-              src="/images/miner/miner%20controls/light-on.svg"
+              src={lightsOn
+                ? '/images/miner/miner%20controls/light-on.svg'
+                : '/images/miner/miner%20controls/light-off.svg'}
               alt=""
               draggable={false}
             />
-          ) : null}
+          </button>
 
           <button
             type="button"

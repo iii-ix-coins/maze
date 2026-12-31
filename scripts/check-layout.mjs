@@ -19,6 +19,8 @@ if (routeIds.includes('maze')) errors.push('The retired Maze route is still regi
 const miner = read('src/features/miner/MinerPage.tsx');
 const guestMiner = read('src/features/miner/GuestMinerWorld.tsx');
 const guestMinerCss = read('src/features/miner/guest-miner-world.css');
+const guestMinerLayout = read('src/features/miner/guest-miner-world-layout.ts');
+const guestMinerControlsSvg = read('public/images/miner/miner controls/full-controls.svg');
 const guestDrill = read('src/features/miner/guest-miner-drill.ts');
 const engine = read('src/features/miner/miner-engine.ts');
 const home = read('src/features/home/HomePage.tsx');
@@ -94,7 +96,7 @@ if (guestMiner.includes('ctx.drawImage(sprite')) errors.push('Guest Miner must n
 if (!guestDrill.includes('GUEST_DRILL_CHASSIS_TILE_RATIO = 0.5') || !guestDrill.includes('GUEST_DRILL_CHASSIS_FLOOR_SOURCE_Y') || !guestMiner.includes('getGuestDrillSpriteLayout')) errors.push('Guest Miner drill SVGs must use a fixed 50% chassis width and grounded track baseline');
 if (guestMiner.includes('Math.sin(time / 1100)') || guestDrill.includes("mode: 'idle'")) errors.push('Guest Miner drill must not animate while idle');
 if (!guestMiner.includes('getGuestDrillGroundedAnchorY(y, tileSize, floorOffsetY)')) errors.push('Guest Miner drill must rest with its track baseline on the occupied tile floor');
-if (!guestMiner.includes("random() < 0.10 ? 'stone' : 'soil'") || !guestMiner.includes("'/images/world/soil.svg'") || !guestMiner.includes("'/images/world/stone.svg'")) {
+if (!guestMinerLayout.includes('getGuestMinerTerrainMaterial') || !guestMinerLayout.includes('0.1') || !guestMiner.includes("'/images/world/soil.svg'") || !guestMiner.includes("'/images/world/stone.svg'")) {
   errors.push('Guest Miner underground must use only the 90% soil / 10% stone SVG material mix');
 }
 if (!guestMiner.includes('!canGuestMinerMoveUp(currentPlayer.y, SKY_ROWS)')) errors.push('Guest Miner must allow returning to the surface while blocking upward travel into the sky');
@@ -122,6 +124,16 @@ if (!amberAudio.includes('setDrillingMaterial(material') || !amberAudio.includes
 
 if (!guestMiner.includes('beginContinuousMovement') || !guestMiner.includes('GUEST_MINER_CONTINUOUS_MOVE_INTERVAL_MS') || !guestMiner.includes('onPointerMove={handlePointerMove}')) errors.push('Guest Miner controls must support continuous held keyboard movement and drag handles');
 if (guestMiner.includes('guest-miner-arrow--up') || guestMiner.includes('guest-miner-arrow--left')) errors.push('Legacy click-only directional buttons must be removed');
+if (!guestMinerLayout.includes('getGuestMinerTerrainMaterial') || !guestMinerLayout.includes('hashWorldCell')) errors.push('Guest Miner terrain must use stable world-coordinate placement');
+if (!guestMinerControlsSvg.includes('viewBox="6.2 0 24.913274 20"') || guestMinerControlsSvg.includes('id="g1"') || guestMinerControlsSvg.includes('id="g26"')) errors.push('The old two far-left control graphics must be cropped out of the master controller SVG');
+if (!guestMinerCss.includes('left: 3.3%') || !guestMinerCss.includes('left: 28.1%')) errors.push('Engine and light controls must align with their dedicated central pads in full-controls.svg');
+if (!guestMiner.includes('setWorldRows((currentRows) => Math.max(currentRows, getWorldRows(nextViewport)))')) errors.push('Resizing must only extend world rows and never discard existing terrain rows');
+if (guestMiner.includes('Date.now() ^ (columns << 8) ^ rows')) errors.push('Guest Miner terrain must not re-seed itself when the viewport row count changes');
+if (guestMiner.includes('guest-miner-control-console__light-indicator')) errors.push('The obsolete duplicate side light indicator must be removed');
+const engineSwitchStart = guestMiner.indexOf('guest-miner-control-console__switch--engine');
+const lightSwitchStart = guestMiner.indexOf('guest-miner-control-console__switch--lights');
+if (engineSwitchStart < 0 || !guestMiner.slice(engineSwitchStart, engineSwitchStart + 900).includes('start-stop-turn-off.svg') || !guestMiner.slice(engineSwitchStart, engineSwitchStart + 900).includes('start-stop-turn-on.svg')) errors.push('Engine switch must exclusively use the start-stop on/off artwork');
+if (lightSwitchStart < 0 || !guestMiner.slice(lightSwitchStart, lightSwitchStart + 900).includes('light-off.svg') || !guestMiner.slice(lightSwitchStart, lightSwitchStart + 900).includes('light-on.svg') || guestMiner.slice(lightSwitchStart, lightSwitchStart + 900).includes('start-stop-turn-on.svg')) errors.push('Light switch must exclusively use the light on/off artwork');
 if (/\/images\/world\/[\w-]+\.png/.test(guestMiner + guestMinerCss)) errors.push('Guest Miner world rendering must use SVG assets, not PNG references');
 for (const sprite of ['move-up.png','move-left.png','move-right.png','move-down.png','blow-up.png','blow-left.png','blow-right.png','blow-down.png']) {
   if (fs.existsSync(path.join(root, 'public/images/miner', sprite))) errors.push(`Legacy raster drill sprite must be removed: public/images/miner/${sprite}`);
