@@ -1,0 +1,74 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<!-- Created with Inkscape (http://www.inkscape.org/) -->
+
+<svg
+   width="0.64535743mm"
+   height="2.6188495mm"
+   viewBox="0 0 0.64535745 2.6188495"
+   version="1.1"
+   id="svg1"
+   inkscape:version="1.4 (86a8ad7, 2024-10-11)"
+   sodipodi:docname="fuel-gauge.svg"
+   xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape"
+   xmlns:sodipodi="http://sodipodi.sourceforge.net/DTD/sodipodi-0.dtd"
+   xmlns="http://www.w3.org/2000/svg"
+   xmlns:svg="http://www.w3.org/2000/svg">
+  <sodipodi:namedview
+     id="namedview1"
+     pagecolor="#ffffff"
+     bordercolor="#000000"
+     borderopacity="0.25"
+     inkscape:showpageshadow="2"
+     inkscape:pageopacity="0.0"
+     inkscape:pagecheckerboard="0"
+     inkscape:deskcolor="#d1d1d1"
+     inkscape:document-units="mm"
+     inkscape:zoom="5.5736045"
+     inkscape:cx="5.831056"
+     inkscape:cy="3.4986336"
+     inkscape:window-width="1360"
+     inkscape:window-height="715"
+     inkscape:window-x="-8"
+     inkscape:window-y="-8"
+     inkscape:window-maximized="1"
+     inkscape:current-layer="layer1">
+    <inkscape:page
+       x="0"
+       y="0"
+       width="0.64535743"
+       height="2.6188495"
+       id="page2"
+       margin="0"
+       bleed="0" />
+  </sodipodi:namedview>
+  <defs
+     id="defs1" />
+  <g
+     inkscape:label="Layer 1"
+     inkscape:groupmode="layer"
+     id="layer1"
+     transform="translate(-126.13495,-179.60485)">
+    <g
+       id="g75"
+       transform="matrix(0.80738763,0,0,0.80738763,573.80059,209.63196)">
+      <path
+         style="fill:#ff0000;stroke-width:0.0487711"
+         d="m -554.15433,-34.061904 c 0.003,-0.08027 0.0249,-1.813393 0.0249,-1.813393 0.0244,-0.710257 0.0391,-1.297754 0.0389,-1.305352 -1.6e-4,-0.0074 0.006,-0.01166 0.0121,-0.009 0.006,0.0027 0.0168,0.165707 0.0224,0.363378 0.006,0.197622 0.0241,0.785703 0.0406,1.306909 0,0 0.0378,1.33305 0.0446,1.455802 0.006,0.08787 -0.007,0.111984 -0.0914,0.109337 -0.0773,-0.0025 -0.0932,-0.0427 -0.0911,-0.106945 z"
+         id="path57"
+         sodipodi:nodetypes="ssssssssss" />
+      <path
+         style="fill:#333333;fill-rule:evenodd;stroke-width:0.278633;paint-order:markers fill stroke"
+         id="path58"
+         transform="rotate(179.91683)"
+         sodipodi:type="arc"
+         sodipodi:cx="554.01233"
+         sodipodi:cy="34.751652"
+         sodipodi:rx="0.39965796"
+         sodipodi:ry="0.39965796"
+         sodipodi:start="0"
+         sodipodi:end="3.1415927"
+         sodipodi:arc-type="slice"
+         d="m 554.41199,34.751652 a 0.39965796,0.39965796 0 0 1 -0.19983,0.346114 0.39965796,0.39965796 0 0 1 -0.39966,0 0.39965796,0.39965796 0 0 1 -0.19983,-0.346114 h 0.39966 z" />
+    </g>
+  </g>
+</svg>
