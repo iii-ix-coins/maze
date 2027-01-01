@@ -1,66 +1,160 @@
+import {
+  GUEST_DRILL_CHASSIS_SOURCE_WIDTH,
+  type GuestDrillSpriteKey,
+  type GuestDrillSpriteLayout,
+} from './guest-miner-drill';
+
 export type GuestMinerLightDirection = 'up' | 'right' | 'down' | 'left';
 export type GuestMinerLightPoint = { x: number; y: number };
+export type GuestMinerLightPolygon = [
+  GuestMinerLightPoint,
+  GuestMinerLightPoint,
+  GuestMinerLightPoint,
+  GuestMinerLightPoint,
+];
 
-export type GuestMinerLightGeometry = {
-  headlight: [GuestMinerLightPoint, GuestMinerLightPoint, GuestMinerLightPoint, GuestMinerLightPoint];
-  tailLight: [GuestMinerLightPoint, GuestMinerLightPoint, GuestMinerLightPoint, GuestMinerLightPoint];
-};
+type SourcePoint = { x: number; y: number };
+type SpriteLampLayout = { headlights: SourcePoint[]; tailLights: SourcePoint[] };
 
 /**
- * Builds translucent light cones in world coordinates. The forward beam reaches
- * 4.2 tiles (within the requested 3–5 block range); the rear halo reaches 0.5 tile.
+ * Lamp centers measured from the authored move/blow SVGs in their intrinsic
+ * 96-DPI pixel coordinate systems. Side-facing lamps use their exact cyan/red
+ * SVG positions. The front/rear view poses use paired positions on the relevant
+ * front/rear edge of the chassis, including the longer upward-drilling pose.
+ */
+const SPRITE_LAMPS: Record<GuestDrillSpriteKey, SpriteLampLayout> = {
+  'move-right': {
+    headlights: [{ x: 201.20, y: 145.17 }],
+    tailLights: [{ x: 2.83, y: 145.17 }],
+  },
+  'blow-right': {
+    headlights: [{ x: 201.20, y: 145.17 }],
+    tailLights: [{ x: 2.83, y: 145.17 }],
+  },
+  'move-left': {
+    headlights: [{ x: 64.21, y: 145.17 }],
+    tailLights: [{ x: 262.57, y: 145.17 }],
+  },
+  'blow-left': {
+    headlights: [{ x: 98.24, y: 145.17 }],
+    tailLights: [{ x: 296.60, y: 145.17 }],
+  },
+  'move-down': {
+    headlights: [{ x: 32.95, y: 145.17 }, { x: 159.74, y: 145.17 }],
+    tailLights: [{ x: 32.95, y: 91.0 }, { x: 159.74, y: 91.0 }],
+  },
+  'blow-down': {
+    headlights: [{ x: 32.95, y: 145.17 }, { x: 159.74, y: 145.17 }],
+    tailLights: [{ x: 32.95, y: 91.0 }, { x: 159.74, y: 91.0 }],
+  },
+  'move-up': {
+    headlights: [{ x: 64.0, y: 96.0 }, { x: 128.7, y: 96.0 }],
+    tailLights: [{ x: 32.74, y: 145.17 }, { x: 159.74, y: 145.17 }],
+  },
+  'blow-up': {
+    headlights: [{ x: 64.0, y: 137.0 }, { x: 128.7, y: 137.0 }],
+    tailLights: [{ x: 32.74, y: 177.39 }, { x: 159.74, y: 177.39 }],
+  },
+};
+
+export type GuestMinerLightPose = {
+  direction: GuestMinerLightDirection;
+  spriteKey: GuestDrillSpriteKey;
+  centerX: number;
+  centerY: number;
+  spriteLayout: Pick<GuestDrillSpriteLayout, 'anchorX' | 'anchorY' | 'chassisWidth'>;
+};
+
+export type GuestMinerLightBeam = {
+  origin: GuestMinerLightPoint;
+  end: GuestMinerLightPoint;
+  polygon: GuestMinerLightPolygon;
+};
+
+export type GuestMinerLightGeometry = {
+  headlightBeams: GuestMinerLightBeam[];
+  tailLightBeams: GuestMinerLightBeam[];
+};
+
+function getDirectionVector(direction: GuestMinerLightDirection): GuestMinerLightPoint {
+  if (direction === 'right') return { x: 1, y: 0 };
+  if (direction === 'left') return { x: -1, y: 0 };
+  if (direction === 'up') return { x: 0, y: -1 };
+  return { x: 0, y: 1 };
+}
+
+function sourceToWorld(
+  point: SourcePoint,
+  pose: GuestMinerLightPose,
+  sourceScale: number,
+): GuestMinerLightPoint {
+  return {
+    x: pose.centerX + point.x * sourceScale - pose.spriteLayout.anchorX,
+    y: pose.centerY + point.y * sourceScale - pose.spriteLayout.anchorY,
+  };
+}
+
+function makeBeam(
+  origin: GuestMinerLightPoint,
+  direction: GuestMinerLightPoint,
+  tileSize: number,
+  lengthInTiles: number,
+  nearHalfWidthInTiles: number,
+  farHalfWidthInTiles: number,
+): GuestMinerLightBeam {
+  const side = { x: -direction.y, y: direction.x };
+  const end = {
+    x: origin.x + direction.x * tileSize * lengthInTiles,
+    y: origin.y + direction.y * tileSize * lengthInTiles,
+  };
+  const nearHalf = tileSize * nearHalfWidthInTiles;
+  const farHalf = tileSize * farHalfWidthInTiles;
+  return {
+    origin,
+    end,
+    polygon: [
+      { x: origin.x + side.x * nearHalf, y: origin.y + side.y * nearHalf },
+      { x: origin.x - side.x * nearHalf, y: origin.y - side.y * nearHalf },
+      { x: end.x - side.x * farHalf, y: end.y - side.y * farHalf },
+      { x: end.x + side.x * farHalf, y: end.y + side.y * farHalf },
+    ],
+  };
+}
+
+/**
+ * Builds both forward and rear beams from the actual lamp locations in the
+ * currently rendered sprite. The same chassis anchor/layout is used by the
+ * vehicle painter, so lights follow movement easing, drilling lunge and shake.
  */
 export function getGuestMinerLightGeometry(
-  centerX: number,
-  centerY: number,
-  direction: GuestMinerLightDirection,
+  pose: GuestMinerLightPose,
   tileSize = 50,
 ): GuestMinerLightGeometry {
   const safeTile = Math.max(1, Number.isFinite(tileSize) ? tileSize : 50);
-  const forward = direction === 'right'
-    ? { x: 1, y: 0 }
-    : direction === 'left'
-      ? { x: -1, y: 0 }
-      : direction === 'up'
-        ? { x: 0, y: -1 }
-        : { x: 0, y: 1 };
-  const side = { x: -forward.y, y: forward.x };
+  const lamps = SPRITE_LAMPS[pose.spriteKey];
+  const sourceScale = pose.spriteLayout.chassisWidth / GUEST_DRILL_CHASSIS_SOURCE_WIDTH;
+  const forward = getDirectionVector(pose.direction);
+  const backward = { x: -forward.x, y: -forward.y };
 
-  const headStart = {
-    x: centerX + forward.x * safeTile * 0.16,
-    y: centerY + forward.y * safeTile * 0.16,
-  };
-  const headEnd = {
-    x: centerX + forward.x * safeTile * 4.2,
-    y: centerY + forward.y * safeTile * 4.2,
-  };
-  const headNearHalf = safeTile * 0.22;
-  const headFarHalf = safeTile * 1.18;
-  const headlight: GuestMinerLightGeometry['headlight'] = [
-    { x: headStart.x + side.x * headNearHalf, y: headStart.y + side.y * headNearHalf },
-    { x: headStart.x - side.x * headNearHalf, y: headStart.y - side.y * headNearHalf },
-    { x: headEnd.x - side.x * headFarHalf, y: headEnd.y - side.y * headFarHalf },
-    { x: headEnd.x + side.x * headFarHalf, y: headEnd.y + side.y * headFarHalf },
-  ];
+  const headlightBeams = lamps.headlights.map((source) => makeBeam(
+    sourceToWorld(source, pose, sourceScale),
+    forward,
+    safeTile,
+    4.2,
+    0.055,
+    pose.direction === 'left' || pose.direction === 'right' ? 1.18 : 0.72,
+  ));
 
-  const tailStart = {
-    x: centerX - forward.x * safeTile * 0.24,
-    y: centerY - forward.y * safeTile * 0.24,
-  };
-  const tailEnd = {
-    x: centerX - forward.x * safeTile * 0.74,
-    y: centerY - forward.y * safeTile * 0.74,
-  };
-  const tailNearHalf = safeTile * 0.2;
-  const tailFarHalf = safeTile * 0.32;
-  const tailLight: GuestMinerLightGeometry['tailLight'] = [
-    { x: tailStart.x + side.x * tailNearHalf, y: tailStart.y + side.y * tailNearHalf },
-    { x: tailStart.x - side.x * tailNearHalf, y: tailStart.y - side.y * tailNearHalf },
-    { x: tailEnd.x - side.x * tailFarHalf, y: tailEnd.y - side.y * tailFarHalf },
-    { x: tailEnd.x + side.x * tailFarHalf, y: tailEnd.y + side.y * tailFarHalf },
-  ];
+  const tailLightBeams = lamps.tailLights.map((source) => makeBeam(
+    sourceToWorld(source, pose, sourceScale),
+    backward,
+    safeTile,
+    0.5,
+    0.045,
+    0.18,
+  ));
 
-  return { headlight, tailLight };
+  return { headlightBeams, tailLightBeams };
 }
 
 function fillLightPolygon(
@@ -78,31 +172,67 @@ function fillLightPolygon(
   ctx.fill();
 }
 
-/** Draws soft transparent headlights and a short red tail glow below the Amber sprite layer. */
+function drawLampGlow(
+  ctx: CanvasRenderingContext2D,
+  point: GuestMinerLightPoint,
+  radius: number,
+  color: 'head' | 'tail',
+) {
+  const glow = ctx.createRadialGradient(point.x, point.y, 0, point.x, point.y, radius);
+  if (color === 'head') {
+    glow.addColorStop(0, 'rgba(255, 247, 190, 0.72)');
+    glow.addColorStop(0.35, 'rgba(255, 226, 130, 0.30)');
+    glow.addColorStop(1, 'rgba(255, 216, 92, 0)');
+  } else {
+    glow.addColorStop(0, 'rgba(255, 48, 36, 0.46)');
+    glow.addColorStop(0.45, 'rgba(245, 35, 26, 0.18)');
+    glow.addColorStop(1, 'rgba(245, 35, 26, 0)');
+  }
+  ctx.fillStyle = glow;
+  ctx.beginPath();
+  ctx.arc(point.x, point.y, radius, 0, Math.PI * 2);
+  ctx.fill();
+}
+
+/** Draws beams below the sprite, but from its exact moving lamp anchors. */
 export function drawGuestMinerLightEffects(
   ctx: CanvasRenderingContext2D,
-  centerX: number,
-  centerY: number,
-  direction: GuestMinerLightDirection,
+  pose: GuestMinerLightPose,
   tileSize = 50,
 ) {
-  const geometry = getGuestMinerLightGeometry(centerX, centerY, direction, tileSize);
-  const headStart = geometry.headlight[0];
-  const headEnd = geometry.headlight[2];
+  const safeTile = Math.max(1, Number.isFinite(tileSize) ? tileSize : 50);
+  const geometry = getGuestMinerLightGeometry(pose, safeTile);
 
   ctx.save();
   ctx.globalCompositeOperation = 'screen';
-  const headGradient = ctx.createLinearGradient(headStart.x, headStart.y, headEnd.x, headEnd.y);
-  headGradient.addColorStop(0, 'rgba(255, 236, 150, 0.26)');
-  headGradient.addColorStop(0.42, 'rgba(255, 225, 112, 0.17)');
-  headGradient.addColorStop(1, 'rgba(255, 218, 94, 0.035)');
-  fillLightPolygon(ctx, geometry.headlight, headGradient);
 
-  const tailStart = geometry.tailLight[0];
-  const tailEnd = geometry.tailLight[2];
-  const tailGradient = ctx.createLinearGradient(tailStart.x, tailStart.y, tailEnd.x, tailEnd.y);
-  tailGradient.addColorStop(0, 'rgba(255, 48, 36, 0.24)');
-  tailGradient.addColorStop(1, 'rgba(245, 35, 26, 0.025)');
-  fillLightPolygon(ctx, geometry.tailLight, tailGradient);
+  for (const beam of geometry.headlightBeams) {
+    const gradient = ctx.createLinearGradient(
+      beam.origin.x,
+      beam.origin.y,
+      beam.end.x,
+      beam.end.y,
+    );
+    gradient.addColorStop(0, 'rgba(255, 245, 174, 0.38)');
+    gradient.addColorStop(0.18, 'rgba(255, 231, 139, 0.24)');
+    gradient.addColorStop(0.62, 'rgba(255, 222, 116, 0.11)');
+    gradient.addColorStop(1, 'rgba(255, 218, 94, 0.012)');
+    fillLightPolygon(ctx, beam.polygon, gradient);
+    drawLampGlow(ctx, beam.origin, safeTile * 0.24, 'head');
+  }
+
+  for (const beam of geometry.tailLightBeams) {
+    const gradient = ctx.createLinearGradient(
+      beam.origin.x,
+      beam.origin.y,
+      beam.end.x,
+      beam.end.y,
+    );
+    gradient.addColorStop(0, 'rgba(255, 48, 36, 0.24)');
+    gradient.addColorStop(1, 'rgba(245, 35, 26, 0.012)');
+    fillLightPolygon(ctx, beam.polygon, gradient);
+    drawLampGlow(ctx, beam.origin, safeTile * 0.18, 'tail');
+  }
+
   ctx.restore();
 }

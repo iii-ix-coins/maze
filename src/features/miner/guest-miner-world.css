@@ -369,11 +369,21 @@
   animation: amber-engine-switch-attention 2.8s ease-in-out infinite;
 }
 
-.guest-miner-control-console__switch:focus-visible,
-.guest-miner-control-console__find:focus-visible {
-  outline: 2px solid rgba(255, 255, 255, .9);
-  outline-offset: 2px;
-  filter: drop-shadow(0 0 4px rgba(255, 255, 255, .4));
+/* Game-console buttons must never inherit the platform mint focus ring.
+   Keep native button semantics and keyboard activation; remove only the visual
+   outline/highlight from these sprite-backed controls. */
+.miner-page .guest-miner-control-system button,
+.miner-page .guest-miner-control-system button:focus,
+.miner-page .guest-miner-control-system button:focus-visible,
+.miner-page .guest-miner-control-system button:active {
+  -webkit-appearance: none !important;
+  appearance: none !important;
+  outline: 0 !important;
+  outline-offset: 0 !important;
+  box-shadow: none !important;
+  filter: none !important;
+  border: 0 !important;
+  -webkit-tap-highlight-color: transparent !important;
 }
 
 @keyframes amber-engine-switch-attention {

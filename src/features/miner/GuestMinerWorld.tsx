@@ -12,6 +12,7 @@ import {
   getGuestDrillScreenPlacement,
   getGuestDrillStrikeTravel,
   type GuestDrillSpriteKey,
+  type GuestDrillSpriteLayout,
   type GuestMinerMotionState,
 } from './guest-miner-drill';
 import './guest-miner-world.css';
@@ -273,9 +274,20 @@ function drawGuestDrillMovementDust(
   ctx.restore();
 }
 
-function drawGuestDrillMachine(
-  ctx: CanvasRenderingContext2D,
-  imageElement: HTMLImageElement,
+type GuestDrillMachinePose = {
+  spriteKey: GuestDrillSpriteKey;
+  sprite: HTMLImageElement;
+  spriteLayout: GuestDrillSpriteLayout;
+  centerX: number;
+  centerY: number;
+  moving: boolean;
+  drilling: boolean;
+  movementAge: number;
+  actionAge: number;
+};
+
+/** Computes the exact animated chassis pose once for both the SVG and its lights. */
+function getGuestDrillMachinePose(
   x: number,
   y: number,
   tileSize: number,
@@ -283,12 +295,8 @@ function drawGuestDrillMachine(
   motion: GuestMinerMotionState,
   sprites: GuestDrillSprites | null,
   reduceMotion: boolean,
-  camera: CameraTransform,
-) {
-  if (!sprites) {
-    imageElement.style.visibility = 'hidden';
-    return;
-  }
+): GuestDrillMachinePose | null {
+  if (!sprites) return null;
 
   const hasMovement = motion.fromX !== motion.toX || motion.fromY !== motion.toY;
   const movementAge = Math.max(0, time - motion.at);
@@ -297,34 +305,56 @@ function drawGuestDrillMachine(
   const drilling = motion.action === 'mine' && actionAge < GUEST_DRILL_ACTION_DURATION;
   const spriteKey = getGuestDrillSpriteKey(motion.direction, drilling);
   const sprite = sprites[spriteKey];
-  if (!sprite) {
-    imageElement.style.visibility = 'hidden';
-    return;
-  }
+  if (!sprite) return null;
 
   const directionX = motion.direction === 'left' ? -1 : motion.direction === 'right' ? 1 : 0;
   const travel = drilling && !hasMovement && !reduceMotion
     ? getGuestDrillStrikeTravel(actionAge, tileSize)
     : 0;
-
-  // Keep the authored chassis scale fixed; the complete SVG is now rendered
-  // directly by the browser at its final screen size, not pre-rasterized in world space.
   const spriteLayout = getGuestDrillSpriteLayout(
     spriteKey, tileSize, sprite.naturalWidth, sprite.naturalHeight,
   );
-  const { chassisWidth, floorOffsetY } = spriteLayout;
   const chassisShake = reduceMotion ? 0 : drilling
     ? Math.sin(actionAge / 15) * 0.8
     : moving ? Math.sin(movementAge / 23) * 0.45 : 0;
   const centerX = (x + 0.5) * tileSize + directionX * travel + chassisShake;
-  // Horizontal/downward movement rests exactly on the upper face of the lower
-  // block. While stationary drilling upward, the drill's top edge meets the
-  // underside of the block above instead of leaving a visible gap.
   const ceilingAnchored = drilling && motion.direction === 'up' && !hasMovement;
   const centerY = ceilingAnchored
     ? getGuestDrillCeilingAnchoredAnchorY(y, tileSize, spriteLayout.anchorY)
-    : getGuestDrillGroundedAnchorY(y, tileSize, floorOffsetY);
+    : getGuestDrillGroundedAnchorY(y, tileSize, spriteLayout.floorOffsetY);
 
+  return {
+    spriteKey,
+    sprite,
+    spriteLayout,
+    centerX,
+    centerY,
+    moving,
+    drilling,
+    movementAge,
+    actionAge,
+  };
+}
+
+function drawGuestDrillMachine(
+  ctx: CanvasRenderingContext2D,
+  imageElement: HTMLImageElement,
+  x: number,
+  y: number,
+  tileSize: number,
+  time: number,
+  motion: GuestMinerMotionState,
+  pose: GuestDrillMachinePose | null,
+  reduceMotion: boolean,
+  camera: CameraTransform,
+) {
+  if (!pose) {
+    imageElement.style.visibility = 'hidden';
+    return;
+  }
+
+  const { sprite, spriteLayout, centerX, centerY, moving, drilling } = pose;
+  const { chassisWidth, floorOffsetY } = spriteLayout;
   const placement = getGuestDrillScreenPlacement(spriteLayout, centerX, centerY, camera);
   if (imageElement.src !== sprite.src) imageElement.src = sprite.src;
   imageElement.style.left = `${placement.left}px`;
@@ -1014,10 +1044,15 @@ export function GuestMinerWorld() {
       return;
     }
 
-    // Select one persistent drilling loop by the material being struck. The
-    // engine idle layer remains underneath; movement audio is mutually exclusive.
+    // Route the struck block through an explicit runtime material guard.
+    // Soil and stone have separate loops; neither falls through to movement SFX.
+    const drillMaterial: AmberDrillMaterial | null = tile.kind === 'soil'
+      ? 'soil'
+      : tile.kind === 'stone'
+        ? 'stone'
+        : null;
     amberAudioRef.current?.setMovementActive(false);
-    amberAudioRef.current?.setDrillingMaterial(tile.kind as AmberDrillMaterial);
+    amberAudioRef.current?.setDrillingMaterial(drillMaterial);
     const hits = (tileState?.hits ?? 0) + 1;
     const destroyed = hits >= tile.hardness;
     const nextTileStates = { ...tileStatesRef.current, [key]: { hits, destroyed } };
@@ -1208,18 +1243,27 @@ export function GuestMinerWorld() {
           pixelRatio * renderedCamera.x, pixelRatio * camera.y,
         );
         ctx.imageSmoothingEnabled = true;
-        if (lightsOnRef.current) {
-          drawGuestMinerLightEffects(
-            ctx,
-            (playerX + 0.5) * TILE_SIZE,
-            (playerY + 0.5) * TILE_SIZE,
-            motion.direction,
-            TILE_SIZE,
-          );
+        const machinePose = getGuestDrillMachinePose(
+          playerX,
+          playerY,
+          TILE_SIZE,
+          time,
+          motion,
+          drillSprites,
+          reduceMotion,
+        );
+        if (lightsOnRef.current && machinePose) {
+          drawGuestMinerLightEffects(ctx, {
+            direction: motion.direction,
+            spriteKey: machinePose.spriteKey,
+            centerX: machinePose.centerX,
+            centerY: machinePose.centerY,
+            spriteLayout: machinePose.spriteLayout,
+          }, TILE_SIZE);
         }
         drawGuestDrillMachine(
           ctx, imageElement, playerX, playerY, TILE_SIZE, time, motion,
-          drillSprites, reduceMotion, renderedCamera,
+          machinePose, reduceMotion, renderedCamera,
         );
         lastPaint = time || 1;
       }
@@ -1411,6 +1455,7 @@ export function GuestMinerWorld() {
             aria-pressed={engineRunning}
           >
             <img
+              key={engineRunning ? 'engine-on' : 'engine-off'}
               src={engineRunning
                 ? '/images/miner/miner%20controls/start-stop-turn-on.svg'
                 : '/images/miner/miner%20controls/start-stop-turn-off.svg'}
@@ -1427,6 +1472,7 @@ export function GuestMinerWorld() {
             aria-pressed={lightsOn}
           >
             <img
+              key={lightsOn ? 'lights-on' : 'lights-off'}
               src={lightsOn
                 ? '/images/miner/miner%20controls/light-on.svg'
                 : '/images/miner/miner%20controls/light-off.svg'}

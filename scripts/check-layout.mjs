@@ -95,7 +95,7 @@ if (!guestDrill.includes('getGuestDrillScreenPlacement') || !guestMiner.includes
 if (guestMiner.includes('ctx.drawImage(sprite')) errors.push('Guest Miner must not rasterize drill SVGs into the zoomed world canvas');
 if (!guestDrill.includes('GUEST_DRILL_CHASSIS_TILE_RATIO = 0.5') || !guestDrill.includes('GUEST_DRILL_CHASSIS_FLOOR_SOURCE_Y') || !guestMiner.includes('getGuestDrillSpriteLayout')) errors.push('Guest Miner drill SVGs must use a fixed 50% chassis width and grounded track baseline');
 if (guestMiner.includes('Math.sin(time / 1100)') || guestDrill.includes("mode: 'idle'")) errors.push('Guest Miner drill must not animate while idle');
-if (!guestMiner.includes('getGuestDrillGroundedAnchorY(y, tileSize, floorOffsetY)')) errors.push('Guest Miner drill must rest with its track baseline on the occupied tile floor');
+if (!guestMiner.includes('getGuestDrillGroundedAnchorY(y, tileSize, spriteLayout.floorOffsetY)')) errors.push('Guest Miner drill must rest with its track baseline on the occupied tile floor');
 if (!guestMinerLayout.includes('getGuestMinerTerrainMaterial') || !guestMinerLayout.includes('0.1') || !guestMiner.includes("'/images/world/soil.svg'") || !guestMiner.includes("'/images/world/stone.svg'")) {
   errors.push('Guest Miner underground must use only the 90% soil / 10% stone SVG material mix');
 }

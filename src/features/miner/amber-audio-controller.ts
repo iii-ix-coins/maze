@@ -50,7 +50,8 @@ export const AMBER_AUDIO_MIX = {
   start: 0.72,
   engine: 0.58,
   movement: 0.22,
-  soil: 0.34,
+  // The supplied soil recording is about 10 dB quieter than stone; bring its in-game level up to a comparable perceived loudness.
+  soil: 0.92,
   stone: 0.3,
   stop: 0.82,
   engineFadeInSeconds: 0.32,
@@ -228,7 +229,12 @@ export class AmberAudioController {
       this.movementRequested = false;
       this.endMovementLoop();
     }
-    if (this.engineState !== 'running') return;
+    if (this.engineState !== 'running') {
+      // Preserve the currently requested material during the START sound.
+      // beginEngineLoop() will start this exact loop once decoding is ready.
+      this.activeDrillMaterial = material;
+      return;
+    }
 
     if (!material) {
       this.activeDrillMaterial = null;
@@ -372,11 +378,16 @@ export class AmberAudioController {
 
   private beginDrillLoop(material: AmberDrillMaterial): void {
     if (this.drillLoop || this.engineState !== 'running' || !this.decodedAssets) return;
-    this.drillLoop = this.createLoop(
+    const loop = this.createLoop(
       this.decodedAssets[material],
       AMBER_AUDIO_MIX[material],
       AMBER_AUDIO_MIX.drillFadeInSeconds,
     );
+    if (loop) {
+      this.drillLoop = loop;
+      this.activeDrillMaterial = material;
+      this.drillMaterialRequested = material;
+    }
   }
 
   private endDrillLoop(): void {

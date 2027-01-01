@@ -221,6 +221,8 @@ describe('Amber audio controller', () => {
     expect(context.sources).toHaveLength(3);
     const soilSource = context.sources[2];
     expect(soilSource.loop).toBe(true);
+    expect(AMBER_AUDIO_MIX.soil).toBeGreaterThan(0.8);
+    expect(context.gains[3].gain.ramps[0]?.value).toBe(AMBER_AUDIO_MIX.soil);
     expect(engineSource.stopCalls).toHaveLength(0);
 
     // Repeated impacts on the same soil block must not restart the sound.
@@ -243,6 +245,28 @@ describe('Amber audio controller', () => {
     controller.stop();
     await flushPromises();
     expect(engineSource.stopCalls).toHaveLength(1);
+    controller.dispose();
+  });
+
+  it('starts the requested soil loop immediately after START finishes, even when drilling began during startup', async () => {
+    const context = new FakeAudioContext();
+    const controller = new AmberAudioController({
+      createAudioContext: () => context as unknown as AudioContext,
+      fetchAsset: async () => new ArrayBuffer(8),
+    });
+
+    controller.start();
+    controller.setDrillingMaterial('soil');
+    await flushPromises();
+    expect(context.sources).toHaveLength(1);
+    context.sources[0].finish();
+
+    expect(context.sources).toHaveLength(3);
+    expect(context.sources[1].loop).toBe(true); // engine idle
+    expect(context.sources[2].loop).toBe(true); // soil drilling
+    controller.setDrillingMaterial(null);
+    expect(context.sources[2].stopCalls).toHaveLength(1);
+    expect(context.sources[1].stopCalls).toHaveLength(0);
     controller.dispose();
   });
 

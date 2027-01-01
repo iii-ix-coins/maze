@@ -1,32 +1,113 @@
 import { describe, expect, it } from 'vitest';
-import { getGuestMinerLightGeometry } from './guest-miner-lights';
+import { getGuestMinerLightGeometry, type GuestMinerLightPose } from './guest-miner-lights';
 
-describe('Amber headlight and tail-light geometry', () => {
-  it('projects the headlight 4.2 blocks forward and the tail light half a block behind', () => {
-    const { headlight, tailLight } = getGuestMinerLightGeometry(100, 100, 'right', 50);
-    expect(headlight[2].x).toBeCloseTo(310, 6);
-    expect(tailLight[2].x).toBeCloseTo(63, 6);
+const TILE = 50;
+const SOURCE_WIDTH = 192.693;
+
+function makePose(
+  direction: GuestMinerLightPose['direction'],
+  spriteKey: GuestMinerLightPose['spriteKey'],
+  centerX = 100,
+  centerY = 100,
+): GuestMinerLightPose {
+  return {
+    direction,
+    spriteKey,
+    centerX,
+    centerY,
+    spriteLayout: {
+      anchorX: 96.3465 * (TILE * 0.5 / SOURCE_WIDTH),
+      anchorY: 115.3403 * (TILE * 0.5 / SOURCE_WIDTH),
+      chassisWidth: TILE * 0.5,
+    },
+  };
+}
+
+describe('Amber sprite-anchored headlight and tail-light geometry', () => {
+  it('starts side-view beams exactly at the authored lamp coordinates', () => {
+    const pose = makePose('right', 'move-right');
+    const geometry = getGuestMinerLightGeometry(pose, TILE);
+    const sourceScale = pose.spriteLayout.chassisWidth / SOURCE_WIDTH;
+
+    expect(geometry.headlightBeams).toHaveLength(1);
+    expect(geometry.tailLightBeams).toHaveLength(1);
+    expect(geometry.headlightBeams[0].origin.x).toBeCloseTo(
+      pose.centerX + 201.20 * sourceScale - pose.spriteLayout.anchorX,
+      6,
+    );
+    expect(geometry.headlightBeams[0].origin.y).toBeCloseTo(
+      pose.centerY + 145.17 * sourceScale - pose.spriteLayout.anchorY,
+      6,
+    );
   });
 
-  it('rotates the light cones correctly for all four directions', () => {
-    const right = getGuestMinerLightGeometry(100, 100, 'right', 50);
-    const left = getGuestMinerLightGeometry(100, 100, 'left', 50);
-    const up = getGuestMinerLightGeometry(100, 100, 'up', 50);
-    const down = getGuestMinerLightGeometry(100, 100, 'down', 50);
+  it('projects every forward beam exactly 4.2 blocks in the facing direction', () => {
+    const cases = [
+      ['right', 'move-right', 1, 0],
+      ['left', 'move-left', -1, 0],
+      ['up', 'move-up', 0, -1],
+      ['down', 'move-down', 0, 1],
+    ] as const;
 
-    expect(right.headlight[2].x).toBeGreaterThan(300);
-    expect(left.headlight[2].x).toBeLessThan(-100);
-    expect(up.headlight[2].y).toBeLessThan(-100);
-    expect(down.headlight[2].y).toBeGreaterThan(300);
+    for (const [direction, key, dx, dy] of cases) {
+      const geometry = getGuestMinerLightGeometry(makePose(direction, key), TILE);
+      for (const beam of geometry.headlightBeams) {
+        expect(beam.end.x - beam.origin.x).toBeCloseTo(dx * TILE * 4.2, 6);
+        expect(beam.end.y - beam.origin.y).toBeCloseTo(dy * TILE * 4.2, 6);
+      }
+    }
   });
 
-  it('keeps both beams wider at their far end to create a broad 2D cone', () => {
-    const { headlight, tailLight } = getGuestMinerLightGeometry(0, 0, 'down', 50);
-    const headNearWidth = Math.abs(headlight[0].x - headlight[1].x);
-    const headFarWidth = Math.abs(headlight[2].x - headlight[3].x);
-    const tailNearWidth = Math.abs(tailLight[0].x - tailLight[1].x);
-    const tailFarWidth = Math.abs(tailLight[2].x - tailLight[3].x);
-    expect(headFarWidth).toBeGreaterThan(headNearWidth);
-    expect(tailFarWidth).toBeGreaterThan(tailNearWidth);
+  it('projects rear glow exactly half a block behind the vehicle', () => {
+    const cases = [
+      ['right', 'move-right', -1, 0],
+      ['left', 'move-left', 1, 0],
+      ['up', 'move-up', 0, 1],
+      ['down', 'move-down', 0, -1],
+    ] as const;
+
+    for (const [direction, key, dx, dy] of cases) {
+      const geometry = getGuestMinerLightGeometry(makePose(direction, key), TILE);
+      for (const beam of geometry.tailLightBeams) {
+        expect(beam.end.x - beam.origin.x).toBeCloseTo(dx * TILE * 0.5, 6);
+        expect(beam.end.y - beam.origin.y).toBeCloseTo(dy * TILE * 0.5, 6);
+      }
+    }
+  });
+
+  it('uses both front lamps on the front/rear view sprites', () => {
+    expect(getGuestMinerLightGeometry(makePose('up', 'move-up'), TILE).headlightBeams).toHaveLength(2);
+    expect(getGuestMinerLightGeometry(makePose('down', 'move-down'), TILE).headlightBeams).toHaveLength(2);
+    expect(getGuestMinerLightGeometry(makePose('up', 'blow-up'), TILE).headlightBeams).toHaveLength(2);
+    expect(getGuestMinerLightGeometry(makePose('down', 'blow-down'), TILE).headlightBeams).toHaveLength(2);
+  });
+
+  it('covers all eight movement and drilling sprites', () => {
+    const keys: GuestMinerLightPose['spriteKey'][] = [
+      'move-up', 'move-right', 'move-down', 'move-left',
+      'blow-up', 'blow-right', 'blow-down', 'blow-left',
+    ];
+    for (const key of keys) {
+      const direction = key.slice(key.indexOf('-') + 1) as GuestMinerLightPose['direction'];
+      const geometry = getGuestMinerLightGeometry(makePose(direction, key), TILE);
+      expect(geometry.headlightBeams.length).toBeGreaterThan(0);
+      expect(geometry.tailLightBeams.length).toBeGreaterThan(0);
+    }
+  });
+
+  it('moves the lamp origins with the exact chassis animation anchor', () => {
+    const first = getGuestMinerLightGeometry(makePose('right', 'blow-right', 100, 100), TILE);
+    const shifted = getGuestMinerLightGeometry(makePose('right', 'blow-right', 112, 93), TILE);
+    expect(shifted.headlightBeams[0].origin.x - first.headlightBeams[0].origin.x).toBeCloseTo(12, 6);
+    expect(shifted.headlightBeams[0].origin.y - first.headlightBeams[0].origin.y).toBeCloseTo(-7, 6);
+  });
+
+  it('fans the forward cone outward while keeping its source fixed at the lamp', () => {
+    const { headlightBeams } = getGuestMinerLightGeometry(makePose('right', 'move-right'), TILE);
+    const beam = headlightBeams[0];
+    const nearWidth = Math.abs(beam.polygon[0].y - beam.polygon[1].y);
+    const farWidth = Math.abs(beam.polygon[2].y - beam.polygon[3].y);
+    expect(nearWidth).toBeLessThan(farWidth);
+    expect(beam.origin.x).toBeLessThan(beam.end.x);
   });
 });
