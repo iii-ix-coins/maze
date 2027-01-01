@@ -1434,15 +1434,15 @@ export function GuestMinerWorld() {
         <div className="guest-miner-control-console" aria-label={`Amber controls; engine ${engineRunning ? 'running' : 'stopped'}; lights ${lightsOn ? 'on' : 'off'}`}>
           <img
             className="guest-miner-control-console__layout"
-            src="/images/miner/miner%20controls/full-controls.svg"
+            src="/images/miner/miner%20controls/full-controls.svg?v=amber-controls-20270101a"
             alt=""
             draggable={false}
           />
 
-          <img className="guest-miner-control-console__fuel-face" src="/images/miner/miner%20controls/fuel.svg" alt="Fuel gauge face" draggable={false} />
+          <img className="guest-miner-control-console__fuel-face" src="/images/miner/miner%20controls/fuel.svg?v=amber-controls-20270101a" alt="Fuel gauge face" draggable={false} />
           <img
             className="guest-miner-control-console__fuel-needle"
-            src="/images/miner/miner%20controls/fuel-gauge.svg"
+            src="/images/miner/miner%20controls/fuel-gauge.svg?v=amber-controls-20270101a"
             alt="Fuel level indicator"
             draggable={false}
           />
@@ -1457,8 +1457,8 @@ export function GuestMinerWorld() {
             <img
               key={engineRunning ? 'engine-on' : 'engine-off'}
               src={engineRunning
-                ? '/images/miner/miner%20controls/start-stop-turn-on.svg'
-                : '/images/miner/miner%20controls/start-stop-turn-off.svg'}
+                ? '/images/miner/miner%20controls/start-stop-turn-on.svg?v=amber-controls-20270101a'
+                : '/images/miner/miner%20controls/start-stop-turn-off.svg?v=amber-controls-20270101a'}
               alt=""
               draggable={false}
             />
@@ -1474,8 +1474,8 @@ export function GuestMinerWorld() {
             <img
               key={lightsOn ? 'lights-on' : 'lights-off'}
               src={lightsOn
-                ? '/images/miner/miner%20controls/light-on.svg'
-                : '/images/miner/miner%20controls/light-off.svg'}
+                ? '/images/miner/miner%20controls/light-on.svg?v=amber-controls-20270101a'
+                : '/images/miner/miner%20controls/light-off.svg?v=amber-controls-20270101a'}
               alt=""
               draggable={false}
             />
@@ -1487,8 +1487,13 @@ export function GuestMinerWorld() {
             onClick={focusAmber}
             aria-label="Find Amber and center the camera on the vehicle"
             title="Find Amber"
-            data-asset="/images/miner/miner%20controls/find-amber.svg"
-          />
+          >
+            <img
+              src="/images/miner/miner%20controls/find-amber.svg?v=amber-find-20270101a"
+              alt=""
+              draggable={false}
+            />
+          </button>
 
           <MinerDragHandle
             axis="vertical"

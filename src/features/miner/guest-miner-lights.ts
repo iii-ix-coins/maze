@@ -24,36 +24,38 @@ type SpriteLampLayout = { headlights: SourcePoint[]; tailLights: SourcePoint[] }
  */
 const SPRITE_LAMPS: Record<GuestDrillSpriteKey, SpriteLampLayout> = {
   'move-right': {
-    headlights: [{ x: 201.20, y: 145.17 }],
-    tailLights: [{ x: 2.83, y: 145.17 }],
+    headlights: [{ x: 201.1, y: 159.4 }],
+    tailLights: [{ x: 2.6, y: 159.4 }],
   },
   'blow-right': {
-    headlights: [{ x: 201.20, y: 145.17 }],
-    tailLights: [{ x: 2.83, y: 145.17 }],
+    headlights: [{ x: 201.1, y: 145.0 }],
+    tailLights: [{ x: 2.6, y: 145.0 }],
   },
   'move-left': {
-    headlights: [{ x: 64.21, y: 145.17 }],
-    tailLights: [{ x: 262.57, y: 145.17 }],
+    headlights: [{ x: 74.4, y: 159.4 }],
+    tailLights: [{ x: 272.9, y: 159.4 }],
   },
   'blow-left': {
-    headlights: [{ x: 98.24, y: 145.17 }],
-    tailLights: [{ x: 296.60, y: 145.17 }],
-  },
-  'move-down': {
-    headlights: [{ x: 32.95, y: 145.17 }, { x: 159.74, y: 145.17 }],
-    tailLights: [{ x: 32.95, y: 91.0 }, { x: 159.74, y: 91.0 }],
-  },
-  'blow-down': {
-    headlights: [{ x: 32.95, y: 145.17 }, { x: 159.74, y: 145.17 }],
-    tailLights: [{ x: 32.95, y: 91.0 }, { x: 159.74, y: 91.0 }],
+    headlights: [{ x: 124.3, y: 145.0 }],
+    tailLights: [{ x: 322.8, y: 145.0 }],
   },
   'move-up': {
-    headlights: [{ x: 64.0, y: 96.0 }, { x: 128.7, y: 96.0 }],
-    tailLights: [{ x: 32.74, y: 145.17 }, { x: 159.74, y: 145.17 }],
+    // The rear lamps are visible on the near edge; the forward emitters sit on
+    // the opposite chassis edge, matching the paired lamp spacing of this pose.
+    headlights: [{ x: 32.7, y: 106.3 }, { x: 159.7, y: 106.3 }],
+    tailLights: [{ x: 32.7, y: 166.6 }, { x: 159.7, y: 166.6 }],
   },
   'blow-up': {
-    headlights: [{ x: 64.0, y: 137.0 }, { x: 128.7, y: 137.0 }],
-    tailLights: [{ x: 32.74, y: 177.39 }, { x: 159.74, y: 177.39 }],
+    headlights: [{ x: 32.7, y: 174.1 }, { x: 159.7, y: 174.1 }],
+    tailLights: [{ x: 32.7, y: 234.4 }, { x: 159.7, y: 234.4 }],
+  },
+  'move-down': {
+    headlights: [{ x: 32.9, y: 166.6 }, { x: 159.7, y: 166.6 }],
+    tailLights: [{ x: 32.9, y: 106.3 }, { x: 159.7, y: 106.3 }],
+  },
+  'blow-down': {
+    headlights: [{ x: 32.9, y: 145.1 }, { x: 159.7, y: 145.1 }],
+    tailLights: [{ x: 32.9, y: 84.8 }, { x: 159.7, y: 84.8 }],
   },
 };
 

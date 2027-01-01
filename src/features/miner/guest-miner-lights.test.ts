@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { getGuestMinerLightGeometry, type GuestMinerLightPose } from './guest-miner-lights';
+import { GUEST_DRILL_CHASSIS_SOURCE_WIDTH, getGuestDrillSpriteLayout } from './guest-miner-drill';
 
 const TILE = 50;
-const SOURCE_WIDTH = 192.693;
 
 function makePose(
   direction: GuestMinerLightPose['direction'],
@@ -10,15 +10,23 @@ function makePose(
   centerX = 100,
   centerY = 100,
 ): GuestMinerLightPose {
+  const dimensions: Record<GuestMinerLightPose['spriteKey'], [number, number]> = {
+    'move-up': [192.693, 272.517], 'move-down': [192.693, 272.517],
+    'move-left': [275.733, 265.274], 'move-right': [275.733, 265.274],
+    'blow-up': [192.693, 340.303], 'blow-down': [192.693, 351.402],
+    'blow-left': [325.61, 251.017], 'blow-right': [325.61, 251.017],
+  };
+  const [naturalWidth, naturalHeight] = dimensions[spriteKey];
+  const layout = getGuestDrillSpriteLayout(spriteKey, TILE, naturalWidth, naturalHeight);
   return {
     direction,
     spriteKey,
     centerX,
     centerY,
     spriteLayout: {
-      anchorX: 96.3465 * (TILE * 0.5 / SOURCE_WIDTH),
-      anchorY: 115.3403 * (TILE * 0.5 / SOURCE_WIDTH),
-      chassisWidth: TILE * 0.5,
+      anchorX: layout.anchorX,
+      anchorY: layout.anchorY,
+      chassisWidth: layout.chassisWidth,
     },
   };
 }
@@ -27,18 +35,52 @@ describe('Amber sprite-anchored headlight and tail-light geometry', () => {
   it('starts side-view beams exactly at the authored lamp coordinates', () => {
     const pose = makePose('right', 'move-right');
     const geometry = getGuestMinerLightGeometry(pose, TILE);
-    const sourceScale = pose.spriteLayout.chassisWidth / SOURCE_WIDTH;
+    const sourceScale = pose.spriteLayout.chassisWidth / GUEST_DRILL_CHASSIS_SOURCE_WIDTH;
 
     expect(geometry.headlightBeams).toHaveLength(1);
     expect(geometry.tailLightBeams).toHaveLength(1);
     expect(geometry.headlightBeams[0].origin.x).toBeCloseTo(
-      pose.centerX + 201.20 * sourceScale - pose.spriteLayout.anchorX,
+      pose.centerX + 201.1 * sourceScale - pose.spriteLayout.anchorX,
       6,
     );
     expect(geometry.headlightBeams[0].origin.y).toBeCloseTo(
-      pose.centerY + 145.17 * sourceScale - pose.spriteLayout.anchorY,
+      pose.centerY + 159.4 * sourceScale - pose.spriteLayout.anchorY,
       6,
     );
+  });
+
+
+  it('uses lamp centers measured from every updated directional SVG', () => {
+    const expected: Record<GuestMinerLightPose['spriteKey'], { head: [number, number]; tail: [number, number] }> = {
+      'move-right': { head: [201.1, 159.4], tail: [2.6, 159.4] },
+      'move-left': { head: [74.4, 159.4], tail: [272.9, 159.4] },
+      'blow-right': { head: [201.1, 145.0], tail: [2.6, 145.0] },
+      'blow-left': { head: [124.3, 145.0], tail: [322.8, 145.0] },
+      'move-up': { head: [32.7, 106.3], tail: [32.7, 166.6] },
+      'move-down': { head: [32.9, 166.6], tail: [32.9, 106.3] },
+      'blow-up': { head: [32.7, 174.1], tail: [32.7, 234.4] },
+      'blow-down': { head: [32.9, 145.1], tail: [32.9, 84.8] },
+    };
+
+    for (const [key, points] of Object.entries(expected) as Array<[
+      GuestMinerLightPose['spriteKey'], { head: [number, number]; tail: [number, number] }
+    ]>) {
+      const direction = key.slice(key.indexOf('-') + 1) as GuestMinerLightPose['direction'];
+      const geometry = getGuestMinerLightGeometry(makePose(direction, key), TILE);
+      const scale = TILE * 0.5 / GUEST_DRILL_CHASSIS_SOURCE_WIDTH;
+      expect(geometry.headlightBeams[0].origin.x).toBeCloseTo(
+        100 + points.head[0] * scale - makePose(direction, key).spriteLayout.anchorX, 5,
+      );
+      expect(geometry.headlightBeams[0].origin.y).toBeCloseTo(
+        100 + points.head[1] * scale - makePose(direction, key).spriteLayout.anchorY, 5,
+      );
+      expect(geometry.tailLightBeams[0].origin.x).toBeCloseTo(
+        100 + points.tail[0] * scale - makePose(direction, key).spriteLayout.anchorX, 5,
+      );
+      expect(geometry.tailLightBeams[0].origin.y).toBeCloseTo(
+        100 + points.tail[1] * scale - makePose(direction, key).spriteLayout.anchorY, 5,
+      );
+    }
   });
 
   it('projects every forward beam exactly 4.2 blocks in the facing direction', () => {

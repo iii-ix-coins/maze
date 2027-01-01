@@ -188,29 +188,37 @@ function getConfiguredDocumentPaths(serverRole) {
 }
 const HOME_DOCUMENT_PATH = getConfiguredDocumentPaths('root')[0];
 
-// Public image URLs (especially editable SVGs) keep stable, non-fingerprinted
-// paths. Revalidate them on every request so deployments cannot leave browsers
-// showing an older drawing for the full 7-day public-asset cache window.
-// ETag remains enabled, so unchanged images can still be answered with 304.
+// Image files are always served from the current deployment. Do not allow
+// browser, shared-proxy, CDN or service-edge HTTP caches to retain image bytes.
+const IMAGE_FILE_EXTENSION = /\.(?:svg|png|jpe?g|gif|webp|avif|ico|bmp|tiff?)$/i;
+
+function isImageAssetPath(filePath) {
+    return IMAGE_FILE_EXTENSION.test(String(filePath || '').split('?')[0]);
+}
 
 function setNoImageCacheHeaders(res) {
     res.setHeader(
         'Cache-Control',
         'private, no-store, no-cache, must-revalidate, proxy-revalidate, max-age=0, s-maxage=0'
     );
-
     res.setHeader('Pragma', 'no-cache');
     res.setHeader('Expires', '0');
     res.setHeader('Surrogate-Control', 'no-store');
+    res.setHeader('CDN-Cache-Control', 'no-store');
+    res.setHeader('Cloudflare-CDN-Cache-Control', 'no-store');
+    res.removeHeader('ETag');
+    res.removeHeader('Last-Modified');
 }
 
-// Apply no-cache headers to every image request.
-app.use('/images', (req, res, next) => {
-    setNoImageCacheHeaders(res);
+// Covers every image URL, including Vite /assets, public SVGs, and profile avatars.
+app.use((req, res, next) => {
+    const imageRoute = isImageAssetPath(req.path)
+        || req.path.startsWith(`${API_PATHS.profileAvatar}/`);
+    if (imageRoute) setNoImageCacheHeaders(res);
     next();
 });
 
-// Serve images without browser or proxy caching.
+// Editable public images use stable URLs but are never stored or conditionally reused.
 app.use(
     '/images',
     express.static(path.join(PUBLIC_DIR, 'images'), {
@@ -231,7 +239,10 @@ app.use(
     express.static(PUBLIC_DIR, {
         index: false,
         maxAge: process.env.NODE_ENV === 'production' ? '7d' : 0,
-        etag: true
+        etag: true,
+        setHeaders(res, servedPath) {
+            if (isImageAssetPath(servedPath)) setNoImageCacheHeaders(res);
+        }
     })
 );
 
@@ -242,7 +253,10 @@ app.use(
         index: false,
         maxAge: process.env.NODE_ENV === 'production' ? '1y' : 0,
         immutable: process.env.NODE_ENV === 'production',
-        etag: true
+        etag: true,
+        setHeaders(res, servedPath) {
+            if (isImageAssetPath(servedPath)) setNoImageCacheHeaders(res);
+        }
     })
 );
 

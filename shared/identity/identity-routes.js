@@ -619,10 +619,16 @@ function createIdentityHandlers({ store = new IdentityStore(), mediaStore = new 
                 await mediaStore.statAvatar(currentKey);
                 res.setHeader('Content-Type', 'image/jpeg');
                 res.setHeader('Content-Length', String((await mediaStore.statAvatar(currentKey)).size));
-                res.setHeader('Cache-Control', 'private, max-age=3600');
+                res.setHeader('Cache-Control', 'private, no-store, no-cache, must-revalidate, max-age=0');
+                res.setHeader('Pragma', 'no-cache');
+                res.setHeader('Expires', '0');
                 res.setHeader('X-Content-Type-Options', 'nosniff');
                 res.setHeader('Content-Security-Policy', "default-src 'none'; sandbox");
-                return res.sendFile(imagePath, (error) => {
+                return res.sendFile(imagePath, {
+                    cacheControl: false,
+                    lastModified: false,
+                    maxAge: 0
+                }, (error) => {
                     if (error && !res.headersSent) sendError(res, 404, 'Profile image not found.');
                 });
             } catch (error) {

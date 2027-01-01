@@ -18,8 +18,21 @@ export type GuestDrillSpriteKey = `${GuestDrillSpriteMode}-${GuestDrillDirection
 /** The authored orange chassis is 192.693 source units wide in all eight vector poses. */
 export const GUEST_DRILL_CHASSIS_SOURCE_WIDTH = 192.693;
 export const GUEST_DRILL_CHASSIS_TILE_RATIO = 0.5;
-/** Bottom contact line of the crawler tracks in the authored SVG coordinate system. */
-export const GUEST_DRILL_CHASSIS_FLOOR_SOURCE_Y = 236.017;
+/**
+ * Track contact lines measured from each current directional SVG export (96-DPI source pixels).
+ * The downward drill pose intentionally has a long bit below the tracks; its floor line is
+ * the crawler-track bottom, not the bottom of the complete SVG canvas.
+ */
+export const GUEST_DRILL_SPRITE_FLOOR_SOURCE_Y: Record<GuestDrillSpriteKey, number> = {
+  'move-up': 272.517,
+  'move-down': 272.517,
+  'move-left': 265.274,
+  'move-right': 265.274,
+  'blow-up': 340.303,
+  'blow-down': 251.017,
+  'blow-left': 251.017,
+  'blow-right': 251.017,
+};
 
 export type GuestDrillSpriteLayout = {
   width: number;
@@ -32,19 +45,20 @@ export type GuestDrillSpriteLayout = {
 };
 
 /**
- * Chassis-center anchors measured from the eight groups in 2d-draill.svg.
- * The SVG canvas bounds vary with the drill's reach, so the chassis—not the
- * entire silhouette—is the stable sizing and positioning reference.
+ * Chassis-center anchors measured from the orange body in the eight current move/blow SVG exports.
+ * The SVG canvas bounds vary with drill reach, so the orange chassis—not the full silhouette—
+ * is the stable sizing and positioning reference.
  */
 const GUEST_DRILL_SPRITE_ANCHORS: Record<GuestDrillSpriteKey, { x: number; y: number }> = {
-  'move-up': { x: 96.3465, y: 115.3403 },
-  'move-down': { x: 96.3465, y: 115.3403 },
-  'move-left': { x: 141.8465, y: 115.3403 },
-  'move-right': { x: 96.3465, y: 115.3403 },
-  'blow-up': { x: 96.3465, y: 115.3403 },
-  'blow-down': { x: 96.3465, y: 115.3403 },
-  'blow-left': { x: 202.2565, y: 115.3403 },
-  'blow-right': { x: 96.3465, y: 115.3403 },
+  // Centers of the orange chassis body in each newly authored move/blow SVG.
+  'move-up': { x: 96.3465, y: 151.85 },
+  'move-down': { x: 96.3465, y: 151.85 },
+  'move-left': { x: 173.70, y: 144.60 },
+  'move-right': { x: 102.00, y: 144.60 },
+  'blow-up': { x: 96.3465, y: 219.65 },
+  'blow-down': { x: 96.3465, y: 130.35 },
+  'blow-left': { x: 223.65, y: 130.35 },
+  'blow-right': { x: 102.05, y: 130.35 },
 };
 
 
@@ -78,7 +92,7 @@ export function getGuestDrillSpriteKey(
 }
 
 export function getGuestDrillSpritePath(key: GuestDrillSpriteKey): string {
-  return `/images/miner/${key}.svg`;
+  return `/images/miner/${key}.svg?v=amber-sprites-20270101a`;
 }
 
 export type GuestDrillCameraTransform = { x: number; y: number; scale: number };
@@ -134,7 +148,7 @@ export function getGuestDrillSpriteLayout(
     anchorX: anchor.x * scale,
     anchorY: anchor.y * scale,
     chassisWidth: GUEST_DRILL_CHASSIS_SOURCE_WIDTH * scale,
-    floorOffsetY: (GUEST_DRILL_CHASSIS_FLOOR_SOURCE_Y - anchor.y) * scale,
+    floorOffsetY: (GUEST_DRILL_SPRITE_FLOOR_SOURCE_Y[key] - anchor.y) * scale,
   };
 }
 
