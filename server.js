@@ -192,17 +192,38 @@ const HOME_DOCUMENT_PATH = getConfiguredDocumentPaths('root')[0];
 // paths. Revalidate them on every request so deployments cannot leave browsers
 // showing an older drawing for the full 7-day public-asset cache window.
 // ETag remains enabled, so unchanged images can still be answered with 304.
+
+function setNoImageCacheHeaders(res) {
+    res.setHeader(
+        'Cache-Control',
+        'private, no-store, no-cache, must-revalidate, proxy-revalidate, max-age=0, s-maxage=0'
+    );
+
+    res.setHeader('Pragma', 'no-cache');
+    res.setHeader('Expires', '0');
+    res.setHeader('Surrogate-Control', 'no-store');
+}
+
+// Apply no-cache headers to every image request.
+app.use('/images', (req, res, next) => {
+    setNoImageCacheHeaders(res);
+    next();
+});
+
+// Serve images without browser or proxy caching.
 app.use(
     '/images',
     express.static(path.join(PUBLIC_DIR, 'images'), {
         index: false,
         maxAge: 0,
-        etag: true,
+        etag: false,
+        lastModified: false,
         setHeaders(res) {
-            res.setHeader('Cache-Control', 'no-cache, max-age=0, must-revalidate');
+            setNoImageCacheHeaders(res);
         }
     })
 );
+
 
 // Other public assets retain their existing cache policy.
 // `index: false` prevents Express from serving a legacy HTML document at `/`.
