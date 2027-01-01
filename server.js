@@ -188,7 +188,23 @@ function getConfiguredDocumentPaths(serverRole) {
 }
 const HOME_DOCUMENT_PATH = getConfiguredDocumentPaths('root')[0];
 
-// Public assets retain their stable URLs (/css and /js).
+// Public image URLs (especially editable SVGs) keep stable, non-fingerprinted
+// paths. Revalidate them on every request so deployments cannot leave browsers
+// showing an older drawing for the full 7-day public-asset cache window.
+// ETag remains enabled, so unchanged images can still be answered with 304.
+app.use(
+    '/images',
+    express.static(path.join(PUBLIC_DIR, 'images'), {
+        index: false,
+        maxAge: 0,
+        etag: true,
+        setHeaders(res) {
+            res.setHeader('Cache-Control', 'no-cache, max-age=0, must-revalidate');
+        }
+    })
+);
+
+// Other public assets retain their existing cache policy.
 // `index: false` prevents Express from serving a legacy HTML document at `/`.
 app.use(
     express.static(PUBLIC_DIR, {
